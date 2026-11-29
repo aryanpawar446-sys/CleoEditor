@@ -1,15 +1,15 @@
-name: CLEO CSI Decompile & Compile
+name: CLEO CSI Decompiler
 
 on:
   push:
     paths:
       - '*.csi'
-      - 'src_txt/**'
+      - 'to_decompile/**'
       - '.github/workflows/cleo.yml'
   workflow_dispatch:
 
 jobs:
-  cleo-build:
+  decompile-csi:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
@@ -20,101 +20,149 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path "C:\SB" | Out-Null
+          [void](New-Item -ItemType Directory -Force -Path "C:\SB")
           $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers @{"User-Agent"="GitHubActions"}
-          Write-Host "Release: $($rel.tag_name) | Assets: $($rel.assets.name -join ', ')"
-          $zip = $rel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
-          $exe = $rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -First 1
-          if ($zip) {
-            Invoke-WebRequest -Uri $zip.browser_download_url -OutFile "C:\sb.zip"
+          $zipUrl = $null
+          $exeUrl = $null
+          foreach ($a in $rel.assets) {
+            if ((-not $zipUrl) -and ($a.name -like "*.zip")) { $zipUrl = $a.browser_download_url }
+            if ((-not $exeUrl) -and ($a.name -like "*.exe")) { $exeUrl = $a.browser_download_url }
+          }
+          if ($zipUrl) {
+            Invoke-WebRequest -Uri $zipUrl -OutFile "C:\sb.zip"
             Expand-Archive -Path "C:\sb.zip" -DestinationPath "C:\SB" -Force
-          } elseif ($exe) {
-            Invoke-WebRequest -Uri $exe.browser_download_url -OutFile "C:\sb_setup.exe"
+          } elseif ($exeUrl) {
+            Invoke-WebRequest -Uri $exeUrl -OutFile "C:\sb_setup.exe"
             $p = Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/DIR=C:\SB" -PassThru
             if (-not $p.WaitForExit(90000)) {
               $p.Kill()
-              throw "Installer 90s me hang ho gaya."
+              throw "Installer hang ho gaya."
             }
           } else {
-            throw "Sanny Builder release asset nahi mila."
+            throw "Sanny Builder release nahi mila."
           }
-          $sbExe = Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1
+          $sbExe = $null
+          foreach ($f in (Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse)) {
+            $sbExe = $f.FullName
+            break
+          }
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
-          Write-Host "Using: $($sbExe.FullName)"
-          "SB_EXE=$($sbExe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
-      - name: Decompile .csi (root -> out_txt)
+      - name: Decompile .csi files
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "out_txt" | Out-Null
-          $files = Get-ChildItem -Path "." -Filter "*.csi" -ErrorAction SilentlyContinue
-          Write-Host "Found CSI: $($files.Name -join ', ')"
-          foreach ($f in $files) {
-            $txt = [System.IO.Path]::ChangeExtension($f.FullName, ".txt")
-            Remove-Item $txt -Force -ErrorAction SilentlyContinue
-            $p = Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--decompile","`"$($f.FullName)`"") -PassThru
-            for ($i = 0; $i -lt 30; $i++) {
-              Start-Sleep -Seconds 1
-              if ($p.HasExited) { break }
-              if ((Test-Path $txt) -and ((Get-Item $txt).Length -gt 0)) {
-                Start-Sleep -Seconds 2
-                break
-              }
-            }
-            if (-not $p.HasExited) {
-              Write-Host "Force-closing sanny.exe GUI after 30s..."
-              $p.Kill()
-            }
-            if (Test-Path $txt) {
-              Move-Item $txt "out_txt/$($f.BaseName).txt" -Force
-              Write-Host "SUCCESS: $($f.BaseName).txt"
-            } else {
-              Write-Warning "FAILED: $($f.Name) se .txt nahi bana (popup ya anti-decompile lock)."
+          $ErrorActionPreference = "Stop"
+          $sbDir = Split-Path -Parent $env:SB_EXE
+          $workDir = Join-Path (Get-Location) "work_dec"
+          $outDir = Join-Path (Get-Location) "out_txt"
+          [void](New-Item -ItemType Directory -Force -Path $workDir)
+          [void](New-Item -ItemType Directory -Force -Path $outDir)
+
+          $files = New-Object System.Collections.ArrayList
+          foreach ($f in (Get-ChildItem -Path "." -Filter "*.csi" -File -ErrorAction SilentlyContinue)) {
+            [void]$files.Add($f)
+          }
+          if (Test-Path "to_decompile") {
+            foreach ($f in (Get-ChildItem -Path "to_decompile" -Filter "*.csi" -File -Recurse -ErrorAction SilentlyContinue)) {
+              [void]$files.Add($f)
             }
           }
 
-      - name: Compile .txt (src_txt -> out_csi)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "out_csi" | Out-Null
-          $files = Get-ChildItem -Path "src_txt" -Filter "*.txt" -ErrorAction SilentlyContinue
+          $report = New-Object System.Collections.ArrayList
+          if ($files.Count -eq 0) {
+            [void]$report.Add("Koi .csi file nahi mili (repo root ya to_decompile/ folder me upload karein).")
+            [System.IO.File]::WriteAllLines((Join-Path $outDir "decompile_report.txt"), $report.ToArray())
+            Write-Host "No .csi files found."
+            exit 0
+          }
+
+          $idx = 0
           foreach ($f in $files) {
-            $outCsi = [System.IO.Path]::ChangeExtension($f.FullName, ".csi")
-            $outCs  = [System.IO.Path]::ChangeExtension($f.FullName, ".cs")
-            Remove-Item $outCsi,$outCs -Force -ErrorAction SilentlyContinue
-            $p = Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--compile","`"$($f.FullName)`"") -PassThru
-            for ($i = 0; $i -lt 30; $i++) {
-              Start-Sleep -Seconds 1
-              if ($p.HasExited) { break }
-              if ((Test-Path $outCsi) -or (Test-Path $outCs)) {
-                Start-Sleep -Seconds 2
+            $idx++
+            $safeIn = Join-Path $workDir "in_$idx.csi"
+            $safeOut = Join-Path $workDir "in_$idx.txt"
+            Copy-Item -LiteralPath $f.FullName -Destination $safeIn -Force
+            if (Test-Path $safeOut) { Remove-Item -LiteralPath $safeOut -Force }
+
+            $done = $false
+            $lastCode = -1
+            $lastOut = ""
+            $lastErr = ""
+
+            foreach ($mode in @("sa_mobile", "sa")) {
+              if (Test-Path $safeOut) { Remove-Item -LiteralPath $safeOut -Force }
+
+              $psi = New-Object System.Diagnostics.ProcessStartInfo
+              $psi.FileName = $env:SB_EXE
+              $psi.Arguments = "--no-splash --mode $mode --decompile `"$safeIn`" `"$safeOut`""
+              $psi.WorkingDirectory = $sbDir
+              $psi.UseShellExecute = $false
+              $psi.RedirectStandardOutput = $true
+              $psi.RedirectStandardError = $true
+              $psi.CreateNoWindow = $true
+
+              $p = New-Object System.Diagnostics.Process
+              $p.StartInfo = $psi
+              [void]$p.Start()
+              $outTask = $p.StandardOutput.ReadToEndAsync()
+              $errTask = $p.StandardError.ReadToEndAsync()
+
+              for ($i = 0; $i -lt 25; $i++) {
+                Start-Sleep -Seconds 1
+                if ($p.HasExited) { break }
+                if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) {
+                  Start-Sleep -Seconds 1
+                  break
+                }
+              }
+              if (-not $p.HasExited) { $p.Kill() }
+              [void]$p.WaitForExit(3000)
+
+              $lastCode = $p.ExitCode
+              $lastOut = if ($outTask.IsCompleted) { $outTask.Result.Trim() } else { "" }
+              $lastErr = if ($errTask.IsCompleted) { $errTask.Result.Trim() } else { "" }
+
+              $found = $null
+              foreach ($cand in @($safeOut, (Join-Path $sbDir "in_$idx.txt"))) {
+                if ((Test-Path $cand) -and ((Get-Item $cand).Length -gt 0)) {
+                  $found = $cand
+                  break
+                }
+              }
+
+              if ($found) {
+                $destName = "$($f.BaseName).txt"
+                Copy-Item -LiteralPath $found -Destination (Join-Path $outDir $destName) -Force
+                [void]$report.Add("SUCCESS [$mode]: $($f.Name) -> $destName")
+                Write-Host "SUCCESS [$mode]: $($f.Name)"
+                $done = $true
                 break
               }
             }
-            if (-not $p.HasExited) { $p.Kill() }
-            if (Test-Path $outCsi) {
-              Move-Item $outCsi "out_csi/$($f.BaseName).csi" -Force
-              Write-Host "SUCCESS: $($f.BaseName).csi"
-            } elseif (Test-Path $outCs) {
-              Move-Item $outCs "out_csi/$($f.BaseName).csi" -Force
-              Write-Host "SUCCESS (renamed): $($f.BaseName).csi"
-            } else {
-              throw "Compile fail hua: $($f.Name)"
+
+            if (-not $done) {
+              [void]$report.Add("FAILED: $($f.Name) | ExitCode=$lastCode | Script locked/anti-decompile ho sakti hai.")
+              if ($lastOut -ne "") { [void]$report.Add("  STDOUT: $lastOut") }
+              if ($lastErr -ne "") { [void]$report.Add("  STDERR: $lastErr") }
+              foreach ($log in (Get-ChildItem $sbDir -Filter "*.log" -Recurse -ErrorAction SilentlyContinue)) {
+                foreach ($ln in (Get-Content $log.FullName -ErrorAction SilentlyContinue)) {
+                  if (($ln.Trim() -ne "") -and ($ln -notlike "*[INFO]*")) {
+                    [void]$report.Add("  [$($log.Name)] $ln")
+                  }
+                }
+              }
+              Write-Warning "FAILED: $($f.Name)"
             }
           }
+
+          [System.IO.File]::WriteAllLines((Join-Path $outDir "decompile_report.txt"), $report.ToArray())
+          Write-Host "=== DECOMPILE REPORT ==="
+          foreach ($r in $report) { Write-Host $r }
 
       - name: Upload Decompiled .txt
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: decompiled-txt
-          path: out_txt/*.txt
-          if-no-files-found: ignore
-
-      - name: Upload Compiled .csi
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: compiled-csi
-          path: out_csi/*.csi
-          if-no-files-found: ignore
+          path: out_txt/*
