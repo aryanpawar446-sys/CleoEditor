@@ -55,6 +55,30 @@ jobs:
           [void](New-Item -ItemType Directory -Force -Path "gen_src")
           [void](New-Item -ItemType Directory -Force -Path "out_pack")
 
+          $sbDir = Split-Path -Parent $env:SB_EXE
+          $info = New-Object System.Collections.ArrayList
+          $mobIni = Join-Path $sbDir "data\sa_mobile\SASCM.Mobile.ini"
+          if (Test-Path $mobIni) {
+            [void]$info.Add("=== SASCM.Mobile.ini ===")
+            foreach ($ln in (Get-Content $mobIni)) { [void]$info.Add($ln) }
+          }
+          $cleoIni = Join-Path $sbDir "data\sa_mobile\SASCM.CLEO.ini"
+          if (Test-Path $cleoIni) {
+            [void]$info.Add("=== SASCM.CLEO.ini (touch/widget/key) ===")
+            foreach ($ln in (Get-Content $cleoIni)) {
+              if ($ln -match "touch|widget|zone|button|key") { [void]$info.Add($ln) }
+            }
+          }
+          $enumFile = Join-Path $sbDir "data\sa_mobile\enums.txt"
+          if (Test-Path $enumFile) {
+            [void]$info.Add("=== enums.txt (WIDGET) ===")
+            foreach ($ln in (Get-Content $enumFile)) {
+              if ($ln -match "WIDGET|Touch|Menu") { [void]$info.Add($ln) }
+            }
+          }
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\mobile_touch_info.txt"), $info.ToArray(), $utf8NoBom)
+
           $skins = New-Object System.Collections.ArrayList
           $rawLines = Get-Content -Path "special_skins.txt"
           foreach ($raw in $rawLines) {
@@ -80,8 +104,6 @@ jobs:
           $pages = [int][Math]::Ceiling($total / 7.0)
           $maxPage = $pages - 1
 
-          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-
           # 1. Generate SpecialSkins.fxt
           $fxt = New-Object System.Collections.ArrayList
           [void]$fxt.Add("# Special Skin Selector FXT")
@@ -100,6 +122,7 @@ jobs:
           [void]$fxt.Add("SP_EXT Exit")
           [void]$fxt.Add("SP_E1 Close Menu")
           [void]$fxt.Add("SP_EMP -")
+          [void]$fxt.Add("SP_HLP ~y~Stick: Move/Page  ~g~Sprint: Select  ~r~Jump: Exit")
           [void]$fxt.Add("SP_OK1 ~g~CJ Skin Applied!")
           [void]$fxt.Add("SP_OK2 ~b~Special Ped Spawned!")
           [void]$fxt.Add("SP_OKR ~y~Original CJ Restored!")
@@ -112,7 +135,7 @@ jobs:
           }
           [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
 
-          # 2. Generate SpecialSkins.txt
+          # 2. Generate SpecialSkins.txt (Android touch controls enabled)
           $scm = New-Object System.Collections.ArrayList
           $header = @"
           {`$CLEO .csi}
@@ -124,15 +147,20 @@ jobs:
               0A93: end_custom_thread
           end
 
-          01B4: set_player `$PLAYER_CHAR can_move 0
           0581: enable_radar 0
           0006: 1@ = 0
           0006: 2@ = 0
           0006: 14@ = 2
           0006: 13@ = 1
+          0006: 15@ = 0
 
-          0001: wait 200
+          00BC: show_text_highpriority GXT 'SP_HLP' time 4500 flag 1
+
+          0001: wait 250
           while 00E1: player 0 pressed_key 16
+              0001: wait 0
+          end
+          while 00E1: player 0 pressed_key 14
               0001: wait 0
           end
 
@@ -152,12 +180,92 @@ jobs:
           end
 
           if
+              00E1: player 0 pressed_key 14
+          then
+              while 00E1: player 0 pressed_key 14
+                  0001: wait 0
+              end
+              0002: jump @EXIT_SCRIPT
+          end
+
+          if
               00E1: player 0 pressed_key 15
           then
               while 00E1: player 0 pressed_key 15
                   0001: wait 0
               end
               0002: jump @EXIT_SCRIPT
+          end
+
+          if
+              00E1: player 0 pressed_key 17
+          then
+              while 00E1: player 0 pressed_key 17
+                  0001: wait 0
+              end
+              0050: gosub @TOGGLE_MODE
+              0002: jump @MAIN_LOOP
+          end
+
+          08D7: 15@ = panel 0@ active_row
+          0494: get_joystick 0 data_to 18@ 19@ 20@ 21@
+
+          if
+              0019: 19@ > 60
+          then
+              000A: 15@ += 1
+              if
+                  0019: 15@ > 11
+              then
+                  0006: 15@ = 0
+              end
+              090E: set_panel 0@ active_row 15@
+              0001: wait 180
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              001B: -60 > 19@
+          then
+              000E: 15@ -= 1
+              if
+                  001B: 0 > 15@
+              then
+                  0006: 15@ = 11
+              end
+              090E: set_panel 0@ active_row 15@
+              0001: wait 180
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              0019: 18@ > 60
+          then
+              000A: 1@ += 1
+              if
+                  0019: 1@ > $maxPage
+              then
+                  0006: 1@ = 0
+              end
+              08DA: remove_panel 0@
+              0006: 13@ = 1
+              0001: wait 220
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              001B: -60 > 18@
+          then
+              000E: 1@ -= 1
+              if
+                  001B: 0 > 1@
+              then
+                  0006: 1@ = $maxPage
+              end
+              08DA: remove_panel 0@
+              0006: 13@ = 1
+              0001: wait 220
+              0002: jump @MAIN_LOOP
           end
 
           if
@@ -185,15 +293,7 @@ jobs:
               if
                   0039: 3@ == 7
               then
-                  if
-                      0039: 2@ == 0
-                  then
-                      0006: 2@ = 1
-                      08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
-                  else
-                      0006: 2@ = 0
-                      08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
-                  end
+                  0050: gosub @TOGGLE_MODE
                   0002: jump @MAIN_LOOP
               end
 
@@ -244,13 +344,24 @@ jobs:
           end
           0002: jump @MAIN_LOOP
 
+          :TOGGLE_MODE
+          if
+              0039: 2@ == 0
+          then
+              0006: 2@ = 1
+              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
+          else
+              0006: 2@ = 0
+              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
+          end
+          0051: return
+
           :EXIT_SCRIPT
           if
               0039: 13@ == 0
           then
               08DA: remove_panel 0@
           end
-          01B4: set_player `$PLAYER_CHAR can_move 1
           0581: enable_radar 1
           0A93: end_custom_thread
 
@@ -269,6 +380,7 @@ jobs:
           0085: 6@ = 1@
           000A: 6@ += 1
           08EE: set_panel 0@ column 1 row 8 text_1number GXT 'SP_PG' number 6@
+          090E: set_panel 0@ active_row 15@
           0051: return
 
           :APPLY_SKIN
