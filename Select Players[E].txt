@@ -1,0 +1,3274 @@
+{$CLEO .csi}
+
+script_name 'VISEKSPAWN'
+wait 0
+goto @VISEKSPAWN_30
+
+:VISEKSPAWN_30
+wait 0
+if and
+  is_player_playing $PLAYER_CHAR
+  can_player_start_mission $PLAYER_CHAR
+  not is_char_in_any_car $PLAYER_ACTOR
+  not is_char_in_air $PLAYER_ACTOR
+  not is_player_using_jetpack $PLAYER_CHAR
+  not is_char_in_water $PLAYER_ACTOR
+goto_if_false @VISEKSPAWN_26317
+wait 10
+set_player_control $PLAYER_CHAR can_move False
+freeze_char_position_and_dont_load_collision $PLAYER_ACTOR keep_position 1
+get_offset_from_char_in_world_coords 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset -0.75 3.0 1.0
+set_fixed_camera_position 18@ 19@ 20@ rotation 0.0 0.0 0.0
+get_offset_from_char_in_world_coords 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 0.75 0.0 0.25
+point_camera_at_point 18@ 19@ 20@ switchstyle 2
+03F0: enable_text_draw 1
+create_menu 0@ = create_panel_with_title 'VISPAN' position 29.0 100.0 width 90.0 columns 3 interactive 1 background 1 alignment 0
+gosub @VISEKSPAWN_1124
+set_active_menu_item 0@ active_row 1@
+15@ = 5
+gosub @VIS_HUD_DELAY
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_653
+wait 0
+gosub @DRAW_VIS_HUD
+if 
+  is_button_pressed 3 pressed_key 1
+goto_if_false @VISEKSPAWN_720
+if 
+  1@ > 0
+goto_if_false @VISEKSPAWN_706
+1@ -= 1
+goto @VISEKSPAWN_713
+
+:VISEKSPAWN_706
+1@ = 11
+
+:VISEKSPAWN_713
+goto @VISEKSPAWN_727
+
+:VISEKSPAWN_720
+goto @VISEKSPAWN_734
+
+:VISEKSPAWN_727
+goto @VISEKSPAWN_1083
+
+:VISEKSPAWN_734
+wait 0
+if 
+  is_button_pressed 3 pressed_key 3
+goto_if_false @VISEKSPAWN_801
+if 
+  1@ < 11
+goto_if_false @VISEKSPAWN_787
+1@ += 1
+goto @VISEKSPAWN_794
+
+:VISEKSPAWN_787
+1@ = 0
+
+:VISEKSPAWN_794
+goto @VISEKSPAWN_808
+
+:VISEKSPAWN_801
+goto @VISEKSPAWN_815
+
+:VISEKSPAWN_808
+goto @VISEKSPAWN_1083
+
+:VISEKSPAWN_815
+wait 0
+if 
+  is_button_pressed 3 pressed_key 4
+goto_if_false @VISEKSPAWN_882
+if 
+  2@ > 0
+goto_if_false @VISEKSPAWN_868
+2@ -= 1
+goto @VISEKSPAWN_875
+
+:VISEKSPAWN_868
+2@ = 27
+
+:VISEKSPAWN_875
+goto @VISEKSPAWN_889
+
+:VISEKSPAWN_882
+goto @VISEKSPAWN_900
+
+:VISEKSPAWN_889
+15@ = 4
+gosub @VIS_HUD_DELAY
+goto @VISEKSPAWN_1106
+
+:VISEKSPAWN_900
+wait 0
+if 
+  is_button_pressed 3 pressed_key 6
+goto_if_false @VISEKSPAWN_967
+if 
+  2@ < 27
+goto_if_false @VISEKSPAWN_953
+2@ += 1
+goto @VISEKSPAWN_960
+
+:VISEKSPAWN_953
+2@ = 0
+
+:VISEKSPAWN_960
+goto @VISEKSPAWN_974
+
+:VISEKSPAWN_967
+goto @VISEKSPAWN_985
+
+:VISEKSPAWN_974
+15@ = 4
+gosub @VIS_HUD_DELAY
+goto @VISEKSPAWN_1106
+
+:VISEKSPAWN_985
+wait 0
+if 
+  is_button_pressed 3 pressed_key 8
+goto_if_false @VISEKSPAWN_1020
+6@ = 1
+goto @VISEKSPAWN_12428
+
+:VISEKSPAWN_1020
+wait 0
+if 
+  is_button_pressed 3 pressed_key 7
+goto_if_false @VISEKSPAWN_1055
+6@ = 2
+goto @VISEKSPAWN_12428
+
+:VISEKSPAWN_1055
+wait 0
+if 
+  is_button_pressed 3 pressed_key 9
+goto_if_false @VISEKSPAWN_653
+goto @VISEKSPAWN_26317
+
+:VISEKSPAWN_1083
+wait 0
+set_active_menu_item 0@ active_row 1@
+15@ = 3
+gosub @VIS_HUD_DELAY
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_1106
+wait 0
+gosub @VISEKSPAWN_1124
+goto @VISEKSPAWN_653
+
+:VIS_HUD_DELAY
+while 15@ > 0
+  wait 0
+  gosub @DRAW_VIS_HUD
+  15@ -= 1
+end
+return
+
+:DRAW_VIS_HUD
+038E: draw_box_position 72.0 38.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 30.0 GXT 'VIS_U'
+
+038E: draw_box_position 72.0 405.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 397.0 GXT 'VIS_D'
+
+038E: draw_box_position 320.0 38.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 30.0 GXT 'VIS_A'
+
+038E: draw_box_position 320.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 397.0 GXT 'VIS_B'
+
+038E: draw_box_position 568.0 38.0 size 104.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.31 1.25
+0340: set_text_draw_RGBA 100 210 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 30.0 GXT 'VIS_P'
+
+038E: draw_box_position 568.0 224.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 110 255 110 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 216.0 GXT 'VIS_S'
+
+038E: draw_box_position 568.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 95 95 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 397.0 GXT 'VIS_E'
+return
+:VISEKSPAWN_1124
+wait 0
+if 
+  is_int_var_equal_to_constant 2@ == 0
+goto_if_false @VISEKSPAWN_1518
+set_menu_column 0@ column 0 header 'VISI' data 'VIS000' 'VIS001' 'VIS002' 'VIS003' 'VIS004' 'VIS005' 'VIS006' 'VIS007' 'VIS008' 'VIS009' 'VIS010' 'VIS011'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS300' 'VIS301' 'VIS302' 'VIS303' 'VIS304' 'VIS305' 'VIS306' 'VIS307' 'VIS308' 'VIS309' 'VIS310' 'VIS311'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS600' 'VIS601' 'VIS602' 'VIS603' 'VIS604' 'VIS605' 'VIS606' 'VIS607' 'VIS608' 'VIS609' 'VIS610' 'VIS611'
+
+:VISEKSPAWN_1518
+if 
+  is_int_var_equal_to_constant 2@ == 1
+goto_if_false @VISEKSPAWN_1908
+set_menu_column 0@ column 0 header 'VISI' data 'VIS012' 'VIS013' 'VIS014' 'VIS015' 'VIS016' 'VIS017' 'VIS018' 'VIS019' 'VIS020' 'VIS021' 'VIS022' 'VIS023'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS312' 'VIS313' 'VIS314' 'VIS315' 'VIS316' 'VIS317' 'VIS318' 'VIS319' 'VIS320' 'VIS321' 'VIS322' 'VIS323'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS612' 'VIS613' 'VIS614' 'VIS615' 'VIS616' 'VIS617' 'VIS618' 'VIS619' 'VIS620' 'VIS621' 'VIS622' 'VIS623'
+
+:VISEKSPAWN_1908
+if 
+  is_int_var_equal_to_constant 2@ == 2
+goto_if_false @VISEKSPAWN_2298
+set_menu_column 0@ column 0 header 'VISI' data 'VIS024' 'VIS025' 'VIS026' 'VIS027' 'VIS028' 'VIS029' 'VIS030' 'VIS031' 'VIS032' 'VIS033' 'VIS034' 'VIS035'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS324' 'VIS325' 'VIS326' 'VIS327' 'VIS328' 'VIS329' 'VIS330' 'VIS331' 'VIS332' 'VIS333' 'VIS334' 'VIS335'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS624' 'VIS625' 'VIS626' 'VIS627' 'VIS628' 'VIS629' 'VIS630' 'VIS631' 'VIS632' 'VIS633' 'VIS634' 'VIS635'
+
+:VISEKSPAWN_2298
+if 
+  is_int_var_equal_to_constant 2@ == 3
+goto_if_false @VISEKSPAWN_2688
+set_menu_column 0@ column 0 header 'VISI' data 'VIS036' 'VIS037' 'VIS038' 'VIS039' 'VIS040' 'VIS041' 'VIS042' 'VIS043' 'VIS044' 'VIS045' 'VIS046' 'VIS047'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS336' 'VIS337' 'VIS338' 'VIS339' 'VIS340' 'VIS341' 'VIS342' 'VIS343' 'VIS344' 'VIS345' 'VIS346' 'VIS347'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS636' 'VIS637' 'VIS638' 'VIS639' 'VIS640' 'VIS641' 'VIS642' 'VIS643' 'VIS644' 'VIS645' 'VIS646' 'VIS647'
+
+:VISEKSPAWN_2688
+if 
+  is_int_var_equal_to_constant 2@ == 4
+goto_if_false @VISEKSPAWN_3078
+set_menu_column 0@ column 0 header 'VISI' data 'VIS048' 'VIS049' 'VIS050' 'VIS051' 'VIS052' 'VIS053' 'VIS054' 'VIS055' 'VIS056' 'VIS057' 'VIS058' 'VIS059'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS348' 'VIS349' 'VIS350' 'VIS351' 'VIS352' 'VIS353' 'VIS354' 'VIS355' 'VIS356' 'VIS357' 'VIS358' 'VIS359'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS648' 'VIS649' 'VIS650' 'VIS651' 'VIS652' 'VIS653' 'VIS654' 'VIS655' 'VIS656' 'VIS657' 'VIS658' 'VIS659'
+
+:VISEKSPAWN_3078
+if 
+  is_int_var_equal_to_constant 2@ == 5
+goto_if_false @VISEKSPAWN_3468
+set_menu_column 0@ column 0 header 'VISI' data 'VIS060' 'VIS061' 'VIS062' 'VIS063' 'VIS064' 'VIS065' 'VIS066' 'VIS067' 'VIS068' 'VIS069' 'VIS070' 'VIS071'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS360' 'VIS361' 'VIS362' 'VIS363' 'VIS364' 'VIS365' 'VIS366' 'VIS367' 'VIS368' 'VIS369' 'VIS370' 'VIS371'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS660' 'VIS661' 'VIS662' 'VIS663' 'VIS664' 'VIS665' 'VIS666' 'VIS667' 'VIS668' 'VIS669' 'VIS670' 'VIS671'
+
+:VISEKSPAWN_3468
+if 
+  is_int_var_equal_to_constant 2@ == 6
+goto_if_false @VISEKSPAWN_3858
+set_menu_column 0@ column 0 header 'VISI' data 'VIS072' 'VIS073' 'VIS074' 'VIS075' 'VIS076' 'VIS077' 'VIS078' 'VIS079' 'VIS080' 'VIS081' 'VIS082' 'VIS083'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS372' 'VIS373' 'VIS374' 'VIS375' 'VIS376' 'VIS377' 'VIS378' 'VIS379' 'VIS380' 'VIS381' 'VIS382' 'VIS383'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS672' 'VIS673' 'VIS674' 'VIS675' 'VIS676' 'VIS677' 'VIS678' 'VIS679' 'VIS680' 'VIS681' 'VIS682' 'VIS683'
+
+:VISEKSPAWN_3858
+if 
+  is_int_var_equal_to_constant 2@ == 7
+goto_if_false @VISEKSPAWN_4248
+set_menu_column 0@ column 0 header 'VISI' data 'VIS084' 'VIS085' 'VIS086' 'VIS087' 'VIS088' 'VIS089' 'VIS090' 'VIS091' 'VIS092' 'VIS093' 'VIS094' 'VIS095'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS384' 'VIS385' 'VIS386' 'VIS387' 'VIS388' 'VIS389' 'VIS390' 'VIS391' 'VIS392' 'VIS393' 'VIS394' 'VIS395'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS684' 'VIS685' 'VIS686' 'VIS687' 'VIS688' 'VIS689' 'VIS690' 'VIS691' 'VIS692' 'VIS693' 'VIS694' 'VIS695'
+
+:VISEKSPAWN_4248
+if 
+  is_int_var_equal_to_constant 2@ == 8
+goto_if_false @VISEKSPAWN_4638
+set_menu_column 0@ column 0 header 'VISI' data 'VIS096' 'VIS097' 'VIS098' 'VIS099' 'VIS100' 'VIS101' 'VIS102' 'VIS103' 'VIS104' 'VIS105' 'VIS106' 'VIS107'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS396' 'VIS397' 'VIS398' 'VIS399' 'VIS400' 'VIS401' 'VIS402' 'VIS403' 'VIS404' 'VIS405' 'VIS406' 'VIS407'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS696' 'VIS697' 'VIS698' 'VIS699' 'VIS700' 'VIS701' 'VIS702' 'VIS703' 'VIS704' 'VIS705' 'VIS706' 'VIS707'
+
+:VISEKSPAWN_4638
+if 
+  is_int_var_equal_to_constant 2@ == 9
+goto_if_false @VISEKSPAWN_5028
+set_menu_column 0@ column 0 header 'VISI' data 'VIS108' 'VIS109' 'VIS110' 'VIS111' 'VIS112' 'VIS113' 'VIS114' 'VIS115' 'VIS116' 'VIS117' 'VIS118' 'VIS119'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS408' 'VIS409' 'VIS410' 'VIS411' 'VIS412' 'VIS413' 'VIS414' 'VIS415' 'VIS416' 'VIS417' 'VIS418' 'VIS419'
+set_menu_column 0@ column 2 header 'VISN' data 'PID_99' 'VIS709' 'VIS710' 'VIS711' 'VIS712' 'VIS713' 'VIS714' 'VIS715' 'VIS716' 'VIS717' 'VIS718' 'VIS719'
+
+:VISEKSPAWN_5028
+if 
+  is_int_var_equal_to_constant 2@ == 10
+goto_if_false @VISEKSPAWN_5418
+set_menu_column 0@ column 0 header 'VISI' data 'VIS120' 'VIS121' 'VIS122' 'VIS123' 'VIS124' 'VIS125' 'VIS126' 'VIS127' 'VIS128' 'VIS129' 'VIS130' 'VIS131'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS420' 'VIS421' 'VIS422' 'VIS423' 'VIS424' 'VIS425' 'VIS426' 'VIS427' 'VIS428' 'VIS429' 'VIS430' 'VIS431'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS720' 'VIS721' 'VIS722' 'VIS723' 'VIS724' 'VIS725' 'VIS726' 'VIS727' 'VIS728' 'VIS729' 'VIS730' 'VIS731'
+
+:VISEKSPAWN_5418
+if 
+  is_int_var_equal_to_constant 2@ == 11
+goto_if_false @VISEKSPAWN_5808
+set_menu_column 0@ column 0 header 'VISI' data 'VIS132' 'VIS133' 'VIS134' 'VIS135' 'VIS136' 'VIS137' 'VIS138' 'VIS139' 'VIS140' 'VIS141' 'VIS142' 'VIS143'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS432' 'VIS433' 'VIS434' 'VIS435' 'VIS436' 'VIS437' 'VIS438' 'VIS439' 'VIS440' 'VIS441' 'VIS442' 'VIS443'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS732' 'VIS733' 'VIS734' 'VIS735' 'VIS736' 'VIS737' 'VIS738' 'VIS739' 'VIS740' 'VIS741' 'VIS742' 'VIS743'
+
+:VISEKSPAWN_5808
+if 
+  is_int_var_equal_to_constant 2@ == 12
+goto_if_false @VISEKSPAWN_6198
+set_menu_column 0@ column 0 header 'VISI' data 'VIS144' 'VIS145' 'VIS146' 'VIS147' 'VIS148' 'VIS149' 'VIS150' 'VIS151' 'VIS152' 'VIS153' 'VIS154' 'VIS155'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS444' 'VIS445' 'VIS446' 'VIS447' 'VIS448' 'VIS449' 'VIS450' 'VIS451' 'VIS452' 'VIS453' 'VIS454' 'VIS455'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS744' 'VIS745' 'VIS746' 'VIS747' 'VIS748' 'VIS749' 'VIS750' 'VIS751' 'VIS752' 'VIS753' 'VIS754' 'VIS755'
+
+:VISEKSPAWN_6198
+if 
+  is_int_var_equal_to_constant 2@ == 13
+goto_if_false @VISEKSPAWN_6588
+set_menu_column 0@ column 0 header 'VISI' data 'VIS156' 'VIS157' 'VIS158' 'VIS159' 'VIS160' 'VIS161' 'VIS162' 'VIS163' 'VIS164' 'VIS165' 'VIS166' 'VIS167'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS456' 'VIS457' 'VIS458' 'VIS459' 'VIS460' 'VIS461' 'VIS462' 'VIS463' 'VIS464' 'VIS465' 'VIS466' 'VIS467'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS756' 'VIS757' 'VIS758' 'VIS759' 'VIS760' 'VIS761' 'VIS762' 'VIS763' 'VIS764' 'VIS765' 'VIS766' 'VIS767'
+
+:VISEKSPAWN_6588
+if 
+  is_int_var_equal_to_constant 2@ == 14
+goto_if_false @VISEKSPAWN_6978
+set_menu_column 0@ column 0 header 'VISI' data 'VIS168' 'VIS169' 'VIS170' 'VIS171' 'VIS172' 'VIS173' 'VIS174' 'VIS175' 'VIS176' 'VIS177' 'VIS178' 'VIS179'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS468' 'VIS469' 'VIS470' 'VIS471' 'VIS472' 'VIS473' 'VIS474' 'VIS475' 'VIS476' 'VIS477' 'VIS478' 'VIS479'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS768' 'VIS769' 'VIS770' 'VIS771' 'VIS772' 'VIS773' 'VIS774' 'VIS775' 'VIS776' 'VIS777' 'VIS778' 'VIS779'
+
+:VISEKSPAWN_6978
+if 
+  is_int_var_equal_to_constant 2@ == 15
+goto_if_false @VISEKSPAWN_7368
+set_menu_column 0@ column 0 header 'VISI' data 'VIS180' 'VIS181' 'VIS182' 'VIS183' 'VIS184' 'VIS185' 'VIS186' 'VIS187' 'VIS188' 'VIS189' 'VIS190' 'VIS191'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS480' 'VIS481' 'VIS482' 'VIS483' 'VIS484' 'VIS485' 'VIS486' 'VIS487' 'VIS488' 'VIS489' 'VIS490' 'VIS491'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS780' 'VIS781' 'VIS782' 'VIS783' 'VIS784' 'VIS785' 'VIS786' 'VIS787' 'VIS788' 'VIS789' 'VIS790' 'VIS791'
+
+:VISEKSPAWN_7368
+if 
+  is_int_var_equal_to_constant 2@ == 16
+goto_if_false @VISEKSPAWN_7758
+set_menu_column 0@ column 0 header 'VISI' data 'VIS192' 'VIS193' 'VIS194' 'VIS195' 'VIS196' 'VIS197' 'VIS198' 'VIS199' 'VIS200' 'VIS201' 'VIS202' 'VIS203'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS492' 'VIS493' 'VIS494' 'VIS495' 'VIS496' 'VIS497' 'VIS498' 'VIS499' 'VIS500' 'VIS501' 'VIS502' 'VIS503'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS792' 'VIS793' 'VIS794' 'VIS795' 'VIS796' 'VIS797' 'VIS798' 'VIS799' 'VIS800' 'VIS801' 'VIS802' 'VIS803'
+
+:VISEKSPAWN_7758
+if 
+  is_int_var_equal_to_constant 2@ == 17
+goto_if_false @VISEKSPAWN_8148
+set_menu_column 0@ column 0 header 'VISI' data 'VIS204' 'VIS205' 'VIS206' 'VIS207' 'VIS208' 'VIS209' 'VIS210' 'VIS211' 'VIS212' 'VIS213' 'VIS214' 'VIS215'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS504' 'VIS505' 'VIS506' 'VIS507' 'VIS508' 'VIS509' 'VIS510' 'VIS511' 'VIS512' 'VIS513' 'VIS514' 'VIS515'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS804' 'VIS805' 'VIS806' 'VIS807' 'VIS808' 'VIS809' 'VIS810' 'VIS811' 'VIS812' 'VIS813' 'VIS814' 'VIS815'
+
+:VISEKSPAWN_8148
+if 
+  is_int_var_equal_to_constant 2@ == 18
+goto_if_false @VISEKSPAWN_8538
+set_menu_column 0@ column 0 header 'VISI' data 'VIS216' 'VIS217' 'VIS218' 'VIS219' 'VIS220' 'VIS221' 'VIS222' 'VIS223' 'VIS224' 'VIS225' 'VIS226' 'VIS227'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS516' 'VIS517' 'VIS518' 'VIS519' 'VIS520' 'VIS521' 'VIS522' 'VIS523' 'VIS524' 'VIS525' 'VIS526' 'VIS527'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS816' 'VIS817' 'VIS818' 'VIS819' 'VIS820' 'VIS821' 'VIS822' 'VIS823' 'VIS824' 'VIS825' 'VIS826' 'VIS827'
+
+:VISEKSPAWN_8538
+if 
+  is_int_var_equal_to_constant 2@ == 19
+goto_if_false @VISEKSPAWN_8928
+set_menu_column 0@ column 0 header 'VISI' data 'VIS228' 'VIS229' 'VIS230' 'VIS231' 'VIS232' 'VIS233' 'VIS234' 'VIS235' 'VIS236' 'VIS237' 'VIS238' 'VIS239'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS528' 'VIS529' 'VIS530' 'VIS531' 'VIS532' 'VIS533' 'VIS534' 'VIS535' 'VIS536' 'VIS537' 'VIS538' 'VIS539'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS828' 'VIS829' 'VIS830' 'VIS831' 'VIS832' 'VIS833' 'VIS834' 'VIS835' 'VIS836' 'VIS837' 'VIS838' 'VIS839'
+
+:VISEKSPAWN_8928
+if 
+  is_int_var_equal_to_constant 2@ == 20
+goto_if_false @VISEKSPAWN_9318
+set_menu_column 0@ column 0 header 'VISI' data 'VIS240' 'VIS241' 'VIS242' 'VIS243' 'VIS244' 'VIS245' 'VIS246' 'VIS247' 'VIS248' 'VIS249' 'VIS250' 'VIS251'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS540' 'VIS541' 'VIS542' 'VIS543' 'VIS544' 'VIS545' 'VIS546' 'VIS547' 'VIS548' 'VIS549' 'VIS550' 'VIS551'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS840' 'VIS841' 'VIS842' 'VIS843' 'VIS844' 'VIS845' 'VIS846' 'VIS847' 'VIS848' 'VIS849' 'VIS850' 'VIS851'
+
+:VISEKSPAWN_9318
+if 
+  is_int_var_equal_to_constant 2@ == 21
+goto_if_false @VISEKSPAWN_9708
+set_menu_column 0@ column 0 header 'VISI' data 'VIS252' 'VIS253' 'VIS254' 'VIS255' 'VIS256' 'VIS257' 'VIS258' 'VIS259' 'VIS260' 'VIS261' 'VIS262' 'VIS263'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS552' 'VIS553' 'VIS554' 'VIS555' 'VIS556' 'VIS557' 'VIS558' 'VIS559' 'VIS560' 'VIS561' 'VIS562' 'VIS563'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS852' 'VIS853' 'VIS854' 'VIS855' 'VIS856' 'VIS857' 'VIS858' 'VIS859' 'VIS860' 'VIS861' 'VIS862' 'VIS863'
+
+:VISEKSPAWN_9708
+if 
+  is_int_var_equal_to_constant 2@ == 22
+goto_if_false @VISEKSPAWN_10098
+set_menu_column 0@ column 0 header 'VISI' data 'VIS264' 'VIS265' 'VIS266' 'VIS267' 'VIS268' 'VIS269' 'VIS270' 'VIS271' 'VIS272' 'VIS273' 'VIS274' 'VIS275'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS564' 'VIS565' 'VIS566' 'VIS567' 'VIS568' 'VIS569' 'VIS570' 'VIS571' 'VIS572' 'VIS573' 'VIS574' 'VIS575'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS864' 'VIS865' 'VIS866' 'VIS867' 'VIS868' 'VIS869' 'VIS870' 'VIS871' 'VIS872' 'VIS873' 'VIS874' 'VIS875'
+
+:VISEKSPAWN_10098
+if 
+  is_int_var_equal_to_constant 2@ == 23
+goto_if_false @VISEKSPAWN_10488
+set_menu_column 0@ column 0 header 'VISI' data 'VIS276' 'VIS277' 'VIS278' 'VIS279' 'VIS280' 'VIS281' 'VIS282' 'VIS283' 'VIS284' 'VIS285' 'VIS286' 'VIS287'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS576' 'VIS577' 'VIS578' 'VIS579' 'VIS580' 'VIS581' 'VIS582' 'VIS583' 'VIS584' 'VIS585' 'VIS586' 'VIS587'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS876' 'VIS877' 'VIS878' 'VIS879' 'VIS880' 'VIS881' 'VIS882' 'VIS883' 'VIS884' 'VIS885' 'VIS886' 'VIS887'
+
+:VISEKSPAWN_10488
+if 
+  is_int_var_equal_to_constant 2@ == 24
+goto_if_false @VISEKSPAWN_10878
+set_menu_column 0@ column 0 header 'VISI' data 'VIS288' 'VIS289' 'VIS290' 'VIS291' 'VIS292' 'VIS293' 'VIS294' 'VIS295' 'VIS296' 'VIS297' 'VIS298' 'VIS299'
+set_menu_column 0@ column 1 header 'VISM' data 'VIS588' 'VIS589' 'VIS590' 'VIS591' 'VIS592' 'VIS593' 'VIS594' 'VIS595' 'VIS596' 'VIS597' 'VIS598' 'VIS599'
+set_menu_column 0@ column 2 header 'VISN' data 'VIS888' 'VIS889' 'VIS890' 'VIS891' 'VIS892' 'VIS893' 'VIS894' 'VIS895' 'VIS896' 'VIS897' 'VIS898' 'VIS899'
+
+:VISEKSPAWN_10878
+if 
+  is_int_var_equal_to_constant 2@ == 25
+goto_if_false @VISEKSPAWN_11268
+set_menu_column 0@ column 0 header 'ID' data 'ID3148' 'ID3149' 'ID3150' 'ID3151' 'ID3152' 'ID3153' 'ID3154' 'ID3155' 'ID3156' 'ID3157' 'ID3158' 'ID3159'
+set_menu_column 0@ column 1 header 'MODEL' data 'MDL3148' 'MDL3149' 'MDL3150' 'MDL3151' 'MDL3152' 'MDL3153' 'MDL3154' 'MDL3155' 'MDL3156' 'MDL3157' 'MDL3158' 'MDL3159'
+set_menu_column 0@ column 2 header 'NAME' data 'NM3148' 'NM3149' 'NM3150' 'NM3151' 'NM3152' 'NM3153' 'NM3154' 'NM3155' 'NM3156' 'NM3157' 'NM3158' 'NM3159'
+
+:VISEKSPAWN_11268
+if 
+  is_int_var_equal_to_constant 2@ == 26
+goto_if_false @VISEKSPAWN_11658
+set_menu_column 0@ column 0 header 'ID' data 'ID3160' 'ID3161' 'ID3162' 'ID3163' 'ID3164' 'ID3165' 'ID3166' 'ID_B1' 'ID_B2' 'ID_B3' 'ID_B4' 'ID_B5'
+set_menu_column 0@ column 1 header 'MODEL' data 'MDL3160' 'MDL3161' 'MDL3162' 'MDL3163' 'MDL3164' 'MDL3165' 'MDL3166' 'bfybe1' 'bfybe2' 'bfybe3' 'bfybe4' 'bfybe5'
+set_menu_column 0@ column 2 header 'NAME' data 'NM3160' 'NM3161' 'NM3162' 'NM3163' 'NM3164' 'NM3165' 'NM3166' ' ' ' ' ' ' ' ' ' '
+
+:VISEKSPAWN_11658
+if 
+  is_int_var_equal_to_constant 2@ == 27
+goto_if_false @VISEKSPAWN_12062
+set_menu_column 0@ column 0 header 'ID' data 'ID_B6' 'ID_B7' 'ID_B8' 'ID_B9' 'ID_B10' ' ' ' ' ' ' ' ' ' ' ' ' ' '
+set_menu_column 0@ column 1 header 'MODEL' data 'bfybe6' 'bfybe7' 'bfybe8' 'bfybe9' 'bfybe10' ' ' ' ' ' ' ' ' ' ' ' ' ' '
+set_menu_column 0@ column 2 header 'NAME' data ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' ' '
+goto @VISEKSPAWN_12062
+goto @VISEKSPAWN_12062
+
+:VISEKSPAWN_12062
+return 
+
+:VISEKSPAWN_12064
+wait 0
+request_model 4@
+load_all_models_now 
+goto @VISEKSPAWN_12082
+
+:VISEKSPAWN_12082
+wait 0
+gosub @DRAW_VIS_HUD
+if 
+  has_model_loaded 4@
+goto_if_false @VISEKSPAWN_12082
+goto @VISEKSPAWN_12109
+
+:VISEKSPAWN_12109
+wait 0
+if 
+  is_int_var_equal_to_constant 6@ == 1
+goto_if_false @VISEKSPAWN_12146
+set_player_model $PLAYER_CHAR model_to 4@
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_12146
+if 
+  is_int_var_equal_to_constant 6@ == 2
+goto_if_false @VISEKSPAWN_12256
+generate_random_float_in_range 18@ = random_float_in_ranges -0.25 0.25
+generate_random_float_in_range 19@ = random_float_in_ranges 1.25 1.75
+get_offset_from_char_in_world_coords 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 18@ 19@ 0.5
+create_char 16@ = create_actor_pedtype 5@ model 4@ at 18@ 19@ 20@
+mark_char_as_no_longer_needed 16@
+mark_model_as_no_longer_needed 4@
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_12256
+wait 0
+gosub @DRAW_VIS_HUD
+if 
+  has_special_character_loaded 1
+goto_if_false @VISEKSPAWN_12256
+goto @VISEKSPAWN_12282
+
+:VISEKSPAWN_12282
+wait 0
+if 
+  is_int_var_equal_to_constant 6@ == 1
+goto_if_false @VISEKSPAWN_12319
+set_player_model $PLAYER_CHAR model_to 290
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_12319
+if 
+  is_int_var_equal_to_constant 6@ == 2
+goto_if_false @VISEKSPAWN_12428
+generate_random_float_in_range 18@ = random_float_in_ranges -0.25 0.25
+generate_random_float_in_range 19@ = random_float_in_ranges 1.25 1.75
+get_offset_from_char_in_world_coords 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 18@ 19@ 0.5
+create_char 16@ = create_actor_pedtype 5@ model 290 at 18@ 19@ 20@
+mark_char_as_no_longer_needed 16@
+unload_special_character 1
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_12428
+wait 0
+get_menu_item_selected 3@ = panel 0@
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_12479
+4@ = 0
+5@ = 8
+
+:VISEKSPAWN_12479
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_12538
+4@ = 1
+5@ = 8
+load_special_character 'TRUTH' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12538
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_12597
+4@ = 1
+5@ = 20
+load_special_character 'MACCER' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12597
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_12656
+4@ = 1
+5@ = 20
+load_special_character 'ANDRE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12656
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_12715
+4@ = 1
+5@ = 20
+load_special_character 'BBTHIN' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12715
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_12774
+4@ = 1
+5@ = 20
+load_special_character 'BB' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12774
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_12833
+4@ = 1
+5@ = 20
+load_special_character 'EMMET' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12833
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_12872
+4@ = 7
+5@ = 4
+
+:VISEKSPAWN_12872
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_12931
+4@ = 1
+5@ = 20
+load_special_character 'JANITOR' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_12931
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_12970
+4@ = 9
+5@ = 5
+
+:VISEKSPAWN_12970
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_13009
+4@ = 10
+5@ = 5
+
+:VISEKSPAWN_13009
+if and
+  is_int_var_equal_to_constant 2@ == 0
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_13048
+4@ = 11
+5@ = 5
+
+:VISEKSPAWN_13048
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_13087
+4@ = 12
+5@ = 5
+
+:VISEKSPAWN_13087
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_13126
+4@ = 13
+5@ = 5
+
+:VISEKSPAWN_13126
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_13165
+4@ = 14
+5@ = 4
+
+:VISEKSPAWN_13165
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_13204
+4@ = 15
+5@ = 4
+
+:VISEKSPAWN_13204
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_13243
+4@ = 16
+5@ = 4
+
+:VISEKSPAWN_13243
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_13282
+4@ = 17
+5@ = 4
+
+:VISEKSPAWN_13282
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_13321
+4@ = 18
+5@ = 4
+
+:VISEKSPAWN_13321
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_13360
+4@ = 19
+5@ = 4
+
+:VISEKSPAWN_13360
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_13399
+4@ = 20
+5@ = 4
+
+:VISEKSPAWN_13399
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_13438
+4@ = 21
+5@ = 20
+
+:VISEKSPAWN_13438
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_13477
+4@ = 22
+5@ = 4
+
+:VISEKSPAWN_13477
+if and
+  is_int_var_equal_to_constant 2@ == 1
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_13516
+4@ = 23
+5@ = 4
+
+:VISEKSPAWN_13516
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_13555
+4@ = 24
+5@ = 4
+
+:VISEKSPAWN_13555
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_13594
+4@ = 25
+5@ = 4
+
+:VISEKSPAWN_13594
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_13633
+4@ = 26
+5@ = 4
+
+:VISEKSPAWN_13633
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_13672
+4@ = 27
+5@ = 4
+
+:VISEKSPAWN_13672
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_13711
+4@ = 28
+5@ = 20
+
+:VISEKSPAWN_13711
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_13750
+4@ = 29
+5@ = 20
+
+:VISEKSPAWN_13750
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_13789
+4@ = 30
+5@ = 20
+
+:VISEKSPAWN_13789
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_13828
+4@ = 31
+5@ = 5
+
+:VISEKSPAWN_13828
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_13867
+4@ = 32
+5@ = 4
+
+:VISEKSPAWN_13867
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_13906
+4@ = 33
+5@ = 4
+
+:VISEKSPAWN_13906
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_13945
+4@ = 34
+5@ = 4
+
+:VISEKSPAWN_13945
+if and
+  is_int_var_equal_to_constant 2@ == 2
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_13984
+4@ = 35
+5@ = 4
+
+:VISEKSPAWN_13984
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_14023
+4@ = 36
+5@ = 4
+
+:VISEKSPAWN_14023
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_14062
+4@ = 37
+5@ = 4
+
+:VISEKSPAWN_14062
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_14101
+4@ = 38
+5@ = 5
+
+:VISEKSPAWN_14101
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_14140
+4@ = 39
+5@ = 5
+
+:VISEKSPAWN_14140
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_14179
+4@ = 40
+5@ = 5
+
+:VISEKSPAWN_14179
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_14218
+4@ = 41
+5@ = 5
+
+:VISEKSPAWN_14218
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_14277
+4@ = 1
+5@ = 20
+load_special_character 'JETHRO' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_14277
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_14316
+4@ = 43
+5@ = 4
+
+:VISEKSPAWN_14316
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_14355
+4@ = 44
+5@ = 4
+
+:VISEKSPAWN_14355
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_14394
+4@ = 45
+5@ = 4
+
+:VISEKSPAWN_14394
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_14433
+4@ = 46
+5@ = 4
+
+:VISEKSPAWN_14433
+if and
+  is_int_var_equal_to_constant 2@ == 3
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_14472
+4@ = 47
+5@ = 20
+
+:VISEKSPAWN_14472
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_14511
+4@ = 48
+5@ = 4
+
+:VISEKSPAWN_14511
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_14550
+4@ = 49
+5@ = 4
+
+:VISEKSPAWN_14550
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_14589
+4@ = 50
+5@ = 4
+
+:VISEKSPAWN_14589
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_14628
+4@ = 51
+5@ = 4
+
+:VISEKSPAWN_14628
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_14667
+4@ = 52
+5@ = 4
+
+:VISEKSPAWN_14667
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_14706
+4@ = 53
+5@ = 5
+
+:VISEKSPAWN_14706
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_14745
+4@ = 54
+5@ = 5
+
+:VISEKSPAWN_14745
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_14784
+4@ = 55
+5@ = 5
+
+:VISEKSPAWN_14784
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_14823
+4@ = 56
+5@ = 5
+
+:VISEKSPAWN_14823
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_14862
+4@ = 57
+5@ = 4
+
+:VISEKSPAWN_14862
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_14901
+4@ = 58
+5@ = 4
+
+:VISEKSPAWN_14901
+if and
+  is_int_var_equal_to_constant 2@ == 4
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_14940
+4@ = 59
+5@ = 4
+
+:VISEKSPAWN_14940
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_14979
+4@ = 60
+5@ = 4
+
+:VISEKSPAWN_14979
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_15018
+4@ = 61
+5@ = 4
+
+:VISEKSPAWN_15018
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_15057
+4@ = 62
+5@ = 4
+
+:VISEKSPAWN_15057
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_15096
+4@ = 63
+5@ = 22
+
+:VISEKSPAWN_15096
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_15135
+4@ = 64
+5@ = 22
+
+:VISEKSPAWN_15135
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_15180
+load_special_character 'KENDL' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_15180
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_15219
+4@ = 66
+5@ = 4
+
+:VISEKSPAWN_15219
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_15258
+4@ = 67
+5@ = 4
+
+:VISEKSPAWN_15258
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_15297
+4@ = 68
+5@ = 4
+
+:VISEKSPAWN_15297
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_15336
+4@ = 69
+5@ = 5
+
+:VISEKSPAWN_15336
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_15375
+4@ = 70
+5@ = 4
+
+:VISEKSPAWN_15375
+if and
+  is_int_var_equal_to_constant 2@ == 5
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_15414
+4@ = 71
+5@ = 4
+
+:VISEKSPAWN_15414
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_15453
+4@ = 72
+5@ = 4
+
+:VISEKSPAWN_15453
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_15492
+4@ = 73
+5@ = 4
+
+:VISEKSPAWN_15492
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_15542
+4@ = 74
+5@ = 0
+wait 50
+goto @VISEKSPAWN_653
+
+:VISEKSPAWN_15542
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_15581
+4@ = 75
+5@ = 22
+
+:VISEKSPAWN_15581
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_15620
+4@ = 76
+5@ = 5
+
+:VISEKSPAWN_15620
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_15659
+4@ = 77
+5@ = 4
+
+:VISEKSPAWN_15659
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_15698
+4@ = 78
+5@ = 4
+
+:VISEKSPAWN_15698
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_15737
+4@ = 79
+5@ = 4
+
+:VISEKSPAWN_15737
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_15776
+4@ = 80
+5@ = 4
+
+:VISEKSPAWN_15776
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_15815
+4@ = 81
+5@ = 4
+
+:VISEKSPAWN_15815
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_15854
+4@ = 82
+5@ = 4
+
+:VISEKSPAWN_15854
+if and
+  is_int_var_equal_to_constant 2@ == 6
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_15893
+4@ = 83
+5@ = 4
+
+:VISEKSPAWN_15893
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_15932
+4@ = 84
+5@ = 4
+
+:VISEKSPAWN_15932
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_15971
+4@ = 85
+5@ = 22
+
+:VISEKSPAWN_15971
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_16030
+4@ = 1
+5@ = 8
+load_special_character 'RYDER3' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_16030
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_16069
+4@ = 87
+5@ = 5
+
+:VISEKSPAWN_16069
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_16108
+4@ = 88
+5@ = 5
+
+:VISEKSPAWN_16108
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_16147
+4@ = 89
+5@ = 5
+
+:VISEKSPAWN_16147
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_16186
+4@ = 90
+5@ = 5
+
+:VISEKSPAWN_16186
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_16225
+4@ = 91
+5@ = 5
+
+:VISEKSPAWN_16225
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_16264
+4@ = 92
+5@ = 5
+
+:VISEKSPAWN_16264
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_16303
+4@ = 93
+5@ = 5
+
+:VISEKSPAWN_16303
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_16342
+4@ = 94
+5@ = 4
+
+:VISEKSPAWN_16342
+if and
+  is_int_var_equal_to_constant 2@ == 7
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_16381
+4@ = 95
+5@ = 4
+
+:VISEKSPAWN_16381
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_16420
+4@ = 96
+5@ = 4
+
+:VISEKSPAWN_16420
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_16459
+4@ = 97
+5@ = 4
+
+:VISEKSPAWN_16459
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_16498
+4@ = 98
+5@ = 4
+
+:VISEKSPAWN_16498
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_16537
+4@ = 99
+5@ = 4
+
+:VISEKSPAWN_16537
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_16576
+4@ = 100
+5@ = 20
+
+:VISEKSPAWN_16576
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_16615
+4@ = 101
+5@ = 4
+
+:VISEKSPAWN_16615
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_16654
+4@ = 102
+5@ = 7
+
+:VISEKSPAWN_16654
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_16693
+4@ = 103
+5@ = 7
+
+:VISEKSPAWN_16693
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_16732
+4@ = 104
+5@ = 7
+
+:VISEKSPAWN_16732
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_16771
+4@ = 105
+5@ = 8
+
+:VISEKSPAWN_16771
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_16810
+4@ = 106
+5@ = 8
+
+:VISEKSPAWN_16810
+if and
+  is_int_var_equal_to_constant 2@ == 8
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_16849
+4@ = 107
+5@ = 8
+
+:VISEKSPAWN_16849
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_16888
+4@ = 108
+5@ = 9
+
+:VISEKSPAWN_16888
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_16927
+4@ = 109
+5@ = 9
+
+:VISEKSPAWN_16927
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_16966
+4@ = 110
+5@ = 9
+
+:VISEKSPAWN_16966
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_17005
+4@ = 111
+5@ = 20
+
+:VISEKSPAWN_17005
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_17044
+4@ = 112
+5@ = 20
+
+:VISEKSPAWN_17044
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_17083
+4@ = 113
+5@ = 20
+
+:VISEKSPAWN_17083
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_17122
+4@ = 114
+5@ = 14
+
+:VISEKSPAWN_17122
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_17161
+4@ = 115
+5@ = 14
+
+:VISEKSPAWN_17161
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_17200
+4@ = 116
+5@ = 14
+
+:VISEKSPAWN_17200
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_17239
+4@ = 117
+5@ = 13
+
+:VISEKSPAWN_17239
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_17278
+4@ = 118
+5@ = 13
+
+:VISEKSPAWN_17278
+if and
+  is_int_var_equal_to_constant 2@ == 9
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_17337
+4@ = 1
+5@ = 20
+load_special_character 'SINDACO' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_17337
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_17376
+4@ = 120
+5@ = 13
+
+:VISEKSPAWN_17376
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_17415
+4@ = 121
+5@ = 11
+
+:VISEKSPAWN_17415
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_17454
+4@ = 122
+5@ = 11
+
+:VISEKSPAWN_17454
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_17493
+4@ = 123
+5@ = 11
+
+:VISEKSPAWN_17493
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_17532
+4@ = 124
+5@ = 12
+
+:VISEKSPAWN_17532
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_17571
+4@ = 125
+5@ = 12
+
+:VISEKSPAWN_17571
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_17610
+4@ = 126
+5@ = 12
+
+:VISEKSPAWN_17610
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_17649
+4@ = 127
+5@ = 12
+
+:VISEKSPAWN_17649
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_17689
+4@ = 128
+5@ = 4
+
+:VISEKSPAWN_17689
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_17729
+4@ = 129
+5@ = 5
+
+:VISEKSPAWN_17729
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_17769
+4@ = 130
+5@ = 5
+
+:VISEKSPAWN_17769
+if and
+  is_int_var_equal_to_constant 2@ == 10
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_17809
+4@ = 131
+5@ = 5
+
+:VISEKSPAWN_17809
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_17849
+4@ = 132
+5@ = 4
+
+:VISEKSPAWN_17849
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_17889
+4@ = 133
+5@ = 4
+
+:VISEKSPAWN_17889
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_17929
+4@ = 134
+5@ = 4
+
+:VISEKSPAWN_17929
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_17969
+4@ = 135
+5@ = 4
+
+:VISEKSPAWN_17969
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_18009
+4@ = 136
+5@ = 4
+
+:VISEKSPAWN_18009
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_18049
+4@ = 137
+5@ = 4
+
+:VISEKSPAWN_18049
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_18089
+4@ = 138
+5@ = 5
+
+:VISEKSPAWN_18089
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_18129
+4@ = 139
+5@ = 5
+
+:VISEKSPAWN_18129
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_18169
+4@ = 140
+5@ = 5
+
+:VISEKSPAWN_18169
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_18209
+4@ = 141
+5@ = 5
+
+:VISEKSPAWN_18209
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_18249
+4@ = 142
+5@ = 4
+
+:VISEKSPAWN_18249
+if and
+  is_int_var_equal_to_constant 2@ == 11
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_18289
+4@ = 143
+5@ = 20
+
+:VISEKSPAWN_18289
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_18329
+4@ = 144
+5@ = 20
+
+:VISEKSPAWN_18329
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_18369
+4@ = 145
+5@ = 5
+
+:VISEKSPAWN_18369
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_18409
+4@ = 146
+5@ = 20
+
+:VISEKSPAWN_18409
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_18449
+4@ = 147
+5@ = 4
+
+:VISEKSPAWN_18449
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_18489
+4@ = 148
+5@ = 5
+
+:VISEKSPAWN_18489
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_18548
+4@ = 1
+5@ = 8
+load_special_character 'SMOKEV' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_18548
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_18588
+4@ = 150
+5@ = 5
+
+:VISEKSPAWN_18588
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_18628
+4@ = 151
+5@ = 5
+
+:VISEKSPAWN_18628
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_18668
+4@ = 152
+5@ = 22
+
+:VISEKSPAWN_18668
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_18708
+4@ = 153
+5@ = 4
+
+:VISEKSPAWN_18708
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_18748
+4@ = 154
+5@ = 4
+
+:VISEKSPAWN_18748
+if and
+  is_int_var_equal_to_constant 2@ == 12
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_18788
+4@ = 155
+5@ = 4
+
+:VISEKSPAWN_18788
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_18828
+4@ = 156
+5@ = 4
+
+:VISEKSPAWN_18828
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_18868
+4@ = 157
+5@ = 5
+
+:VISEKSPAWN_18868
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_18908
+4@ = 158
+5@ = 4
+
+:VISEKSPAWN_18908
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_18948
+4@ = 159
+5@ = 4
+
+:VISEKSPAWN_18948
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_18988
+4@ = 160
+5@ = 4
+
+:VISEKSPAWN_18988
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_19028
+4@ = 161
+5@ = 4
+
+:VISEKSPAWN_19028
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_19068
+4@ = 162
+5@ = 4
+
+:VISEKSPAWN_19068
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_19108
+4@ = 163
+5@ = 4
+
+:VISEKSPAWN_19108
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_19148
+4@ = 164
+5@ = 4
+
+:VISEKSPAWN_19148
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_19188
+4@ = 165
+5@ = 4
+
+:VISEKSPAWN_19188
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_19228
+4@ = 166
+5@ = 4
+
+:VISEKSPAWN_19228
+if and
+  is_int_var_equal_to_constant 2@ == 13
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_19268
+4@ = 167
+5@ = 4
+
+:VISEKSPAWN_19268
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_19308
+4@ = 168
+5@ = 4
+
+:VISEKSPAWN_19308
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_19348
+4@ = 169
+5@ = 5
+
+:VISEKSPAWN_19348
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_19388
+4@ = 170
+5@ = 4
+
+:VISEKSPAWN_19388
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_19428
+4@ = 171
+5@ = 4
+
+:VISEKSPAWN_19428
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_19468
+4@ = 172
+5@ = 5
+
+:VISEKSPAWN_19468
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_19508
+4@ = 173
+5@ = 10
+
+:VISEKSPAWN_19508
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_19548
+4@ = 174
+5@ = 10
+
+:VISEKSPAWN_19548
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_19588
+4@ = 175
+5@ = 10
+
+:VISEKSPAWN_19588
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_19628
+4@ = 176
+5@ = 4
+
+:VISEKSPAWN_19628
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_19668
+4@ = 177
+5@ = 4
+
+:VISEKSPAWN_19668
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_19708
+4@ = 178
+5@ = 5
+
+:VISEKSPAWN_19708
+if and
+  is_int_var_equal_to_constant 2@ == 14
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_19748
+4@ = 179
+5@ = 4
+
+:VISEKSPAWN_19748
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_19788
+4@ = 180
+5@ = 4
+
+:VISEKSPAWN_19788
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_19828
+4@ = 181
+5@ = 20
+
+:VISEKSPAWN_19828
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_19868
+4@ = 182
+5@ = 4
+
+:VISEKSPAWN_19868
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_19908
+4@ = 183
+5@ = 20
+
+:VISEKSPAWN_19908
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_19948
+4@ = 184
+5@ = 20
+
+:VISEKSPAWN_19948
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_19988
+4@ = 185
+5@ = 4
+
+:VISEKSPAWN_19988
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_20028
+4@ = 186
+5@ = 4
+
+:VISEKSPAWN_20028
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_20068
+4@ = 187
+5@ = 4
+
+:VISEKSPAWN_20068
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_20108
+4@ = 188
+5@ = 4
+
+:VISEKSPAWN_20108
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_20148
+4@ = 189
+5@ = 4
+
+:VISEKSPAWN_20148
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_20188
+4@ = 190
+5@ = 5
+
+:VISEKSPAWN_20188
+if and
+  is_int_var_equal_to_constant 2@ == 15
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_20228
+4@ = 191
+5@ = 5
+
+:VISEKSPAWN_20228
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_20268
+4@ = 192
+5@ = 5
+
+:VISEKSPAWN_20268
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_20308
+4@ = 193
+5@ = 5
+
+:VISEKSPAWN_20308
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_20348
+4@ = 194
+5@ = 5
+
+:VISEKSPAWN_20348
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_20388
+4@ = 195
+5@ = 5
+
+:VISEKSPAWN_20388
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_20428
+4@ = 196
+5@ = 5
+
+:VISEKSPAWN_20428
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_20468
+4@ = 197
+5@ = 5
+
+:VISEKSPAWN_20468
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_20508
+4@ = 198
+5@ = 5
+
+:VISEKSPAWN_20508
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_20548
+4@ = 199
+5@ = 5
+
+:VISEKSPAWN_20548
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_20588
+4@ = 200
+5@ = 4
+
+:VISEKSPAWN_20588
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_20628
+4@ = 201
+5@ = 5
+
+:VISEKSPAWN_20628
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_20668
+4@ = 202
+5@ = 4
+
+:VISEKSPAWN_20668
+if and
+  is_int_var_equal_to_constant 2@ == 16
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_20708
+4@ = 203
+5@ = 4
+
+:VISEKSPAWN_20708
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_20748
+4@ = 204
+5@ = 4
+
+:VISEKSPAWN_20748
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_20788
+4@ = 205
+5@ = 5
+
+:VISEKSPAWN_20788
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_20828
+4@ = 206
+5@ = 4
+
+:VISEKSPAWN_20828
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_20868
+4@ = 207
+5@ = 22
+
+:VISEKSPAWN_20868
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_20927
+4@ = 1
+5@ = 13
+load_special_character 'SUZIE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_20927
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_20967
+4@ = 209
+5@ = 4
+
+:VISEKSPAWN_20967
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_21007
+4@ = 210
+5@ = 4
+
+:VISEKSPAWN_21007
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_21047
+4@ = 211
+5@ = 5
+
+:VISEKSPAWN_21047
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_21087
+4@ = 212
+5@ = 4
+
+:VISEKSPAWN_21087
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_21127
+4@ = 213
+5@ = 4
+
+:VISEKSPAWN_21127
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_21167
+4@ = 214
+5@ = 5
+
+:VISEKSPAWN_21167
+if and
+  is_int_var_equal_to_constant 2@ == 17
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_21207
+4@ = 215
+5@ = 5
+
+:VISEKSPAWN_21207
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_21247
+4@ = 216
+5@ = 5
+
+:VISEKSPAWN_21247
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_21287
+4@ = 217
+5@ = 4
+
+:VISEKSPAWN_21287
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_21327
+4@ = 218
+5@ = 5
+
+:VISEKSPAWN_21327
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_21367
+4@ = 219
+5@ = 5
+
+:VISEKSPAWN_21367
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_21407
+4@ = 220
+5@ = 4
+
+:VISEKSPAWN_21407
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_21447
+4@ = 221
+5@ = 4
+
+:VISEKSPAWN_21447
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_21487
+4@ = 222
+5@ = 4
+
+:VISEKSPAWN_21487
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_21527
+4@ = 223
+5@ = 20
+
+:VISEKSPAWN_21527
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_21567
+4@ = 224
+5@ = 5
+
+:VISEKSPAWN_21567
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_21607
+4@ = 225
+5@ = 5
+
+:VISEKSPAWN_21607
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_21647
+4@ = 226
+5@ = 5
+
+:VISEKSPAWN_21647
+if and
+  is_int_var_equal_to_constant 2@ == 18
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_21687
+4@ = 227
+5@ = 4
+
+:VISEKSPAWN_21687
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_21727
+4@ = 228
+5@ = 4
+
+:VISEKSPAWN_21727
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_21767
+4@ = 229
+5@ = 4
+
+:VISEKSPAWN_21767
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_21807
+4@ = 230
+5@ = 4
+
+:VISEKSPAWN_21807
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_21847
+4@ = 231
+5@ = 5
+
+:VISEKSPAWN_21847
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_21887
+4@ = 232
+5@ = 5
+
+:VISEKSPAWN_21887
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_21927
+4@ = 233
+5@ = 5
+
+:VISEKSPAWN_21927
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_21967
+4@ = 234
+5@ = 4
+
+:VISEKSPAWN_21967
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_22007
+4@ = 235
+5@ = 4
+
+:VISEKSPAWN_22007
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_22047
+4@ = 236
+5@ = 4
+
+:VISEKSPAWN_22047
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_22087
+4@ = 237
+5@ = 22
+
+:VISEKSPAWN_22087
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_22127
+4@ = 238
+5@ = 22
+
+:VISEKSPAWN_22127
+if and
+  is_int_var_equal_to_constant 2@ == 19
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_22167
+4@ = 239
+5@ = 4
+
+:VISEKSPAWN_22167
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_22207
+4@ = 240
+5@ = 4
+
+:VISEKSPAWN_22207
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_22247
+4@ = 241
+5@ = 4
+
+:VISEKSPAWN_22247
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_22287
+4@ = 242
+5@ = 4
+
+:VISEKSPAWN_22287
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_22327
+4@ = 243
+5@ = 22
+
+:VISEKSPAWN_22327
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_22367
+4@ = 244
+5@ = 5
+
+:VISEKSPAWN_22367
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_22407
+4@ = 245
+5@ = 22
+
+:VISEKSPAWN_22407
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_22447
+4@ = 246
+5@ = 5
+
+:VISEKSPAWN_22447
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_22487
+4@ = 247
+5@ = 4
+
+:VISEKSPAWN_22487
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_22527
+4@ = 248
+5@ = 4
+
+:VISEKSPAWN_22527
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_22567
+4@ = 249
+5@ = 4
+
+:VISEKSPAWN_22567
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_22607
+4@ = 250
+5@ = 20
+
+:VISEKSPAWN_22607
+if and
+  is_int_var_equal_to_constant 2@ == 20
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_22647
+4@ = 251
+5@ = 5
+
+:VISEKSPAWN_22647
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_22687
+4@ = 252
+5@ = 4
+
+:VISEKSPAWN_22687
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_22727
+4@ = 253
+5@ = 4
+
+:VISEKSPAWN_22727
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_22767
+4@ = 254
+5@ = 4
+
+:VISEKSPAWN_22767
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_22807
+4@ = 255
+5@ = 4
+
+:VISEKSPAWN_22807
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_22847
+4@ = 256
+5@ = 5
+
+:VISEKSPAWN_22847
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_22887
+4@ = 257
+5@ = 5
+
+:VISEKSPAWN_22887
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_22927
+4@ = 258
+5@ = 4
+
+:VISEKSPAWN_22927
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_22967
+4@ = 259
+5@ = 4
+
+:VISEKSPAWN_22967
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_23007
+4@ = 260
+5@ = 4
+
+:VISEKSPAWN_23007
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_23047
+4@ = 261
+5@ = 4
+
+:VISEKSPAWN_23047
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_23087
+4@ = 262
+5@ = 4
+
+:VISEKSPAWN_23087
+if and
+  is_int_var_equal_to_constant 2@ == 21
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_23127
+4@ = 263
+5@ = 5
+
+:VISEKSPAWN_23127
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_23167
+4@ = 264
+5@ = 4
+
+:VISEKSPAWN_23167
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_23226
+4@ = 1
+5@ = 6
+load_special_character 'TENPEN' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23226
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_23285
+4@ = 1
+5@ = 6
+load_special_character 'PULASKI' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23285
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_23344
+4@ = 1
+5@ = 6
+load_special_character 'HERN' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23344
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_23403
+4@ = 1
+5@ = 20
+load_special_character 'DWAYNE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23403
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_23462
+4@ = 1
+5@ = 8
+load_special_character 'SMOKE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23462
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_23521
+4@ = 1
+5@ = 8
+load_special_character 'SWEET' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23521
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_23580
+4@ = 1
+5@ = 8
+load_special_character 'RYDER2' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23580
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_23639
+4@ = 1
+5@ = 20
+load_special_character 'FORELLI' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23639
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_23698
+4@ = 1
+5@ = 20
+load_special_character 'TBONE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_23698
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_23738
+4@ = 274
+5@ = 18
+
+:VISEKSPAWN_23738
+if and
+  is_int_var_equal_to_constant 2@ == 22
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_23778
+4@ = 275
+5@ = 18
+
+:VISEKSPAWN_23778
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_23818
+4@ = 276
+5@ = 18
+
+:VISEKSPAWN_23818
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_23858
+4@ = 277
+5@ = 19
+
+:VISEKSPAWN_23858
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_23898
+4@ = 278
+5@ = 19
+
+:VISEKSPAWN_23898
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_23938
+4@ = 279
+5@ = 19
+
+:VISEKSPAWN_23938
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_23978
+4@ = 280
+5@ = 6
+
+:VISEKSPAWN_23978
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_24018
+4@ = 281
+5@ = 6
+
+:VISEKSPAWN_24018
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_24058
+4@ = 282
+5@ = 6
+
+:VISEKSPAWN_24058
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_24098
+4@ = 283
+5@ = 6
+
+:VISEKSPAWN_24098
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_24138
+4@ = 284
+5@ = 6
+
+:VISEKSPAWN_24138
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_24178
+4@ = 285
+5@ = 6
+
+:VISEKSPAWN_24178
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_24218
+4@ = 286
+5@ = 6
+
+:VISEKSPAWN_24218
+if and
+  is_int_var_equal_to_constant 2@ == 23
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_24258
+4@ = 287
+5@ = 6
+
+:VISEKSPAWN_24258
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_24298
+4@ = 288
+5@ = 6
+
+:VISEKSPAWN_24298
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_24357
+4@ = 1
+5@ = 20
+load_special_character 'ZERO' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24357
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_24416
+4@ = 1
+5@ = 20
+load_special_character 'ROSE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24416
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_24475
+4@ = 1
+5@ = 20
+load_special_character 'PAUL' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24475
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_24534
+4@ = 1
+5@ = 14
+load_special_character 'CESAR' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24534
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_24593
+4@ = 1
+5@ = 20
+load_special_character 'OGLOC' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24593
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_24652
+4@ = 1
+5@ = 13
+load_special_character 'WUZIMU' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24652
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_24711
+4@ = 1
+5@ = 20
+load_special_character 'TORINO' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24711
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_24770
+4@ = 1
+5@ = 20
+load_special_character 'JIZZY' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24770
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_24829
+4@ = 1
+5@ = 20
+load_special_character 'MADDOGG' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24829
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_24888
+4@ = 1
+5@ = 20
+load_special_character 'CAT' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24888
+if and
+  is_int_var_equal_to_constant 2@ == 24
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_24947
+4@ = 1
+5@ = 20
+load_special_character 'CLAUDE' as 1
+goto @VISEKSPAWN_12256
+
+:VISEKSPAWN_24947
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_24994
+4@ = 3148
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_24994
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_25041
+4@ = 3149
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25041
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_25088
+4@ = 3150
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25088
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_25135
+4@ = 3151
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25135
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_25182
+4@ = 3152
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25182
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_25229
+4@ = 3153
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25229
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_25276
+4@ = 3154
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25276
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_25323
+4@ = 3155
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25323
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_25370
+4@ = 3156
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25370
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_25417
+4@ = 3157
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25417
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_25464
+4@ = 3158
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25464
+if and
+  is_int_var_equal_to_constant 2@ == 25
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_25511
+4@ = 3159
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25511
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_25558
+4@ = 3160
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25558
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_25605
+4@ = 3161
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25605
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_25652
+4@ = 3162
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25652
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_25699
+4@ = 3163
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25699
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_25746
+4@ = 3164
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25746
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 5
+goto_if_false @VISEKSPAWN_25793
+4@ = 3165
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25793
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 6
+goto_if_false @VISEKSPAWN_25840
+4@ = 3166
+5@ = 4
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25840
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 7
+goto_if_false @VISEKSPAWN_25887
+4@ = 19027
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25887
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 8
+goto_if_false @VISEKSPAWN_25934
+4@ = 19028
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25934
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 9
+goto_if_false @VISEKSPAWN_25981
+4@ = 19029
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_25981
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 10
+goto_if_false @VISEKSPAWN_26028
+4@ = 19030
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26028
+if and
+  is_int_var_equal_to_constant 2@ == 26
+  is_int_var_equal_to_constant 3@ == 11
+goto_if_false @VISEKSPAWN_26075
+4@ = 19031
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26075
+if and
+  is_int_var_equal_to_constant 2@ == 27
+  is_int_var_equal_to_constant 3@ == 0
+goto_if_false @VISEKSPAWN_26122
+4@ = 19032
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26122
+if and
+  is_int_var_equal_to_constant 2@ == 27
+  is_int_var_equal_to_constant 3@ == 1
+goto_if_false @VISEKSPAWN_26169
+4@ = 19033
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26169
+if and
+  is_int_var_equal_to_constant 2@ == 27
+  is_int_var_equal_to_constant 3@ == 2
+goto_if_false @VISEKSPAWN_26216
+4@ = 19034
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26216
+if and
+  is_int_var_equal_to_constant 2@ == 27
+  is_int_var_equal_to_constant 3@ == 3
+goto_if_false @VISEKSPAWN_26263
+4@ = 19035
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26263
+if and
+  is_int_var_equal_to_constant 2@ == 27
+  is_int_var_equal_to_constant 3@ == 4
+goto_if_false @VISEKSPAWN_26310
+4@ = 19036
+5@ = 5
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26310
+goto @VISEKSPAWN_12064
+
+:VISEKSPAWN_26317
+wait 0
+delete_menu 0@
+03F0: enable_text_draw 0
+restore_camera 
+set_player_control $PLAYER_CHAR can_move True
+freeze_char_position_and_dont_load_collision $PLAYER_ACTOR keep_position 0
+terminate_this_script
