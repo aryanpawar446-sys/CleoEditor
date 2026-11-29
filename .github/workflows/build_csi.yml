@@ -47,21 +47,26 @@ jobs:
           New-Item -ItemType Directory -Force -Path $appData4 | Out-Null
           Set-Content -Path (Join-Path $appData4 "settings.ini") -Value $ini -Encoding ASCII
 
-          $src = (Resolve-Path "Select Players[E].txt").Path
+          # Copy to a clean no-space/no-bracket temp filename so SB4 CLI parses args cleanly
+          Copy-Item "Select Players[E].txt" -Destination "build_input.txt" -Force
+          $src = (Resolve-Path "build_input.txt").Path
           New-Item -ItemType Directory -Force -Path "dist" | Out-Null
-          $out = Join-Path (Resolve-Path "dist").Path "Select Players[E].csi"
+          $tmpOut = Join-Path (Resolve-Path "dist").Path "build_output.csi"
+          $finalOut = Join-Path (Resolve-Path "dist").Path "Select Players[E].csi"
 
-          $p = Start-Process -FilePath $sanny.FullName -ArgumentList @("--compile", "`"$src`"", "`"$out`"", "--mode", "sa", "--no-splash") -WorkingDirectory $sbDir -PassThru
+          $p = Start-Process -FilePath $sanny.FullName -ArgumentList @("--compile", "`"$src`"", "`"$tmpOut`"", "--mode", "sa", "--no-splash") -WorkingDirectory $sbDir -PassThru
           if (-not $p.WaitForExit(20000)) {
             $p.Kill()
+            Get-ChildItem -Path $sbDir -Filter "*.log" -Recurse | ForEach-Object { Get-Content $_.FullName }
             throw "sanny.exe timed out."
           }
 
-          if (-not (Test-Path $out)) {
+          if (-not (Test-Path $tmpOut)) {
             Get-ChildItem -Path $sbDir -Filter "*.log" -Recurse | ForEach-Object { Get-Content $_.FullName }
             throw "Compilation failed (ExitCode: $($p.ExitCode))"
           }
 
+          Move-Item -Path $tmpOut -Destination $finalOut -Force
           Get-ChildItem "dist"
 
       - name: Upload Compiled CLEO Mod
