@@ -1,0 +1,393 @@
+name: Build Special Skin Selector
+
+on:
+  push:
+    paths:
+      - 'special_skins.txt'
+      - '.github/workflows/skin_selector.yml'
+  workflow_dispatch:
+
+jobs:
+  build-selector:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Sanny Builder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          [void](New-Item -ItemType Directory -Force -Path "C:\SB")
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers @{"User-Agent"="GitHubActions"}
+          $zipUrl = $null
+          $exeUrl = $null
+          foreach ($a in $rel.assets) {
+            if ((-not $zipUrl) -and ($a.name -like "*.zip")) { $zipUrl = $a.browser_download_url }
+            if ((-not $exeUrl) -and ($a.name -like "*.exe")) { $exeUrl = $a.browser_download_url }
+          }
+          if ($zipUrl) {
+            Invoke-WebRequest -Uri $zipUrl -OutFile "C:\sb.zip"
+            Expand-Archive -Path "C:\sb.zip" -DestinationPath "C:\SB" -Force
+          } elseif ($exeUrl) {
+            Invoke-WebRequest -Uri $exeUrl -OutFile "C:\sb_setup.exe"
+            $p = Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/DIR=C:\SB" -PassThru
+            if (-not $p.WaitForExit(90000)) {
+              $p.Kill()
+              throw "Installer hang ho gaya."
+            }
+          } else {
+            throw "Sanny Builder release nahi mila."
+          }
+          $sbExe = $null
+          foreach ($f in (Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse)) {
+            $sbExe = $f.FullName
+            break
+          }
+          if (-not $sbExe) { throw "sanny.exe nahi mila!" }
+          Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
+
+      - name: Generate FXT & SCM Source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          [void](New-Item -ItemType Directory -Force -Path "gen_src")
+          [void](New-Item -ItemType Directory -Force -Path "out_pack")
+
+          $skins = New-Object System.Collections.ArrayList
+          $rawLines = Get-Content -Path "special_skins.txt"
+          foreach ($raw in $rawLines) {
+            $line = $raw.Trim()
+            if ($line -eq "") { continue }
+            if ($line.StartsWith("#")) { continue }
+            $eq = $line.IndexOf("=")
+            if ($eq -gt 0) {
+              $mdl = $line.Substring(0, $eq).Trim()
+              $nam = $line.Substring($eq + 1).Trim()
+            } else {
+              $mdl = $line
+              $nam = $line
+            }
+            if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) {
+              Write-Warning "Skipped (>7 chars): $mdl"
+              continue
+            }
+            if ($mdl -notmatch "^[A-Za-z0-9_-]+$") {
+              Write-Warning "Skipped (invalid chars): $mdl"
+              continue
+            }
+            if ($nam -eq "") { $nam = $mdl }
+            [void]$skins.Add([PSCustomObject]@{ Model = $mdl; Name = $nam })
+          }
+
+          $total = $skins.Count
+          if ($total -eq 0) { throw "special_skins.txt me koi valid model nahi mila!" }
+          $pages = [int][Math]::Ceiling($total / 7.0)
+          $maxPage = $pages - 1
+          Write-Host "Valid skins: $total | Pages: $pages"
+
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+          # 1. Generate SpecialSkins.fxt
+          $fxt = New-Object System.Collections.ArrayList
+          [void]$fxt.Add("# Special Skin Selector FXT")
+          [void]$fxt.Add("SP_TITL Special Skins")
+          [void]$fxt.Add("SP_MDL Model")
+          [void]$fxt.Add("SP_NAM Character")
+          [void]$fxt.Add("SP_MOD Mode:")
+          [void]$fxt.Add("SP_MCJ ~g~CJ Skin")
+          [void]$fxt.Add("SP_MPD ~b~Spawn Ped")
+          [void]$fxt.Add("SP_NXT Next Page")
+          [void]$fxt.Add("SP_PRV Prev Page")
+          [void]$fxt.Add("SP_PG Page ~1~ >>")
+          [void]$fxt.Add("SP_PB << Back")
+          [void]$fxt.Add("SP_RST Reset CJ")
+          [void]$fxt.Add("SP_R1 Original CJ")
+          [void]$fxt.Add("SP_EXT Exit")
+          [void]$fxt.Add("SP_E1 Close Menu")
+          [void]$fxt.Add("SP_EMP -")
+          [void]$fxt.Add("SP_OK1 ~g~CJ Skin Applied!")
+          [void]$fxt.Add("SP_OK2 ~b~Special Ped Spawned!")
+          [void]$fxt.Add("SP_OKR ~y~Original CJ Restored!")
+          [void]$fxt.Add("SP_ERR ~r~Model missing in IMG!")
+
+          for ($i = 0; $i -lt $total; $i++) {
+            $id = $i.ToString("000")
+            [void]$fxt.Add("SPM$id $($skins[$i].Model.ToLower())")
+            [void]$fxt.Add("SPN$id $($skins[$i].Name)")
+          }
+          [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
+
+          # 2. Generate SpecialSkins.txt (Sanny Builder sa_mobile)
+          $scm = New-Object System.Collections.ArrayList
+          $header = @"
+          {`$CLEO .csi}
+          0000: NOP
+
+          if 8256: not player `$PLAYER_CHAR defined
+          then
+              0A93: end_custom_thread
+          end
+
+          01B4: set_player `$PLAYER_CHAR can_move 0
+          0581: enable_radar 0
+          1@ = 0
+          2@ = 0
+          16@ = 2
+          13@ = 1
+
+          wait 200
+          while 00E1: player 0 pressed_key 16
+              wait 0
+          end
+
+          :MAIN_LOOP
+          wait 0
+          if 8256: not player `$PLAYER_CHAR defined
+          then
+              goto @EXIT_SCRIPT
+          end
+
+          if 13@ == 1
+          then
+              gosub @BUILD_PANEL
+              13@ = 0
+          end
+
+          if 00E1: player 0 pressed_key 15
+          then
+              while 00E1: player 0 pressed_key 15
+                  wait 0
+              end
+              goto @EXIT_SCRIPT
+          end
+
+          if 00E1: player 0 pressed_key 16
+          then
+              08D7: 3@ = panel 0@ active_row
+              while 00E1: player 0 pressed_key 16
+                  wait 0
+              end
+
+              if 3@ < 7
+              then
+                  4@ = 1@
+                  4@ *= 7
+                  005A: 4@ += 3@
+                  if 4@ < $total
+                  then
+                      gosub @APPLY_SKIN
+                  end
+                  goto @MAIN_LOOP
+              end
+
+              if 3@ == 7
+              then
+                  if 2@ == 0
+                  then
+                      2@ = 1
+                      08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
+                  else
+                      2@ = 0
+                      08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
+                  end
+                  goto @MAIN_LOOP
+              end
+
+              if 3@ == 8
+              then
+                  1@ += 1
+                  if 1@ > $maxPage
+                  then
+                      1@ = 0
+                  end
+                  08DA: remove_panel 0@
+                  13@ = 1
+                  goto @MAIN_LOOP
+              end
+
+              if 3@ == 9
+              then
+                  1@ -= 1
+                  if 1@ < 0
+                  then
+                      1@ = $maxPage
+                  end
+                  08DA: remove_panel 0@
+                  13@ = 1
+                  goto @MAIN_LOOP
+              end
+
+              if 3@ == 10
+              then
+                  09C7: change_player `$PLAYER_CHAR model_to 0
+                  070D: rebuild_player `$PLAYER_CHAR
+                  wait 0
+                  0296: unload_special_actor 1
+                  00BC: show_text_highpriority GXT 'SP_OKR' time 1500 flag 1
+                  goto @MAIN_LOOP
+              end
+
+              if 3@ == 11
+              then
+                  goto @EXIT_SCRIPT
+              end
+          end
+          goto @MAIN_LOOP
+
+          :EXIT_SCRIPT
+          if 13@ == 0
+          then
+              08DA: remove_panel 0@
+          end
+          01B4: set_player `$PLAYER_CHAR can_move 1
+          0581: enable_radar 1
+          0A93: end_custom_thread
+
+          :BUILD_PANEL
+          08D4: 0@ = create_panel_with_title 'SP_TITL' position 29.0 80.0 width 240.0 columns 2 interactive 1 background 1 alignment 0
+          09DB: set_panel 0@ column 0 width 95
+          09DB: set_panel 0@ column 1 width 145
+          gosub @FILL_PAGE
+          if 2@ == 0
+          then
+              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
+          else
+              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
+          end
+          6@ = 1@
+          6@ += 1
+          08EE: set_panel 0@ column 1 row 8 text_1number GXT 'SP_PG' number 6@
+          0051: return
+
+          :APPLY_SKIN
+          if 2@ == 0
+          then
+              5@ = 1
+              09C7: change_player `$PLAYER_CHAR model_to 0
+              070D: rebuild_player `$PLAYER_CHAR
+              wait 0
+              0296: unload_special_actor 1
+          else
+              5@ = 16@
+              0296: unload_special_actor 5@
+          end
+
+          gosub @LOAD_BY_IDX
+          038B: load_requested_models
+
+          6@ = 0
+          while 823D: not special_actor 5@ loaded
+              wait 20
+              6@ += 1
+              if 6@ > 75
+              then
+                  0296: unload_special_actor 5@
+                  00BC: show_text_highpriority GXT 'SP_ERR' time 2500 flag 1
+                  0051: return
+              end
+          end
+
+          12@ = 289
+          005A: 12@ += 5@
+
+          if 2@ == 0
+          then
+              09C7: change_player `$PLAYER_CHAR model_to 12@
+              00BC: show_text_highpriority GXT 'SP_OK1' time 1500 flag 1
+          else
+              04C4: store_coords_to 8@ 9@ 10@ from_actor `$PLAYER_ACTOR with_offset 0.0 2.5 0.0
+              0172: 11@ = actor `$PLAYER_ACTOR Z_angle
+              000B: 11@ += 180.0
+              009A: 7@ = create_actor_pedtype 4 model 12@ at 8@ 9@ 10@
+              0173: set_actor 7@ Z_angle_to 11@
+              01C2: remove_references_to_actor 7@
+              16@ += 1
+              if 16@ > 10
+              then
+                  16@ = 2
+              end
+              00BC: show_text_highpriority GXT 'SP_OK2' time 1500 flag 1
+          end
+          0051: return
+
+          :FILL_PAGE
+          "@
+          [void]$scm.Add($header)
+
+          for ($p = 0; $p -lt $pages; $p++) {
+            $c0 = New-Object System.Collections.ArrayList
+            $c1 = New-Object System.Collections.ArrayList
+            for ($r = 0; $r -lt 7; $r++) {
+              $idx = ($p * 7) + $r
+              if ($idx -lt $total) {
+                $id = $idx.ToString("000")
+                [void]$c0.Add("'SPM$id'")
+                [void]$c1.Add("'SPN$id'")
+              } else {
+                [void]$c0.Add("'SP_EMP'")
+                [void]$c1.Add("'SP_EMP'")
+              }
+            }
+            $r0 = ($c0 -join " ")
+            $r1 = ($c1 -join " ")
+            [void]$scm.Add("if 1@ == $p")
+            [void]$scm.Add("then")
+            [void]$scm.Add("    08DB: set_panel 0@ column 0 header 'SP_MDL' data $r0 'SP_MOD' 'SP_NXT' 'SP_PRV' 'SP_RST' 'SP_EXT'")
+            [void]$scm.Add("    08DB: set_panel 0@ column 1 header 'SP_NAM' data $r1 'SP_MCJ' 'SP_PG' 'SP_PB' 'SP_R1' 'SP_E1'")
+            [void]$scm.Add("    0051: return")
+            [void]$scm.Add("end")
+          }
+          [void]$scm.Add("0051: return")
+          [void]$scm.Add("")
+          [void]$scm.Add(":LOAD_BY_IDX")
+
+          for ($i = 0; $i -lt $total; $i++) {
+            $u = $skins[$i].Model.ToUpper()
+            [void]$scm.Add("if 4@ == $i")
+            [void]$scm.Add("then")
+            [void]$scm.Add("    023C: load_special_actor '$u' as 5@")
+            [void]$scm.Add("    0051: return")
+            [void]$scm.Add("end")
+          }
+          [void]$scm.Add("0051: return")
+
+          $srcPath = Join-Path (Get-Location) "gen_src\SpecialSkins.txt"
+          [System.IO.File]::WriteAllLines($srcPath, $scm.ToArray(), $utf8NoBom)
+          Copy-Item $srcPath "out_pack\SpecialSkins_source.txt" -Force
+
+      - name: Compile SpecialSkins.csi
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $src = Join-Path (Get-Location) "gen_src\SpecialSkins.txt"
+          $outCsi = Join-Path (Get-Location) "gen_src\SpecialSkins.csi"
+          $outCs  = Join-Path (Get-Location) "gen_src\SpecialSkins.cs"
+          $p = Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--compile","`"$src`"") -PassThru
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            if ($p.HasExited) { break }
+            if ((Test-Path $outCsi) -or (Test-Path $outCs)) {
+              Start-Sleep -Seconds 2
+              break
+            }
+          }
+          if (-not $p.HasExited) { $p.Kill() }
+          if (Test-Path $outCsi) {
+            Copy-Item $outCsi "out_pack\SpecialSkins.csi" -Force
+            Write-Host "SUCCESS: SpecialSkins.csi compiled!"
+          } elseif (Test-Path $outCs) {
+            Copy-Item $outCs "out_pack\SpecialSkins.csi" -Force
+            Write-Host "SUCCESS: SpecialSkins.csi (renamed) compiled!"
+          } else {
+            throw "Sanny Builder compile fail hua - generated source check karein."
+          }
+
+      - name: Upload SpecialSkins Pack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpecialSkins-Mod
+          path: out_pack/*
+          
