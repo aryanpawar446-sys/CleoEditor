@@ -46,7 +46,6 @@ jobs:
             break
           }
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
-          Write-Host "SB_EXE: $sbExe"
           Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
       - name: Generate FXT & SCM Source
@@ -70,14 +69,8 @@ jobs:
               $mdl = $line
               $nam = $line
             }
-            if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) {
-              Write-Warning "Skipped (>7 chars): $mdl"
-              continue
-            }
-            if ($mdl -notmatch "^[A-Za-z0-9_-]+$") {
-              Write-Warning "Skipped (invalid chars): $mdl"
-              continue
-            }
+            if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) { continue }
+            if ($mdl -notmatch "^[A-Za-z0-9_-]+$") { continue }
             if ($nam -eq "") { $nam = $mdl }
             [void]$skins.Add([PSCustomObject]@{ Model = $mdl; Name = $nam })
           }
@@ -86,7 +79,6 @@ jobs:
           if ($total -eq 0) { throw "special_skins.txt me koi valid model nahi mila!" }
           $pages = [int][Math]::Ceiling($total / 7.0)
           $maxPage = $pages - 1
-          Write-Host "Valid skins: $total | Pages: $pages"
 
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
@@ -120,7 +112,7 @@ jobs:
           }
           [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
 
-          # 2. Generate SpecialSkins.txt (Strict explicit opcodes for Sanny Builder sa_mobile)
+          # 2. Generate SpecialSkins.txt
           $scm = New-Object System.Collections.ArrayList
           $header = @"
           {`$CLEO .csi}
@@ -390,16 +382,9 @@ jobs:
           $outCsi = Join-Path (Get-Location) "gen_src\SpecialSkins.csi"
           $outCs  = Join-Path (Get-Location) "gen_src\SpecialSkins.cs"
 
-          if (Test-Path (Join-Path $sbDir "data")) {
-            Write-Host "Available SB modes:"
-            foreach ($d in (Get-ChildItem (Join-Path $sbDir "data") -Directory)) {
-              Write-Host " - $($d.Name)"
-            }
-          }
-
           $psi = New-Object System.Diagnostics.ProcessStartInfo
           $psi.FileName = $env:SB_EXE
-          $psi.Arguments = "--no-splash --mode sa_mobile --compile `"$src`""
+          $psi.Arguments = "--no-splash --mode sa_mobile --compile `"$src`" `"$outCsi`""
           $psi.WorkingDirectory = $sbDir
           $psi.UseShellExecute = $false
           $psi.RedirectStandardOutput = $true
@@ -420,30 +405,38 @@ jobs:
               break
             }
           }
-          if (-not $p.HasExited) {
-            Write-Host "Closing SB GUI..."
-            $p.Kill()
+          if (-not $p.HasExited) { $p.Kill() }
+          [void]$p.WaitForExit(3000)
+
+          $stdout = if ($outTask.IsCompleted) { $outTask.Result.Trim() } else { "" }
+          $stderr = if ($errTask.IsCompleted) { $errTask.Result.Trim() } else { "" }
+
+          $built = $null
+          foreach ($cand in @($outCsi, $outCs, (Join-Path $sbDir "SpecialSkins.csi"), (Join-Path $sbDir "SpecialSkins.cs"))) {
+            if (Test-Path $cand) { $built = $cand; break }
           }
-          $p.WaitForExit(3000) | Out-Null
 
-          Write-Host "SB ExitCode: $($p.ExitCode)"
-          if ($outTask.IsCompleted -and $outTask.Result) { Write-Host "STDOUT:`n$($outTask.Result)" }
-          if ($errTask.IsCompleted -and $errTask.Result) { Write-Host "STDERR:`n$($errTask.Result)" }
-
-          if (Test-Path $outCsi) {
-            Copy-Item $outCsi "out_pack\SpecialSkins.csi" -Force
+          if ($built) {
+            Copy-Item $built "out_pack\SpecialSkins.csi" -Force
             Write-Host "SUCCESS: SpecialSkins.csi compiled!"
-          } elseif (Test-Path $outCs) {
-            Copy-Item $outCs "out_pack\SpecialSkins.csi" -Force
-            Write-Host "SUCCESS: SpecialSkins.csi (renamed) compiled!"
           } else {
-            Write-Host "Files in gen_src:"
-            Get-ChildItem "gen_src" | Format-Table Name, Length
+            $dbg = New-Object System.Collections.ArrayList
+            [void]$dbg.Add("ExitCode: $($p.ExitCode)")
+            if ($stdout -ne "") { [void]$dbg.Add("STDOUT: $stdout") }
+            if ($stderr -ne "") { [void]$dbg.Add("STDERR: $stderr") }
             foreach ($log in (Get-ChildItem $sbDir -Filter "*.log" -Recurse -ErrorAction SilentlyContinue)) {
-              Write-Host "=== LOG: $($log.FullName) ==="
-              Get-Content $log.FullName -Tail 40
+              foreach ($ln in (Get-Content $log.FullName -ErrorAction SilentlyContinue)) {
+                if (($ln.Trim() -ne "") -and ($ln -notlike "*[INFO]*")) {
+                  [void]$dbg.Add("[$($log.Name)] $ln")
+                }
+              }
             }
-            throw "Sanny Builder compile fail hua - upar STDOUT/STDERR/LOG dekhein."
+            $dbgText = $dbg -join "`n"
+            [System.IO.File]::WriteAllText((Join-Path (Get-Location) "out_pack\compile_debug.txt"), $dbgText)
+            Write-Host "=== COMPILE ERROR SUMMARY ==="
+            $startIdx = [Math]::Max(0, $dbg.Count - 15)
+            for ($k = $startIdx; $k -lt $dbg.Count; $k++) { Write-Host $dbg[$k] }
+            throw "Compile fail - upar summary dekhein."
           }
 
       - name: Upload SpecialSkins Pack
