@@ -7,10 +7,7 @@
 0001: wait 0
 if and
   0256:   player $PLAYER_CHAR defined
-  03EE:   player $PLAYER_CHAR controllable
   80DF:   not actor $PLAYER_ACTOR driving
-  81F3:   not actor $PLAYER_ACTOR in_air
-  8A0C:   not player $PLAYER_CHAR using_jetpack
   84AD:   not actor $PLAYER_ACTOR in_water
 004D: jump_if_false @VISEKSPAWN_26317
 0001: wait 10
