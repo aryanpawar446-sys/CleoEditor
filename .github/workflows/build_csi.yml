@@ -25,7 +25,7 @@ jobs:
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "sb.zip"
           Expand-Archive -Path "sb.zip" -DestinationPath "sb" -Force
 
-      - name: Compile Select Players[E].txt to Select Players[E].csi
+      - name: Compile CLEO script to Select Players[E].csi
         shell: pwsh
         run: |
           $sanny = Get-ChildItem -Path "sb" -Filter "sanny.exe" -Recurse | Select-Object -First 1
@@ -47,7 +47,14 @@ jobs:
           New-Item -ItemType Directory -Force -Path $appData4 | Out-Null
           Set-Content -Path (Join-Path $appData4 "settings.ini") -Value $ini -Encoding ASCII
 
-          Copy-Item "Select Players[E].txt" -Destination "build_input.txt" -Force
+          # Auto-find .txt source file in repo (excluding sb/ and dist/)
+          $srcFile = Get-ChildItem -Path "." -Filter "*.txt" -Recurse |
+            Where-Object { $_.FullName -notmatch "\\(sb|dist|\.git)\\" } |
+            Select-Object -First 1
+          if (-not $srcFile) { throw "No .txt source file found in repository!" }
+          Write-Host "Compiling source: $($srcFile.FullName)"
+
+          Copy-Item -LiteralPath $srcFile.FullName -Destination "build_input.txt" -Force
           $src = (Resolve-Path "build_input.txt").Path
           New-Item -ItemType Directory -Force -Path "dist" | Out-Null
           $tmpOut = Join-Path (Resolve-Path "dist").Path "build_output.csi"
@@ -73,3 +80,4 @@ jobs:
         with:
           name: SelectPlayers-CLEO
           path: dist/
+          
