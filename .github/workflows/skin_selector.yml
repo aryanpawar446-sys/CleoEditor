@@ -75,16 +75,16 @@ jobs:
             if ($mdl -match "^[0-9]+$") {
               $idNum = [int]$mdl
               if ($idNum -eq 0) { $hasCJ = $true }
-              [void]$skins.Add([PSCustomObject]@{ Kind = "ID"; Val = $idNum; Label = "ID $idNum"; Model = $mdl; Name = $nam })
+              [void]$skins.Add([PSCustomObject]@{ Kind = "ID"; Val = $idNum; Model = $mdl; Name = $nam })
             } else {
               if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) { continue }
               if ($mdl -notmatch "^[A-Za-z0-9_-]+$") { continue }
-              [void]$skins.Add([PSCustomObject]@{ Kind = "SPC"; Val = $mdl.ToUpper(); Label = ""; Model = $mdl.ToLower(); Name = $nam })
+              [void]$skins.Add([PSCustomObject]@{ Kind = "SPC"; Val = $mdl.ToUpper(); Model = $mdl.ToLower(); Name = $nam })
             }
           }
 
           if (-not $hasCJ) {
-            $skins.Insert(0, [PSCustomObject]@{ Kind = "ID"; Val = 0; Label = "0"; Model = "cj"; Name = "Carl Johnson" })
+            $skins.Insert(0, [PSCustomObject]@{ Kind = "ID"; Val = 0; Model = "cj"; Name = "Carl Johnson" })
           }
 
           $total = $skins.Count
@@ -95,10 +95,10 @@ jobs:
 
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-          # 1. Generate SpecialSkins.fxt (Visek-style clean keys)
+          # 1. Generate SpecialSkins.fxt (Visek-style keys)
           $fxt = New-Object System.Collections.ArrayList
           $uiEntries = @(
-            "# Special Skin Selector FXT (Visek Base)",
+            "# Special Skin Selector FXT (Visek Base - Exit Crash Fixed)",
             "SS_PAN Special Skins",
             "SS_I No",
             "SS_M Model",
@@ -124,7 +124,7 @@ jobs:
           }
           [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
 
-          # 2. Generate SpecialSkins.txt (Visek/SPC1 base + alternating CJ slots + missing-model timeout)
+          # 2. Generate SpecialSkins.txt (Visek exact exit 004E + active CJ special slot pinned)
           $scm = New-Object System.Collections.ArrayList
           $header = @"
           {`$CLEO .csi}
@@ -137,7 +137,7 @@ jobs:
               84AD: not actor `$PLAYER_ACTOR in_water
           then
           else
-              0A93: end_custom_thread
+              004E: end_thread
           end
 
           0001: wait 10
@@ -161,6 +161,7 @@ jobs:
           0006: 2@ = 0
           0006: 10@ = 1
           0006: 11@ = 3
+          0006: 13@ = 0
           0050: gosub @FILL_PAGE
           090E: set_panel 0@ active_row 1@
 
@@ -353,7 +354,13 @@ jobs:
               0039: 6@ == 1
           then
               09C7: change_player `$PLAYER_CHAR model_to 12@
-              0296: unload_special_actor 5@
+              0001: wait 0
+              if
+                  0019: 13@ > 0
+              then
+                  0296: unload_special_actor 13@
+              end
+              0085: 13@ = 5@
               if
                   0039: 10@ == 1
               then
@@ -378,6 +385,25 @@ jobs:
           0051: return
 
           :APPLY_ID
+          if
+              0039: 8@ == 0
+          then
+              if
+                  0039: 6@ == 1
+              then
+                  09C7: change_player `$PLAYER_CHAR model_to 0
+                  070D: rebuild_player `$PLAYER_CHAR
+                  0001: wait 0
+                  if
+                      0019: 13@ > 0
+                  then
+                      0296: unload_special_actor 13@
+                      0006: 13@ = 0
+                  end
+              end
+              0051: return
+          end
+
           0247: load_model 8@
           038B: load_requested_models
           0006: 9@ = 0
@@ -397,6 +423,13 @@ jobs:
               0039: 6@ == 1
           then
               09C7: change_player `$PLAYER_CHAR model_to 8@
+              0001: wait 0
+              if
+                  0019: 13@ > 0
+              then
+                  0296: unload_special_actor 13@
+                  0006: 13@ = 0
+              end
               0249: release_model 8@
           else
               0208: 18@ = random_float_in_ranges -0.25 0.25
@@ -415,7 +448,8 @@ jobs:
           015A: restore_camera
           01B4: set_player `$PLAYER_CHAR can_move 1
           04D7: lock_actor `$PLAYER_ACTOR in_current_position 0
-          0A93: end_custom_thread
+          0001: wait 50
+          004E: end_thread
 
           :FILL_PAGE
           "@
