@@ -22,6 +22,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "C:\SB" | Out-Null
           $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers @{"User-Agent"="GitHubActions"}
+          Write-Host "Release: $($rel.tag_name) | Assets: $($rel.assets.name -join ', ')"
           $zip = $rel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
           $exe = $rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -First 1
           if ($zip) {
@@ -29,12 +30,17 @@ jobs:
             Expand-Archive -Path "C:\sb.zip" -DestinationPath "C:\SB" -Force
           } elseif ($exe) {
             Invoke-WebRequest -Uri $exe.browser_download_url -OutFile "C:\sb_setup.exe"
-            Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\SB" -Wait
+            $p = Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/DIR=C:\SB" -PassThru
+            if (-not $p.WaitForExit(90000)) {
+              $p.Kill()
+              throw "Installer 90s me hang ho gaya."
+            }
           } else {
             throw "Sanny Builder release asset nahi mila."
           }
           $sbExe = Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
+          Write-Host "Using: $($sbExe.FullName)"
           "SB_EXE=$($sbExe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Decompile .csi (root -> out_txt)
@@ -42,14 +48,28 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "out_txt" | Out-Null
           $files = Get-ChildItem -Path "." -Filter "*.csi" -ErrorAction SilentlyContinue
+          Write-Host "Found CSI: $($files.Name -join ', ')"
           foreach ($f in $files) {
-            Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--decompile","`"$($f.FullName)`"") -Wait
             $txt = [System.IO.Path]::ChangeExtension($f.FullName, ".txt")
+            Remove-Item $txt -Force -ErrorAction SilentlyContinue
+            $p = Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--decompile","`"$($f.FullName)`"") -PassThru
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              if ($p.HasExited) { break }
+              if ((Test-Path $txt) -and ((Get-Item $txt).Length -gt 0)) {
+                Start-Sleep -Seconds 2
+                break
+              }
+            }
+            if (-not $p.HasExited) {
+              Write-Host "Force-closing sanny.exe GUI after 30s..."
+              $p.Kill()
+            }
             if (Test-Path $txt) {
               Move-Item $txt "out_txt/$($f.BaseName).txt" -Force
-              Write-Host "Decompiled: $($f.BaseName).txt"
+              Write-Host "SUCCESS: $($f.BaseName).txt"
             } else {
-              Write-Warning "Decompile fail hua (script locked ho sakti hai): $($f.Name)"
+              Write-Warning "FAILED: $($f.Name) se .txt nahi bana (popup ya anti-decompile lock)."
             }
           }
 
@@ -59,17 +79,27 @@ jobs:
           New-Item -ItemType Directory -Force -Path "out_csi" | Out-Null
           $files = Get-ChildItem -Path "src_txt" -Filter "*.txt" -ErrorAction SilentlyContinue
           foreach ($f in $files) {
-            Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--compile","`"$($f.FullName)`"") -Wait
             $outCsi = [System.IO.Path]::ChangeExtension($f.FullName, ".csi")
             $outCs  = [System.IO.Path]::ChangeExtension($f.FullName, ".cs")
+            Remove-Item $outCsi,$outCs -Force -ErrorAction SilentlyContinue
+            $p = Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--compile","`"$($f.FullName)`"") -PassThru
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              if ($p.HasExited) { break }
+              if ((Test-Path $outCsi) -or (Test-Path $outCs)) {
+                Start-Sleep -Seconds 2
+                break
+              }
+            }
+            if (-not $p.HasExited) { $p.Kill() }
             if (Test-Path $outCsi) {
               Move-Item $outCsi "out_csi/$($f.BaseName).csi" -Force
-              Write-Host "Compiled: $($f.BaseName).csi"
+              Write-Host "SUCCESS: $($f.BaseName).csi"
             } elseif (Test-Path $outCs) {
               Move-Item $outCs "out_csi/$($f.BaseName).csi" -Force
-              Write-Host "Compiled (renamed): $($f.BaseName).csi"
+              Write-Host "SUCCESS (renamed): $($f.BaseName).csi"
             } else {
-              throw "Compile fail hua: $($f.Name) - syntax/opcode check karein."
+              throw "Compile fail hua: $($f.Name)"
             }
           }
 
@@ -88,4 +118,3 @@ jobs:
           name: compiled-csi
           path: out_csi/*.csi
           if-no-files-found: ignore
-          
