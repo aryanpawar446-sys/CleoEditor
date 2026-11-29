@@ -42,7 +42,6 @@ if
 0002: jump @VISEKSPAWN_1083
 
 :VISEKSPAWN_734
-0001: wait 0
 if
   00E1:   player 3 pressed_key 3
 004D: jump_if_false @VISEKSPAWN_815
@@ -57,7 +56,6 @@ if
 0002: jump @VISEKSPAWN_1083
 
 :VISEKSPAWN_815
-0001: wait 0
 if
   00E1:   player 3 pressed_key 4
 004D: jump_if_false @VISEKSPAWN_900
@@ -76,7 +74,6 @@ if
 0002: jump @VISEKSPAWN_1106
 
 :VISEKSPAWN_900
-0001: wait 0
 if
   00E1:   player 3 pressed_key 6
 004D: jump_if_false @VISEKSPAWN_985
@@ -95,7 +92,6 @@ if
 0002: jump @VISEKSPAWN_1106
 
 :VISEKSPAWN_985
-0001: wait 0
 if
   00E1:   player 3 pressed_key 8
 004D: jump_if_false @VISEKSPAWN_1020
@@ -103,7 +99,6 @@ if
 0002: jump @VISEKSPAWN_12428
 
 :VISEKSPAWN_1020
-0001: wait 0
 if
   00E1:   player 3 pressed_key 7
 004D: jump_if_false @VISEKSPAWN_1055
@@ -111,21 +106,18 @@ if
 0002: jump @VISEKSPAWN_12428
 
 :VISEKSPAWN_1055
-0001: wait 0
 if
   00E1:   player 3 pressed_key 9
 004D: jump_if_false @VISEKSPAWN_653
 0002: jump @VISEKSPAWN_26317
 
 :VISEKSPAWN_1083
-0001: wait 0
 090E: set_panel 0@ active_row 1@
 0006: 15@ = 3
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
 :VISEKSPAWN_1106
-0001: wait 0
 0050: gosub @VISEKSPAWN_1124
 0002: jump @VISEKSPAWN_653
 
