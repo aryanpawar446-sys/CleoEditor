@@ -55,30 +55,6 @@ jobs:
           [void](New-Item -ItemType Directory -Force -Path "gen_src")
           [void](New-Item -ItemType Directory -Force -Path "out_pack")
 
-          $sbDir = Split-Path -Parent $env:SB_EXE
-          $info = New-Object System.Collections.ArrayList
-          $mobIni = Join-Path $sbDir "data\sa_mobile\SASCM.Mobile.ini"
-          if (Test-Path $mobIni) {
-            [void]$info.Add("=== SASCM.Mobile.ini ===")
-            foreach ($ln in (Get-Content $mobIni)) { [void]$info.Add($ln) }
-          }
-          $cleoIni = Join-Path $sbDir "data\sa_mobile\SASCM.CLEO.ini"
-          if (Test-Path $cleoIni) {
-            [void]$info.Add("=== SASCM.CLEO.ini (touch/widget/key) ===")
-            foreach ($ln in (Get-Content $cleoIni)) {
-              if ($ln -match "touch|widget|zone|button|key") { [void]$info.Add($ln) }
-            }
-          }
-          $enumFile = Join-Path $sbDir "data\sa_mobile\enums.txt"
-          if (Test-Path $enumFile) {
-            [void]$info.Add("=== enums.txt (WIDGET) ===")
-            foreach ($ln in (Get-Content $enumFile)) {
-              if ($ln -match "WIDGET|Touch|Menu") { [void]$info.Add($ln) }
-            }
-          }
-          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-          [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\mobile_touch_info.txt"), $info.ToArray(), $utf8NoBom)
-
           $skins = New-Object System.Collections.ArrayList
           $rawLines = Get-Content -Path "special_skins.txt"
           foreach ($raw in $rawLines) {
@@ -104,29 +80,39 @@ jobs:
           $pages = [int][Math]::Ceiling($total / 7.0)
           $maxPage = $pages - 1
 
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
           # 1. Generate SpecialSkins.fxt
           $fxt = New-Object System.Collections.ArrayList
-          [void]$fxt.Add("# Special Skin Selector FXT")
-          [void]$fxt.Add("SP_TITL Special Skins")
-          [void]$fxt.Add("SP_MDL Model")
-          [void]$fxt.Add("SP_NAM Character")
-          [void]$fxt.Add("SP_MOD Mode:")
-          [void]$fxt.Add("SP_MCJ ~g~CJ Skin")
-          [void]$fxt.Add("SP_MPD ~b~Spawn Ped")
-          [void]$fxt.Add("SP_NXT Next Page")
-          [void]$fxt.Add("SP_PRV Prev Page")
-          [void]$fxt.Add("SP_PG Page ~1~ >>")
-          [void]$fxt.Add("SP_PB << Back")
-          [void]$fxt.Add("SP_RST Reset CJ")
-          [void]$fxt.Add("SP_R1 Original CJ")
-          [void]$fxt.Add("SP_EXT Exit")
-          [void]$fxt.Add("SP_E1 Close Menu")
-          [void]$fxt.Add("SP_EMP -")
-          [void]$fxt.Add("SP_HLP ~y~Stick: Move/Page  ~g~Sprint: Select  ~r~Jump: Exit")
-          [void]$fxt.Add("SP_OK1 ~g~CJ Skin Applied!")
-          [void]$fxt.Add("SP_OK2 ~b~Special Ped Spawned!")
-          [void]$fxt.Add("SP_OKR ~y~Original CJ Restored!")
-          [void]$fxt.Add("SP_ERR ~r~Model missing in IMG!")
+          $uiEntries = @(
+            "# Special Skin Selector FXT",
+            "SP_TITL Special Skins",
+            "SP_MDL Model",
+            "SP_NAM Character",
+            "SP_MOD Mode:",
+            "SP_MCJ ~g~CJ Skin",
+            "SP_MPD ~b~Spawn Ped",
+            "SP_NXT Next Page",
+            "SP_PRV Prev Page",
+            "SP_PG Page ~1~ >>",
+            "SP_PB << Back",
+            "SP_RST Reset CJ",
+            "SP_R1 Original CJ",
+            "SP_EXT Exit",
+            "SP_E1 Close Menu",
+            "SP_EMP -",
+            "SP_BUP UP",
+            "SP_BOK SELECT",
+            "SP_BDN DOWN",
+            "SP_BPR << PREV",
+            "SP_BNX NEXT >>",
+            "SP_BEX EXIT",
+            "SP_OK1 ~g~CJ Skin Applied!",
+            "SP_OK2 ~b~Special Ped Spawned!",
+            "SP_OKR ~y~Original CJ Restored!",
+            "SP_ERR ~r~Model missing in IMG!"
+          )
+          foreach ($u in $uiEntries) { [void]$fxt.Add($u) }
 
           for ($i = 0; $i -lt $total; $i++) {
             $id = $i.ToString("000")
@@ -135,7 +121,7 @@ jobs:
           }
           [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
 
-          # 2. Generate SpecialSkins.txt (Android touch controls enabled)
+          # 2. Generate SpecialSkins.txt (Android CLEO 0DE0 touch + HUD buttons)
           $scm = New-Object System.Collections.ArrayList
           $header = @"
           {`$CLEO .csi}
@@ -147,21 +133,24 @@ jobs:
               0A93: end_custom_thread
           end
 
+          01B4: set_player `$PLAYER_CHAR can_move 0
           0581: enable_radar 0
+          03F0: enable_text_draw 1
+
           0006: 1@ = 0
           0006: 2@ = 0
           0006: 14@ = 2
           0006: 13@ = 1
           0006: 15@ = 0
 
-          00BC: show_text_highpriority GXT 'SP_HLP' time 4500 flag 1
+          0050: gosub @BUILD_PANEL
+          0006: 13@ = 0
 
-          0001: wait 250
-          while 00E1: player 0 pressed_key 16
-              0001: wait 0
-          end
-          while 00E1: player 0 pressed_key 14
-              0001: wait 0
+          0006: 19@ = 0
+          while 001B: 15 > 19@
+              0001: wait 20
+              0050: gosub @DRAW_HUD
+              000A: 19@ += 1
           end
 
           :MAIN_LOOP
@@ -179,53 +168,11 @@ jobs:
               0006: 13@ = 0
           end
 
-          if
-              00E1: player 0 pressed_key 14
-          then
-              while 00E1: player 0 pressed_key 14
-                  0001: wait 0
-              end
-              0002: jump @EXIT_SCRIPT
-          end
+          0050: gosub @DRAW_HUD
 
+          0DE0: 18@ = get_touch_point_state 4 mintime 0
           if
-              00E1: player 0 pressed_key 15
-          then
-              while 00E1: player 0 pressed_key 15
-                  0001: wait 0
-              end
-              0002: jump @EXIT_SCRIPT
-          end
-
-          if
-              00E1: player 0 pressed_key 17
-          then
-              while 00E1: player 0 pressed_key 17
-                  0001: wait 0
-              end
-              0050: gosub @TOGGLE_MODE
-              0002: jump @MAIN_LOOP
-          end
-
-          08D7: 15@ = panel 0@ active_row
-          0494: get_joystick 0 data_to 18@ 19@ 20@ 21@
-
-          if
-              0019: 19@ > 60
-          then
-              000A: 15@ += 1
-              if
-                  0019: 15@ > 11
-              then
-                  0006: 15@ = 0
-              end
-              090E: set_panel 0@ active_row 15@
-              0001: wait 180
-              0002: jump @MAIN_LOOP
-          end
-
-          if
-              001B: -60 > 19@
+              0039: 18@ == 1
           then
               000E: 15@ -= 1
               if
@@ -234,28 +181,31 @@ jobs:
                   0006: 15@ = 11
               end
               090E: set_panel 0@ active_row 15@
-              0001: wait 180
+              0050: gosub @SCROLL_DELAY
               0002: jump @MAIN_LOOP
           end
 
+          0DE0: 18@ = get_touch_point_state 6 mintime 0
           if
-              0019: 18@ > 60
+              0039: 18@ == 1
           then
-              000A: 1@ += 1
+              000A: 15@ += 1
               if
-                  0019: 1@ > $maxPage
+                  0019: 15@ > 11
               then
-                  0006: 1@ = 0
+                  0006: 15@ = 0
               end
-              08DA: remove_panel 0@
-              0006: 13@ = 1
-              0001: wait 220
+              090E: set_panel 0@ active_row 15@
+              0050: gosub @SCROLL_DELAY
               0002: jump @MAIN_LOOP
           end
 
+          0DE0: 18@ = get_touch_point_state 7 mintime 0
           if
-              001B: -60 > 18@
+              0039: 18@ == 1
           then
+              0006: 20@ = 7
+              0050: gosub @WAIT_RELEASE
               000E: 1@ -= 1
               if
                   001B: 0 > 1@
@@ -264,17 +214,42 @@ jobs:
               end
               08DA: remove_panel 0@
               0006: 13@ = 1
-              0001: wait 220
               0002: jump @MAIN_LOOP
           end
 
+          0DE0: 18@ = get_touch_point_state 8 mintime 0
           if
-              00E1: player 0 pressed_key 16
+              0039: 18@ == 1
           then
-              08D7: 3@ = panel 0@ active_row
-              while 00E1: player 0 pressed_key 16
-                  0001: wait 0
+              0006: 20@ = 8
+              0050: gosub @WAIT_RELEASE
+              000A: 1@ += 1
+              if
+                  0019: 1@ > $maxPage
+              then
+                  0006: 1@ = 0
               end
+              08DA: remove_panel 0@
+              0006: 13@ = 1
+              0002: jump @MAIN_LOOP
+          end
+
+          0DE0: 18@ = get_touch_point_state 9 mintime 0
+          if
+              0039: 18@ == 1
+          then
+              0006: 20@ = 9
+              0050: gosub @WAIT_RELEASE
+              0002: jump @EXIT_SCRIPT
+          end
+
+          0DE0: 18@ = get_touch_point_state 5 mintime 0
+          if
+              0039: 18@ == 1
+          then
+              0006: 20@ = 5
+              0050: gosub @WAIT_RELEASE
+              0085: 3@ = 15@
 
               if
                   001B: 7 > 3@
@@ -344,6 +319,53 @@ jobs:
           end
           0002: jump @MAIN_LOOP
 
+          :SCROLL_DELAY
+          0006: 19@ = 0
+          while 001B: 8 > 19@
+              0001: wait 20
+              0050: gosub @DRAW_HUD
+              000A: 19@ += 1
+          end
+          0051: return
+
+          :WAIT_RELEASE
+          0001: wait 0
+          0050: gosub @DRAW_HUD
+          0DE0: 18@ = get_touch_point_state 20@ mintime 0
+          if
+              0039: 18@ == 1
+          then
+              0002: jump @WAIT_RELEASE
+          end
+          0051: return
+
+          :DRAW_HUD
+          "@
+          [void]$scm.Add($header)
+
+          $btns = @(
+            @{ X="365.0"; Y="55.0";  TY="47.0";  W="86.0"; S="0.34"; C="255 255 255 255"; K="SP_BUP" },
+            @{ X="365.0"; Y="224.0"; TY="216.0"; W="86.0"; S="0.34"; C="110 255 110 255"; K="SP_BOK" },
+            @{ X="365.0"; Y="390.0"; TY="382.0"; W="86.0"; S="0.34"; C="255 255 255 255"; K="SP_BDN" },
+            @{ X="555.0"; Y="55.0";  TY="47.0";  W="98.0"; S="0.32"; C="255 220 90 255";  K="SP_BPR" },
+            @{ X="555.0"; Y="224.0"; TY="216.0"; W="98.0"; S="0.32"; C="255 220 90 255";  K="SP_BNX" },
+            @{ X="555.0"; Y="390.0"; TY="382.0"; W="98.0"; S="0.34"; C="255 95 95 255";   K="SP_BEX" }
+          )
+          foreach ($b in $btns) {
+            [void]$scm.Add("038E: draw_box_position $($b.X) $($b.Y) size $($b.W) 26.0 RGBA 0 0 0 185")
+            [void]$scm.Add("033F: set_text_draw_letter_size $($b.S) 1.25")
+            [void]$scm.Add("0340: set_text_draw_RGBA $($b.C)")
+            [void]$scm.Add("0342: set_text_draw_centered 1")
+            [void]$scm.Add("0343: set_text_draw_linewidth 640.0")
+            [void]$scm.Add("0348: enable_text_draw_proportional 1")
+            [void]$scm.Add("0349: set_text_draw_font 1")
+            [void]$scm.Add("060D: draw_text_shadow 1 rgba 0 0 0 255")
+            [void]$scm.Add("033E: set_draw_text_position $($b.X) $($b.TY) GXT '$($b.K)'")
+          }
+          [void]$scm.Add("0051: return")
+
+          $footer = @"
+
           :TOGGLE_MODE
           if
               0039: 2@ == 0
@@ -362,6 +384,8 @@ jobs:
           then
               08DA: remove_panel 0@
           end
+          03F0: enable_text_draw 0
+          01B4: set_player `$PLAYER_CHAR can_move 1
           0581: enable_radar 1
           0A93: end_custom_thread
 
@@ -403,6 +427,7 @@ jobs:
           0006: 6@ = 0
           while 823D: not special_actor 5@ loaded
               0001: wait 20
+              0050: gosub @DRAW_HUD
               000A: 6@ += 1
               if
                   0019: 6@ > 75
@@ -440,7 +465,7 @@ jobs:
 
           :FILL_PAGE
           "@
-          [void]$scm.Add($header)
+          [void]$scm.Add($footer)
 
           for ($p = 0; $p -lt $pages; $p++) {
             $c0 = New-Object System.Collections.ArrayList
@@ -557,4 +582,3 @@ jobs:
         with:
           name: SpecialSkins-Mod
           path: out_pack/*
-          
