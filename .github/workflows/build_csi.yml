@@ -1,0 +1,71 @@
+name: Compile Select Players[E].csi
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-cleo:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Sanny Builder 4
+        shell: pwsh
+        run: |
+          $headers = @{
+            Authorization = "Bearer ${{ secrets.GITHUB_TOKEN }}"
+            "User-Agent"  = "GitHub-Actions-SB4"
+          }
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers $headers
+          $asset = $release.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "sb.zip"
+          Expand-Archive -Path "sb.zip" -DestinationPath "sb" -Force
+
+      - name: Compile Select Players[E].txt to Select Players[E].csi
+        shell: pwsh
+        run: |
+          $sanny = Get-ChildItem -Path "sb" -Filter "sanny.exe" -Recurse | Select-Object -First 1
+          if (-not $sanny) { throw "sanny.exe not found!" }
+          $sbDir = $sanny.DirectoryName
+
+          New-Item -ItemType Directory -Force -Path (Join-Path $sbDir "data") | Out-Null
+          Set-Content -Path (Join-Path $sbDir "data\default.dat") -Value "" -Encoding ASCII
+          Set-Content -Path (Join-Path $sbDir "data\gta.dat") -Value "" -Encoding ASCII
+
+          $ini = @"
+          [General]
+          Language=English
+          ShowSplash=0
+          CheckUpdates=0
+          "@
+          Set-Content -Path (Join-Path $sbDir "settings.ini") -Value $ini -Encoding ASCII
+          $appData4 = Join-Path $env:APPDATA "Sanny Builder 4"
+          New-Item -ItemType Directory -Force -Path $appData4 | Out-Null
+          Set-Content -Path (Join-Path $appData4 "settings.ini") -Value $ini -Encoding ASCII
+
+          $src = (Resolve-Path "Select Players[E].txt").Path
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $out = Join-Path (Resolve-Path "dist").Path "Select Players[E].csi"
+
+          $p = Start-Process -FilePath $sanny.FullName -ArgumentList @("--compile", "`"$src`"", "`"$out`"", "--mode", "sa", "--no-splash") -WorkingDirectory $sbDir -PassThru
+          if (-not $p.WaitForExit(20000)) {
+            $p.Kill()
+            throw "sanny.exe timed out."
+          }
+
+          if (-not (Test-Path $out)) {
+            Get-ChildItem -Path $sbDir -Filter "*.log" -Recurse | ForEach-Object { Get-Content $_.FullName }
+            throw "Compilation failed (ExitCode: $($p.ExitCode))"
+          }
+
+          Get-ChildItem "dist"
+
+      - name: Upload Compiled CLEO Mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: SelectPlayers-CLEO
+          path: dist/
