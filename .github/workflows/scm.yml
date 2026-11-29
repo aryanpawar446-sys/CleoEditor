@@ -135,9 +135,10 @@ jobs:
             param(
               [string]$ArgsStr,
               [string[]]$WatchDirs,
-              [string]$PrimaryOutPath,
+              [string[]]$PrimaryOutPaths,
               [int]$TimeoutSec = 180
             )
+            Write-Host "Running: `"$env:SB_EXE`" $ArgsStr"
             $psi = New-Object System.Diagnostics.ProcessStartInfo
             $psi.FileName = $env:SB_EXE
             $psi.Arguments = $ArgsStr
@@ -160,7 +161,15 @@ jobs:
               Start-Sleep -Seconds 1
               if ($p.HasExited) { break }
 
-              if ((Test-Path $PrimaryOutPath) -and ((Get-Item $PrimaryOutPath).Length -gt 0)) {
+              $foundPrimary = $false
+              foreach ($po in $PrimaryOutPaths) {
+                if ((Test-Path $po) -and ((Get-Item $po).Length -gt 0)) {
+                  $foundPrimary = $true
+                  break
+                }
+              }
+
+              if ($foundPrimary) {
                 $sum = 0L
                 foreach ($wd in $WatchDirs) {
                   if (Test-Path $wd) {
@@ -171,8 +180,8 @@ jobs:
                 }
                 if ($sum -eq $lastBytes) {
                   $stableSec++
-                  if ($stableSec -ge 15) {
-                    Write-Host "Output stable for 15s ($sum bytes), closing SB..."
+                  if ($stableSec -ge 10) {
+                    Write-Host "Output stable for 10s ($sum bytes), closing SB..."
                     break
                   }
                 } else {
@@ -198,8 +207,9 @@ jobs:
             if ($Res.Stdout -ne "") { [void]$Rep.Add("STDOUT: $($Res.Stdout)") }
             if ($Res.Stderr -ne "") { [void]$Rep.Add("STDERR: $($Res.Stderr)") }
             foreach ($log in (Get-ChildItem $sbDir -Filter "*.log" -Recurse -ErrorAction SilentlyContinue)) {
-              foreach ($ln in (Get-Content $log.FullName -ErrorAction SilentlyContinue)) {
-                if (($ln.Trim() -ne "") -and ($ln -notlike "*[INFO]*")) {
+              $tailLines = @(Get-Content $log.FullName -Tail 30 -ErrorAction SilentlyContinue)
+              foreach ($ln in $tailLines) {
+                if ($ln.Trim() -ne "") {
                   [void]$Rep.Add("[$($log.Name)] $ln")
                 }
               }
@@ -214,9 +224,11 @@ jobs:
             $decIn  = Join-Path $root "work_dec_in"
             $decOut = Join-Path $root "work_dec_out"
             $destDec = Join-Path $outDir "decompiled"
+            $gameScriptDir = Join-Path $decIn "data\script"
             [void](New-Item -ItemType Directory -Force -Path $decIn)
             [void](New-Item -ItemType Directory -Force -Path $decOut)
             [void](New-Item -ItemType Directory -Force -Path $destDec)
+            [void](New-Item -ItemType Directory -Force -Path $gameScriptDir)
 
             if (Test-Path "scm_decompile") {
               foreach ($z in (Get-ChildItem -Path "scm_decompile" -Filter "*.zip" -File -Recurse -ErrorAction SilentlyContinue)) {
@@ -240,7 +252,6 @@ jobs:
               [void]$report.Add("DECOMPILE FAILED: scm_decompile/ me koi .scm file nahi mili.")
               $hadError = $true
             } else {
-              $scmDir = $scmFile.DirectoryName
               $imgFile = $null
               foreach ($f in (Get-ChildItem -Path $decIn -Filter "*.img" -File -Recurse -ErrorAction SilentlyContinue)) {
                 if ($f.Name -ieq "scriptv1.img") { $imgFile = $f; break }
@@ -248,31 +259,45 @@ jobs:
                 if (-not $imgFile) { $imgFile = $f }
               }
 
+              # Place files in standard GTA SA structure (data\script\) so SB does not prompt for game dir
+              $scmTarget = Join-Path $gameScriptDir $scmFile.Name
+              if ($scmFile.FullName -ine $scmTarget) {
+                Copy-Item -LiteralPath $scmFile.FullName -Destination $scmTarget -Force
+              }
+
               if ($imgFile) {
-                $targetV1  = Join-Path $scmDir "scriptv1.img"
-                $targetStd = Join-Path $scmDir "script.img"
+                $targetV1  = Join-Path $gameScriptDir "scriptv1.img"
+                $targetStd = Join-Path $gameScriptDir "script.img"
                 if ($imgFile.FullName -ine $targetV1)  { Copy-Item -LiteralPath $imgFile.FullName -Destination $targetV1 -Force }
                 if ($imgFile.FullName -ine $targetStd) { Copy-Item -LiteralPath $imgFile.FullName -Destination $targetStd -Force }
-                [void]$report.Add("Using IMG: $($imgFile.Name) (mirrored as scriptv1.img & script.img)")
+                [void]$report.Add("Using IMG: $($imgFile.Name) (mirrored in data\script\ as scriptv1.img & script.img)")
               } else {
                 [void]$report.Add("WARNING: Koi scriptv1.img / script.img nahi mili! External scripts decompile fail ho sakta hai.")
               }
 
-              $txtOut = Join-Path $decOut "$($scmFile.BaseName).txt"
+              $expectedTxt = Join-Path $gameScriptDir "$($scmFile.BaseName).txt"
+              $fallbackTxt1 = Join-Path $decIn "$($scmFile.BaseName).txt"
+              $fallbackTxt2 = Join-Path $sbDir "$($scmFile.BaseName).txt"
+
               Write-Host "Decompiling $($scmFile.Name) in mode [$mode]..."
-              $res = Invoke-SannyBuilder -ArgsStr "--no-splash --mode $mode --decompile `"$($scmFile.FullName)`" `"$txtOut`"" -WatchDirs @($decOut, $scmDir) -PrimaryOutPath $txtOut -TimeoutSec 180
+              $res = Invoke-SannyBuilder `
+                -ArgsStr "--no-splash --game `"$decIn`" --mode $mode --decompile `"$scmTarget`"" `
+                -WatchDirs @($gameScriptDir, $decOut) `
+                -PrimaryOutPaths @($expectedTxt, $fallbackTxt1, $fallbackTxt2) `
+                -TimeoutSec 180
 
               $foundTxt = $null
-              foreach ($cand in @($txtOut, (Join-Path $scmDir "$($scmFile.BaseName).txt"), (Join-Path $sbDir "$($scmFile.BaseName).txt"))) {
+              foreach ($cand in @($expectedTxt, $fallbackTxt1, $fallbackTxt2)) {
                 if ((Test-Path $cand) -and ((Get-Item $cand).Length -gt 0)) { $foundTxt = $cand; break }
               }
 
               if ($foundTxt) {
                 $destTxt = Join-Path $destDec "$($scmFile.BaseName).txt"
                 Copy-Item -LiteralPath $foundTxt -Destination $destTxt -Force
-                foreach ($extra in (Get-ChildItem -Path $decOut -ErrorAction SilentlyContinue)) {
+                # Copy any extra generated .txt/.scm fragments if present
+                foreach ($extra in (Get-ChildItem -Path $gameScriptDir -Filter "*.txt" -ErrorAction SilentlyContinue)) {
                   if ($extra.FullName -ine $foundTxt) {
-                    Copy-Item -LiteralPath $extra.FullName -Destination $destDec -Recurse -Force
+                    Copy-Item -LiteralPath $extra.FullName -Destination $destDec -Force
                   }
                 }
                 $sizeMB = [Math]::Round((Get-Item $destTxt).Length / 1MB, 2)
@@ -292,9 +317,11 @@ jobs:
             $cmpIn   = Join-Path $root "work_cmp_in"
             $cmpOut  = Join-Path $root "work_cmp_out"
             $destCmp = Join-Path $outDir "compiled"
+            $cmpScriptDir = Join-Path $cmpIn "data\script"
             [void](New-Item -ItemType Directory -Force -Path $cmpIn)
             [void](New-Item -ItemType Directory -Force -Path $cmpOut)
             [void](New-Item -ItemType Directory -Force -Path $destCmp)
+            [void](New-Item -ItemType Directory -Force -Path $cmpScriptDir)
 
             if (Test-Path "scm_compile") {
               foreach ($z in (Get-ChildItem -Path "scm_compile" -Filter "*.zip" -File -Recurse -ErrorAction SilentlyContinue)) {
@@ -327,17 +354,25 @@ jobs:
             } else {
               $startTime = Get-Date
               $scmOut = Join-Path $cmpOut "mainV1.scm"
-              Write-Host "Compiling $($txtFile.Name) in mode [$mode]..."
-              $res = Invoke-SannyBuilder -ArgsStr "--no-splash --mode $mode --compile `"$($txtFile.FullName)`" `"$scmOut`"" -WatchDirs @($cmpOut, $txtFile.DirectoryName) -PrimaryOutPath $scmOut -TimeoutSec 180
-
-              $foundScm = $null
-              foreach ($cand in @(
+              $candScms = @(
                 $scmOut,
                 (Join-Path $txtFile.DirectoryName "$($txtFile.BaseName).scm"),
                 (Join-Path $txtFile.DirectoryName "mainV1.scm"),
                 (Join-Path $txtFile.DirectoryName "main.scm"),
+                (Join-Path $cmpScriptDir "mainV1.scm"),
+                (Join-Path $cmpScriptDir "main.scm"),
                 (Join-Path $sbDir "mainV1.scm")
-              )) {
+              )
+
+              Write-Host "Compiling $($txtFile.Name) in mode [$mode]..."
+              $res = Invoke-SannyBuilder `
+                -ArgsStr "--no-splash --game `"$cmpIn`" --mode $mode --compile `"$($txtFile.FullName)`" `"$scmOut`"" `
+                -WatchDirs @($cmpOut, $txtFile.DirectoryName, $cmpScriptDir) `
+                -PrimaryOutPaths $candScms `
+                -TimeoutSec 180
+
+              $foundScm = $null
+              foreach ($cand in $candScms) {
                 if ((Test-Path $cand) -and ((Get-Item $cand).Length -gt 0)) { $foundScm = $cand; break }
               }
 
@@ -348,9 +383,8 @@ jobs:
                 [void]$report.Add("COMPILE SUCCESS [$mode]: $($txtFile.Name) -> mainV1.scm ($scmKB KB)")
                 Write-Host "COMPILE SUCCESS: mainV1.scm ($scmKB KB)"
 
-                # Find generated scriptv1.img / script.img
                 $foundImg = $null
-                $searchImgDirs = @($cmpOut, $txtFile.DirectoryName, $sbDir)
+                $searchImgDirs = @($cmpOut, $txtFile.DirectoryName, $cmpScriptDir, $sbDir)
                 foreach ($d in $searchImgDirs) {
                   foreach ($imgName in @("scriptv1.img", "script.img")) {
                     $pImg = Join-Path $d $imgName
@@ -396,3 +430,4 @@ jobs:
         with:
           name: SCM-Output
           path: out_scm/*
+          
