@@ -48,7 +48,7 @@ jobs:
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
           Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
-      - name: Generate FXT & SCM Source
+      - name: Generate Visek-Style FXT & SCM
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -56,6 +56,7 @@ jobs:
           [void](New-Item -ItemType Directory -Force -Path "out_pack")
 
           $skins = New-Object System.Collections.ArrayList
+          $hasCJ = $false
           $rawLines = Get-Content -Path "special_skins.txt"
           foreach ($raw in $rawLines) {
             $line = $raw.Trim()
@@ -69,89 +70,136 @@ jobs:
               $mdl = $line
               $nam = $line
             }
-            if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) { continue }
-            if ($mdl -notmatch "^[A-Za-z0-9_-]+$") { continue }
             if ($nam -eq "") { $nam = $mdl }
-            [void]$skins.Add([PSCustomObject]@{ Model = $mdl; Name = $nam })
+
+            if ($mdl -match "^[0-9]+$") {
+              $idNum = [int]$mdl
+              if ($idNum -eq 0) { $hasCJ = $true }
+              [void]$skins.Add([PSCustomObject]@{ Kind = "ID"; Val = $idNum; Label = "ID $idNum"; Model = $mdl; Name = $nam })
+            } else {
+              if ($mdl.Length -lt 1 -or $mdl.Length -gt 7) { continue }
+              if ($mdl -notmatch "^[A-Za-z0-9_-]+$") { continue }
+              [void]$skins.Add([PSCustomObject]@{ Kind = "SPC"; Val = $mdl.ToUpper(); Label = ""; Model = $mdl.ToLower(); Name = $nam })
+            }
+          }
+
+          if (-not $hasCJ) {
+            $skins.Insert(0, [PSCustomObject]@{ Kind = "ID"; Val = 0; Label = "0"; Model = "cj"; Name = "Carl Johnson" })
           }
 
           $total = $skins.Count
-          if ($total -eq 0) { throw "special_skins.txt me koi valid model nahi mila!" }
-          $pages = [int][Math]::Ceiling($total / 7.0)
+          if ($total -eq 0) { throw "special_skins.txt me koi valid entry nahi mili!" }
+          $pages = [int][Math]::Ceiling($total / 12.0)
           $maxPage = $pages - 1
+          Write-Host "Total entries: $total | Pages (12/page): $pages"
 
           $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
-          # 1. Generate SpecialSkins.fxt
+          # 1. Generate SpecialSkins.fxt (Visek-style clean keys)
           $fxt = New-Object System.Collections.ArrayList
           $uiEntries = @(
-            "# Special Skin Selector FXT",
-            "SP_TITL Special Skins",
-            "SP_MDL Model",
-            "SP_NAM Character",
-            "SP_MOD Mode:",
-            "SP_MCJ ~g~CJ Skin",
-            "SP_MPD ~b~Spawn Ped",
-            "SP_NXT Next Page",
-            "SP_PRV Prev Page",
-            "SP_PG Page ~1~ >>",
-            "SP_PB << Back",
-            "SP_RST Reset CJ",
-            "SP_R1 Original CJ",
-            "SP_EXT Exit",
-            "SP_E1 Close Menu",
-            "SP_EMP -",
-            "SP_BUP UP",
-            "SP_BOK SELECT",
-            "SP_BDN DOWN",
-            "SP_BPR << PREV",
-            "SP_BNX NEXT >>",
-            "SP_BEX EXIT",
-            "SP_OK1 ~g~CJ Skin Applied!",
-            "SP_OK2 ~b~Special Ped Spawned!",
-            "SP_OKR ~y~Original CJ Restored!",
-            "SP_ERR ~r~Model missing in IMG!"
+            "# Special Skin Selector FXT (Visek Base)",
+            "SS_PAN Special Skins",
+            "SS_I No",
+            "SS_M Model",
+            "SS_N Name",
+            "SS_U Up",
+            "SS_D Down",
+            "SS_A Page Up",
+            "SS_B Page Down",
+            "SS_S Select Skin",
+            "SS_P Spawn Ped",
+            "SS_E Exit",
+            "SS_EMP -",
+            "SS_ERR ~r~Model missing in IMG!"
           )
           foreach ($u in $uiEntries) { [void]$fxt.Add($u) }
 
           for ($i = 0; $i -lt $total; $i++) {
-            $id = $i.ToString("000")
-            [void]$fxt.Add("SPM$id $($skins[$i].Model.ToLower())")
-            [void]$fxt.Add("SPN$id $($skins[$i].Name)")
+            $k = $i.ToString("000")
+            $col0 = if ($skins[$i].Kind -eq "ID") { "$($skins[$i].Val)" } else { "$i" }
+            [void]$fxt.Add("SSI$k $col0")
+            [void]$fxt.Add("SSM$k $($skins[$i].Model)")
+            [void]$fxt.Add("SSN$k $($skins[$i].Name)")
           }
           [System.IO.File]::WriteAllLines((Join-Path (Get-Location) "out_pack\SpecialSkins.fxt"), $fxt.ToArray(), $utf8NoBom)
 
-          # 2. Generate SpecialSkins.txt (Android CLEO 0DE0 touch + HUD buttons)
+          # 2. Generate SpecialSkins.txt (Visek/SPC1 base + alternating CJ slots + missing-model timeout)
           $scm = New-Object System.Collections.ArrayList
           $header = @"
           {`$CLEO .csi}
-          0000: NOP
+          03A4: name_thread 'SPCSKIN'
+          0001: wait 0
 
-          if
-              8256: not player `$PLAYER_CHAR defined
+          if and
+              0256: player `$PLAYER_CHAR defined
+              80DF: not actor `$PLAYER_ACTOR driving
+              84AD: not actor `$PLAYER_ACTOR in_water
           then
+          else
               0A93: end_custom_thread
           end
 
-          01B4: set_player `$PLAYER_CHAR can_move 0
-          0581: enable_radar 0
-          03F0: enable_text_draw 1
+          0001: wait 10
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 1.0 1.0
+          0340: set_text_draw_RGBA 0 0 0 0
+          033E: set_draw_text_position 600.0 390.0 GXT 'SS_E'
+          0001: wait 10
+          03F0: enable_text_draw 0
+          0001: wait 10
 
+          01B4: set_player `$PLAYER_CHAR can_move 0
+          04D7: lock_actor `$PLAYER_ACTOR in_current_position 1
+          04C4: store_coords_to 18@ 19@ 20@ from_actor `$PLAYER_ACTOR with_offset -0.75 3.0 1.0
+          015F: set_camera_position 18@ 19@ 20@ rotation 0.0 0.0 0.0
+          04C4: store_coords_to 18@ 19@ 20@ from_actor `$PLAYER_ACTOR with_offset 0.75 0.0 0.25
+          0160: set_camera_point_at 18@ 19@ 20@ switchstyle 2
+
+          08D4: 0@ = create_panel_with_title 'SS_PAN' position 29.0 100.0 width 90.0 columns 3 interactive 1 background 1 alignment 0
           0006: 1@ = 0
           0006: 2@ = 0
-          0006: 14@ = 2
-          0006: 13@ = 1
-          0006: 15@ = 0
+          0006: 10@ = 1
+          0006: 11@ = 3
+          0050: gosub @FILL_PAGE
+          090E: set_panel 0@ active_row 1@
 
-          0050: gosub @BUILD_PANEL
-          0006: 13@ = 0
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 255 0 0 255
+          033E: set_draw_text_position 40.0 30.0 GXT 'SS_U'
 
-          0006: 19@ = 0
-          while 001B: 15 > 19@
-              0001: wait 20
-              0050: gosub @DRAW_HUD
-              000A: 19@ += 1
-          end
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 255 0 0 255
+          033E: set_draw_text_position 40.0 390.0 GXT 'SS_D'
+
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 255 0 0 255
+          033E: set_draw_text_position 320.0 30.0 GXT 'SS_A'
+
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 255 0 0 255
+          033E: set_draw_text_position 320.0 390.0 GXT 'SS_B'
+
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 0 255 0 255
+          033E: set_draw_text_position 600.0 220.0 GXT 'SS_S'
+
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 0 255 0 255
+          033E: set_draw_text_position 600.0 30.0 GXT 'SS_P'
+
+          0342: set_text_draw_centered 1
+          033F: set_text_draw_letter_size 4.0 4.0
+          0340: set_text_draw_RGBA 255 255 255 255
+          033E: set_draw_text_position 600.0 390.0 GXT 'SS_E'
+
+          0001: wait 150
 
           :MAIN_LOOP
           0001: wait 0
@@ -162,278 +210,138 @@ jobs:
           end
 
           if
-              0039: 13@ == 1
+              00E1: player 3 pressed_key 1
           then
-              0050: gosub @BUILD_PANEL
-              0006: 13@ = 0
-          end
-
-          0050: gosub @DRAW_HUD
-
-          0DE0: 18@ = get_touch_point_state 4 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              000E: 15@ -= 1
               if
-                  001B: 0 > 15@
-              then
-                  0006: 15@ = 11
-              end
-              090E: set_panel 0@ active_row 15@
-              0050: gosub @SCROLL_DELAY
-              0002: jump @MAIN_LOOP
-          end
-
-          0DE0: 18@ = get_touch_point_state 6 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              000A: 15@ += 1
-              if
-                  0019: 15@ > 11
-              then
-                  0006: 15@ = 0
-              end
-              090E: set_panel 0@ active_row 15@
-              0050: gosub @SCROLL_DELAY
-              0002: jump @MAIN_LOOP
-          end
-
-          0DE0: 18@ = get_touch_point_state 7 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              0006: 20@ = 7
-              0050: gosub @WAIT_RELEASE
-              000E: 1@ -= 1
-              if
-                  001B: 0 > 1@
-              then
-                  0006: 1@ = $maxPage
-              end
-              08DA: remove_panel 0@
-              0006: 13@ = 1
-              0002: jump @MAIN_LOOP
-          end
-
-          0DE0: 18@ = get_touch_point_state 8 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              0006: 20@ = 8
-              0050: gosub @WAIT_RELEASE
-              000A: 1@ += 1
-              if
-                  0019: 1@ > $maxPage
-              then
-                  0006: 1@ = 0
-              end
-              08DA: remove_panel 0@
-              0006: 13@ = 1
-              0002: jump @MAIN_LOOP
-          end
-
-          0DE0: 18@ = get_touch_point_state 9 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              0006: 20@ = 9
-              0050: gosub @WAIT_RELEASE
-              0002: jump @EXIT_SCRIPT
-          end
-
-          0DE0: 18@ = get_touch_point_state 5 mintime 0
-          if
-              0039: 18@ == 1
-          then
-              0006: 20@ = 5
-              0050: gosub @WAIT_RELEASE
-              0085: 3@ = 15@
-
-              if
-                  001B: 7 > 3@
-              then
-                  0085: 4@ = 1@
-                  0012: 4@ *= 7
-                  005A: 4@ += 3@
-                  if
-                      001B: $total > 4@
-                  then
-                      0050: gosub @APPLY_SKIN
-                  end
-                  0002: jump @MAIN_LOOP
-              end
-
-              if
-                  0039: 3@ == 7
-              then
-                  0050: gosub @TOGGLE_MODE
-                  0002: jump @MAIN_LOOP
-              end
-
-              if
-                  0039: 3@ == 8
-              then
-                  000A: 1@ += 1
-                  if
-                      0019: 1@ > $maxPage
-                  then
-                      0006: 1@ = 0
-                  end
-                  08DA: remove_panel 0@
-                  0006: 13@ = 1
-                  0002: jump @MAIN_LOOP
-              end
-
-              if
-                  0039: 3@ == 9
+                  0019: 1@ > 0
               then
                   000E: 1@ -= 1
-                  if
-                      001B: 0 > 1@
-                  then
-                      0006: 1@ = $maxPage
-                  end
-                  08DA: remove_panel 0@
-                  0006: 13@ = 1
-                  0002: jump @MAIN_LOOP
+              else
+                  0006: 1@ = 11
               end
+              090E: set_panel 0@ active_row 1@
+              0001: wait 100
+              0002: jump @MAIN_LOOP
+          end
 
+          if
+              00E1: player 3 pressed_key 3
+          then
               if
-                  0039: 3@ == 10
+                  001B: 11 > 1@
               then
-                  09C7: change_player `$PLAYER_CHAR model_to 0
-                  070D: rebuild_player `$PLAYER_CHAR
-                  0001: wait 0
-                  0296: unload_special_actor 1
-                  00BC: show_text_highpriority GXT 'SP_OKR' time 1500 flag 1
-                  0002: jump @MAIN_LOOP
+                  000A: 1@ += 1
+              else
+                  0006: 1@ = 0
               end
+              090E: set_panel 0@ active_row 1@
+              0001: wait 100
+              0002: jump @MAIN_LOOP
+          end
 
+          if
+              00E1: player 3 pressed_key 4
+          then
               if
-                  0039: 3@ == 11
+                  0019: 2@ > 0
               then
-                  0002: jump @EXIT_SCRIPT
+                  000E: 2@ -= 1
+              else
+                  0006: 2@ = $maxPage
               end
+              0050: gosub @FILL_PAGE
+              0001: wait 120
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              00E1: player 3 pressed_key 6
+          then
+              if
+                  001B: $maxPage > 2@
+              then
+                  000A: 2@ += 1
+              else
+                  0006: 2@ = 0
+              end
+              0050: gosub @FILL_PAGE
+              0001: wait 120
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              00E1: player 3 pressed_key 8
+          then
+              0006: 6@ = 1
+              0050: gosub @HANDLE_SELECT
+              0001: wait 180
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              00E1: player 3 pressed_key 7
+          then
+              0006: 6@ = 2
+              0050: gosub @HANDLE_SELECT
+              0001: wait 180
+              0002: jump @MAIN_LOOP
+          end
+
+          if
+              00E1: player 3 pressed_key 9
+          then
+              0002: jump @EXIT_SCRIPT
           end
           0002: jump @MAIN_LOOP
 
-          :SCROLL_DELAY
-          0006: 19@ = 0
-          while 001B: 8 > 19@
-              0001: wait 20
-              0050: gosub @DRAW_HUD
-              000A: 19@ += 1
-          end
-          0051: return
-
-          :WAIT_RELEASE
-          0001: wait 0
-          0050: gosub @DRAW_HUD
-          0DE0: 18@ = get_touch_point_state 20@ mintime 0
+          :HANDLE_SELECT
+          08D7: 3@ = panel 0@ active_row
+          0085: 4@ = 2@
+          0012: 4@ *= 12
+          005A: 4@ += 3@
           if
-              0039: 18@ == 1
+              001B: $total > 4@
           then
-              0002: jump @WAIT_RELEASE
-          end
-          0051: return
-
-          :DRAW_HUD
-          "@
-          [void]$scm.Add($header)
-
-          $btns = @(
-            @{ X="365.0"; Y="55.0";  TY="47.0";  W="86.0"; S="0.34"; C="255 255 255 255"; K="SP_BUP" },
-            @{ X="365.0"; Y="224.0"; TY="216.0"; W="86.0"; S="0.34"; C="110 255 110 255"; K="SP_BOK" },
-            @{ X="365.0"; Y="390.0"; TY="382.0"; W="86.0"; S="0.34"; C="255 255 255 255"; K="SP_BDN" },
-            @{ X="555.0"; Y="55.0";  TY="47.0";  W="98.0"; S="0.32"; C="255 220 90 255";  K="SP_BPR" },
-            @{ X="555.0"; Y="224.0"; TY="216.0"; W="98.0"; S="0.32"; C="255 220 90 255";  K="SP_BNX" },
-            @{ X="555.0"; Y="390.0"; TY="382.0"; W="98.0"; S="0.34"; C="255 95 95 255";   K="SP_BEX" }
-          )
-          foreach ($b in $btns) {
-            [void]$scm.Add("038E: draw_box_position $($b.X) $($b.Y) size $($b.W) 26.0 RGBA 0 0 0 185")
-            [void]$scm.Add("033F: set_text_draw_letter_size $($b.S) 1.25")
-            [void]$scm.Add("0340: set_text_draw_RGBA $($b.C)")
-            [void]$scm.Add("0342: set_text_draw_centered 1")
-            [void]$scm.Add("0343: set_text_draw_linewidth 640.0")
-            [void]$scm.Add("0348: enable_text_draw_proportional 1")
-            [void]$scm.Add("0349: set_text_draw_font 1")
-            [void]$scm.Add("060D: draw_text_shadow 1 rgba 0 0 0 255")
-            [void]$scm.Add("033E: set_draw_text_position $($b.X) $($b.TY) GXT '$($b.K)'")
-          }
-          [void]$scm.Add("0051: return")
-
-          $footer = @"
-
-          :TOGGLE_MODE
-          if
-              0039: 2@ == 0
-          then
-              0006: 2@ = 1
-              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
           else
-              0006: 2@ = 0
-              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
+              0051: return
+          end
+
+          if
+              0039: 6@ == 1
+          then
+              0085: 5@ = 10@
+          else
+              0085: 5@ = 11@
+          end
+
+          0006: 7@ = 0
+          0006: 8@ = -1
+          0050: gosub @DISPATCH_ENTRY
+
+          if
+              0039: 7@ == 1
+          then
+              0050: gosub @APPLY_SPECIAL
+          else
+              if
+                  0039: 7@ == 2
+              then
+                  0050: gosub @APPLY_ID
+              end
           end
           0051: return
 
-          :EXIT_SCRIPT
-          if
-              0039: 13@ == 0
-          then
-              08DA: remove_panel 0@
-          end
-          03F0: enable_text_draw 0
-          01B4: set_player `$PLAYER_CHAR can_move 1
-          0581: enable_radar 1
-          0A93: end_custom_thread
-
-          :BUILD_PANEL
-          08D4: 0@ = create_panel_with_title 'SP_TITL' position 29.0 80.0 width 240.0 columns 2 interactive 1 background 1 alignment 0
-          09DB: set_panel 0@ column 0 width 95
-          09DB: set_panel 0@ column 1 width 145
-          0050: gosub @FILL_PAGE
-          if
-              0039: 2@ == 0
-          then
-              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MCJ' number 0
-          else
-              08EE: set_panel 0@ column 1 row 7 text_1number GXT 'SP_MPD' number 0
-          end
-          0085: 6@ = 1@
-          000A: 6@ += 1
-          08EE: set_panel 0@ column 1 row 8 text_1number GXT 'SP_PG' number 6@
-          090E: set_panel 0@ active_row 15@
-          0051: return
-
-          :APPLY_SKIN
-          if
-              0039: 2@ == 0
-          then
-              0006: 5@ = 1
-              09C7: change_player `$PLAYER_CHAR model_to 0
-              070D: rebuild_player `$PLAYER_CHAR
-              0001: wait 0
-              0296: unload_special_actor 1
-          else
-              0085: 5@ = 14@
-              0296: unload_special_actor 5@
-          end
-
-          0050: gosub @LOAD_BY_IDX
+          :APPLY_SPECIAL
           038B: load_requested_models
-
-          0006: 6@ = 0
+          0006: 9@ = 0
           while 823D: not special_actor 5@ loaded
               0001: wait 20
-              0050: gosub @DRAW_HUD
-              000A: 6@ += 1
+              000A: 9@ += 1
               if
-                  0019: 6@ > 75
+                  0019: 9@ > 75
               then
                   0296: unload_special_actor 5@
-                  00BC: show_text_highpriority GXT 'SP_ERR' time 2500 flag 1
+                  00BC: show_text_highpriority GXT 'SS_ERR' time 2000 flag 1
                   0051: return
               end
           end
@@ -442,65 +350,121 @@ jobs:
           005A: 12@ += 5@
 
           if
-              0039: 2@ == 0
+              0039: 6@ == 1
           then
               09C7: change_player `$PLAYER_CHAR model_to 12@
-              00BC: show_text_highpriority GXT 'SP_OK1' time 1500 flag 1
-          else
-              04C4: store_coords_to 8@ 9@ 10@ from_actor `$PLAYER_ACTOR with_offset 0.0 2.5 0.0
-              0172: 11@ = actor `$PLAYER_ACTOR Z_angle
-              000B: 11@ += 180.0
-              009A: 7@ = create_actor_pedtype 4 model 12@ at 8@ 9@ 10@
-              0173: set_actor 7@ Z_angle_to 11@
-              01C2: remove_references_to_actor 7@
-              000A: 14@ += 1
+              0296: unload_special_actor 5@
               if
-                  0019: 14@ > 10
+                  0039: 10@ == 1
               then
-                  0006: 14@ = 2
+                  0006: 10@ = 2
+              else
+                  0006: 10@ = 1
               end
-              00BC: show_text_highpriority GXT 'SP_OK2' time 1500 flag 1
+          else
+              0208: 18@ = random_float_in_ranges -0.25 0.25
+              0208: 19@ = random_float_in_ranges 1.25 1.75
+              04C4: store_coords_to 18@ 19@ 20@ from_actor `$PLAYER_ACTOR with_offset 18@ 19@ 0.5
+              009A: 14@ = create_actor_pedtype 4 model 12@ at 18@ 19@ 20@
+              01C2: remove_references_to_actor 14@
+              0296: unload_special_actor 5@
+              000A: 11@ += 1
+              if
+                  0019: 11@ > 10
+              then
+                  0006: 11@ = 3
+              end
           end
           0051: return
 
+          :APPLY_ID
+          0247: load_model 8@
+          038B: load_requested_models
+          0006: 9@ = 0
+          while 8248: not model 8@ available
+              0001: wait 20
+              000A: 9@ += 1
+              if
+                  0019: 9@ > 75
+              then
+                  0249: release_model 8@
+                  00BC: show_text_highpriority GXT 'SS_ERR' time 2000 flag 1
+                  0051: return
+              end
+          end
+
+          if
+              0039: 6@ == 1
+          then
+              09C7: change_player `$PLAYER_CHAR model_to 8@
+              0249: release_model 8@
+          else
+              0208: 18@ = random_float_in_ranges -0.25 0.25
+              0208: 19@ = random_float_in_ranges 1.25 1.75
+              04C4: store_coords_to 18@ 19@ 20@ from_actor `$PLAYER_ACTOR with_offset 18@ 19@ 0.5
+              009A: 14@ = create_actor_pedtype 4 model 8@ at 18@ 19@ 20@
+              01C2: remove_references_to_actor 14@
+              0249: release_model 8@
+          end
+          0051: return
+
+          :EXIT_SCRIPT
+          0001: wait 0
+          08DA: remove_panel 0@
+          03F0: enable_text_draw 0
+          015A: restore_camera
+          01B4: set_player `$PLAYER_CHAR can_move 1
+          04D7: lock_actor `$PLAYER_ACTOR in_current_position 0
+          0A93: end_custom_thread
+
           :FILL_PAGE
           "@
-          [void]$scm.Add($footer)
+          [void]$scm.Add($header)
 
           for ($p = 0; $p -lt $pages; $p++) {
             $c0 = New-Object System.Collections.ArrayList
             $c1 = New-Object System.Collections.ArrayList
-            for ($r = 0; $r -lt 7; $r++) {
-              $idx = ($p * 7) + $r
+            $c2 = New-Object System.Collections.ArrayList
+            for ($r = 0; $r -lt 12; $r++) {
+              $idx = ($p * 12) + $r
               if ($idx -lt $total) {
-                $id = $idx.ToString("000")
-                [void]$c0.Add("'SPM$id'")
-                [void]$c1.Add("'SPN$id'")
+                $k = $idx.ToString("000")
+                [void]$c0.Add("'SSI$k'")
+                [void]$c1.Add("'SSM$k'")
+                [void]$c2.Add("'SSN$k'")
               } else {
-                [void]$c0.Add("'SP_EMP'")
-                [void]$c1.Add("'SP_EMP'")
+                [void]$c0.Add("'SS_EMP'")
+                [void]$c1.Add("'SS_EMP'")
+                [void]$c2.Add("'SS_EMP'")
               }
             }
             $r0 = ($c0 -join " ")
             $r1 = ($c1 -join " ")
+            $r2 = ($c2 -join " ")
             [void]$scm.Add("if")
-            [void]$scm.Add("    0039: 1@ == $p")
+            [void]$scm.Add("    0039: 2@ == $p")
             [void]$scm.Add("then")
-            [void]$scm.Add("    08DB: set_panel 0@ column 0 header 'SP_MDL' data $r0 'SP_MOD' 'SP_NXT' 'SP_PRV' 'SP_RST' 'SP_EXT'")
-            [void]$scm.Add("    08DB: set_panel 0@ column 1 header 'SP_NAM' data $r1 'SP_MCJ' 'SP_PG' 'SP_PB' 'SP_R1' 'SP_E1'")
+            [void]$scm.Add("    08DB: set_panel 0@ column 0 header 'SS_I' data $r0")
+            [void]$scm.Add("    08DB: set_panel 0@ column 1 header 'SS_M' data $r1")
+            [void]$scm.Add("    08DB: set_panel 0@ column 2 header 'SS_N' data $r2")
             [void]$scm.Add("    0051: return")
             [void]$scm.Add("end")
           }
           [void]$scm.Add("0051: return")
           [void]$scm.Add("")
-          [void]$scm.Add(":LOAD_BY_IDX")
+          [void]$scm.Add(":DISPATCH_ENTRY")
 
           for ($i = 0; $i -lt $total; $i++) {
-            $u = $skins[$i].Model.ToUpper()
             [void]$scm.Add("if")
             [void]$scm.Add("    0039: 4@ == $i")
             [void]$scm.Add("then")
-            [void]$scm.Add("    023C: load_special_actor '$u' as 5@")
+            if ($skins[$i].Kind -eq "ID") {
+              [void]$scm.Add("    0006: 7@ = 2")
+              [void]$scm.Add("    0006: 8@ = $($skins[$i].Val)")
+            } else {
+              [void]$scm.Add("    0006: 7@ = 1")
+              [void]$scm.Add("    023C: load_special_actor '$($skins[$i].Val)' as 5@")
+            }
             [void]$scm.Add("    0051: return")
             [void]$scm.Add("end")
           }
