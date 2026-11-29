@@ -1,0 +1,91 @@
+name: CLEO CSI Decompile & Compile
+
+on:
+  push:
+    paths:
+      - '*.csi'
+      - 'src_txt/**'
+      - '.github/workflows/cleo.yml'
+  workflow_dispatch:
+
+jobs:
+  cleo-build:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Sanny Builder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "C:\SB" | Out-Null
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers @{"User-Agent"="GitHubActions"}
+          $zip = $rel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1
+          $exe = $rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -First 1
+          if ($zip) {
+            Invoke-WebRequest -Uri $zip.browser_download_url -OutFile "C:\sb.zip"
+            Expand-Archive -Path "C:\sb.zip" -DestinationPath "C:\SB" -Force
+          } elseif ($exe) {
+            Invoke-WebRequest -Uri $exe.browser_download_url -OutFile "C:\sb_setup.exe"
+            Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\SB" -Wait
+          } else {
+            throw "Sanny Builder release asset nahi mila."
+          }
+          $sbExe = Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1
+          if (-not $sbExe) { throw "sanny.exe nahi mila!" }
+          "SB_EXE=$($sbExe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Decompile .csi (root -> out_txt)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "out_txt" | Out-Null
+          $files = Get-ChildItem -Path "." -Filter "*.csi" -ErrorAction SilentlyContinue
+          foreach ($f in $files) {
+            Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--decompile","`"$($f.FullName)`"") -Wait
+            $txt = [System.IO.Path]::ChangeExtension($f.FullName, ".txt")
+            if (Test-Path $txt) {
+              Move-Item $txt "out_txt/$($f.BaseName).txt" -Force
+              Write-Host "Decompiled: $($f.BaseName).txt"
+            } else {
+              Write-Warning "Decompile fail hua (script locked ho sakti hai): $($f.Name)"
+            }
+          }
+
+      - name: Compile .txt (src_txt -> out_csi)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "out_csi" | Out-Null
+          $files = Get-ChildItem -Path "src_txt" -Filter "*.txt" -ErrorAction SilentlyContinue
+          foreach ($f in $files) {
+            Start-Process -FilePath $env:SB_EXE -ArgumentList @("--no-splash","--mode","sa_mobile","--compile","`"$($f.FullName)`"") -Wait
+            $outCsi = [System.IO.Path]::ChangeExtension($f.FullName, ".csi")
+            $outCs  = [System.IO.Path]::ChangeExtension($f.FullName, ".cs")
+            if (Test-Path $outCsi) {
+              Move-Item $outCsi "out_csi/$($f.BaseName).csi" -Force
+              Write-Host "Compiled: $($f.BaseName).csi"
+            } elseif (Test-Path $outCs) {
+              Move-Item $outCs "out_csi/$($f.BaseName).csi" -Force
+              Write-Host "Compiled (renamed): $($f.BaseName).csi"
+            } else {
+              throw "Compile fail hua: $($f.Name) - syntax/opcode check karein."
+            }
+          }
+
+      - name: Upload Decompiled .txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: decompiled-txt
+          path: out_txt/*.txt
+          if-no-files-found: ignore
+
+      - name: Upload Compiled .csi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-csi
+          path: out_csi/*.csi
+          if-no-files-found: ignore
+          
