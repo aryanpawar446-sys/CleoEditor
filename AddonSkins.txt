@@ -65,9 +65,23 @@ if
     0039: 27@ == 0
 then
     if
-        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
+        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/cleo/addon_skins.bin" mode "rb"
     then
         0006: 16@ = 3
+        0A9D: readfile 25@ size 4 to 7@
+        0A9D: readfile 25@ size 4 to 8@
+        0A9B: closefile 25@
+        0006: 27@ = 1
+    end
+end
+
+if
+    0039: 27@ == 0
+then
+    if
+        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
+    then
+        0006: 16@ = 4
         0A9D: readfile 25@ size 4 to 7@
         0A9D: readfile 25@ size 4 to 8@
         0A9B: closefile 25@
@@ -351,6 +365,15 @@ if
     0039: 27@ == 0
 then
     if
+        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/cleo/addon_skins.bin" mode "rb"
+    then
+        0006: 27@ = 1
+    end
+end
+if
+    0039: 27@ == 0
+then
+    if
         0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
     then
         0006: 27@ = 1
@@ -360,25 +383,27 @@ end
 if
     0039: 27@ == 0
 then
-    00BC: show_text_highpriority GXT 'AS_ERR' time 2000 flag 1
+    00BC: show_text_highpriority GXT 'AS_NOF' time 2500 flag 1
     0051: return
 end
 
+// Skip 8-byte header (TOTAL + MAX_PAGE)
 0A9D: readfile 25@ size 4 to 26@
 0A9D: readfile 25@ size 4 to 26@
 
+// Read 8-byte model name as TWO 4-byte reads into 20@ and 21@ (= 20@s short string)
 0006: 26@ = 0
 while 002D: 4@ >= 26@
     0006: 20@ = 0
     0006: 21@ = 0
-    0006: 22@ = 0
-    0006: 23@ = 0
-    0A9D: readfile 25@ size 8 to 20@
+    0A9D: readfile 25@ size 4 to 20@
+    0A9D: readfile 25@ size 4 to 21@
     000A: 26@ += 1
 end
 0A9B: closefile 25@
 
-023C: load_special_actor 20@v as 5@
+// Pass 20@s (8-byte short string) to 023C
+023C: load_special_actor 20@s as 5@
 038B: load_requested_models
 0006: 9@ = 0
 while 823D: not special_actor 5@ loaded
@@ -386,7 +411,7 @@ while 823D: not special_actor 5@ loaded
     0050: gosub @DRAW_HUD
     000A: 9@ += 1
     if
-        0019: 9@ > 35
+        0019: 9@ > 75
     then
         0296: unload_special_actor 5@
         00BC: show_text_highpriority GXT 'AS_ERR' time 2000 flag 1
