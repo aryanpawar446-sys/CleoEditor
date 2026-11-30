@@ -38,7 +38,7 @@ gosub @CHEATS_1407
 set_active_menu_item 10@ active_row 11@
 clear_help 
 print_help_forever 'CHTDESC'
-use_text_commands 1
+03F0: enable_text_draw 1
 wait 500
 
 :CHEATS_245
@@ -213,6 +213,7 @@ goto @CHEATS_245
 
 :CHEATS_1090
 08DA: remove_panel 10@
+03F0: enable_text_draw 0
 set_player_control $PLAYER_CHAR can_move 1
 freeze_char_position_and_dont_load_collision $PLAYER_ACTOR keep_position 0
 set_cleo_shared_var 0 to 0
@@ -232,50 +233,60 @@ goto @CHEATS_1117
 return 
 
 :CHEATS_1158
-// LEFT Button (Electric Blue)
-038E: draw_box_position 45.0 238.0 size 76.0 50.0 RGBA 255 255 255 230
-038E: draw_box_position 45.0 238.0 size 70.0 44.0 RGBA 0 130 255 215
-set_text_centre 1
-set_text_scale 4.0 4.0
-set_text_colour 255 255 255 255
-081C: draw_text_outline 1 RGBA 0 0 0 255
-display_text 45.0 220.0 GXT 'CHT_L'
+// LEFT Button (Cyan)
+038E: draw_box_position 58.0 224.0 size 76.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 100 210 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 58.0 216.0 GXT 'CHT_L'
 
-// UP Button (Emerald Green)
-038E: draw_box_position 320.0 68.0 size 98.0 50.0 RGBA 255 255 255 230
-038E: draw_box_position 320.0 68.0 size 92.0 44.0 RGBA 0 185 85 215
-set_text_centre 1
-set_text_scale 4.0 4.0
-set_text_colour 255 255 255 255
-081C: draw_text_outline 1 RGBA 0 0 0 255
-display_text 320.0 50.0 GXT 'CHT_T'
+// UP Button (Light Green)
+038E: draw_box_position 320.0 38.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 110 255 110 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 30.0 GXT 'CHT_T'
 
-// DOWN Button (Vibrant Orange)
-038E: draw_box_position 320.0 388.0 size 126.0 50.0 RGBA 255 255 255 230
-038E: draw_box_position 320.0 388.0 size 120.0 44.0 RGBA 255 125 0 215
-set_text_centre 1
-set_text_scale 4.0 4.0
-set_text_colour 255 255 255 255
-081C: draw_text_outline 1 RGBA 0 0 0 255
-display_text 320.0 370.0 GXT 'CHT_B'
+// DOWN Button (Gold Yellow)
+038E: draw_box_position 320.0 405.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 397.0 GXT 'CHT_B'
 
-// RIGHT Button (Royal Purple)
-038E: draw_box_position 595.0 238.0 size 76.0 50.0 RGBA 255 255 255 230
-038E: draw_box_position 595.0 238.0 size 70.0 44.0 RGBA 155 40 255 215
-set_text_centre 1
-set_text_scale 4.0 4.0
-set_text_colour 255 255 255 255
-081C: draw_text_outline 1 RGBA 0 0 0 255
-display_text 595.0 220.0 GXT 'CHT_R'
+// RIGHT Button (Cyan)
+038E: draw_box_position 582.0 224.0 size 76.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 100 210 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 582.0 216.0 GXT 'CHT_R'
 
-// CANCEL Button (Crimson Red)
-038E: draw_box_position 65.0 374.0 size 118.0 44.0 RGBA 255 255 255 230
-038E: draw_box_position 65.0 374.0 size 112.0 38.0 RGBA 220 30 50 225
-set_text_centre 1
-set_text_scale 3.0 3.0
-set_text_colour 255 255 255 255
-081C: draw_text_outline 1 RGBA 0 0 0 255
-display_text 65.0 360.0 GXT 'CHT_S'
+// CANCEL Button (Soft Red)
+038E: draw_box_position 72.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 95 95 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 397.0 GXT 'CHT_S'
 return 
 
 :CHEATS_1407
