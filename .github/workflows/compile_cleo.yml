@@ -1,0 +1,110 @@
+name: CLEO TXT Compiler
+
+on:
+  push:
+    paths:
+      - '*.txt'
+      - '.github/workflows/compile_cleo.yml'
+  workflow_dispatch:
+
+jobs:
+  compile-csi:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Sanny Builder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          [void](New-Item -ItemType Directory -Force -Path "C:\SB")
+          $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/sannybuilder/dev/releases/latest" -Headers @{"User-Agent"="GitHubActions"}
+          $zipUrl = ($rel.assets | Where-Object { $_.name -like "*.zip" } | Select-Object -First 1).browser_download_url
+          $exeUrl = ($rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -First 1).browser_download_url
+          if ($zipUrl) {
+            Invoke-WebRequest -Uri $zipUrl -OutFile "C:\sb.zip"
+            Expand-Archive -Path "C:\sb.zip" -DestinationPath "C:\SB" -Force
+          } elseif ($exeUrl) {
+            Invoke-WebRequest -Uri $exeUrl -OutFile "C:\sb_setup.exe"
+            $p = Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/DIR=C:\SB" -PassThru
+            if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Installer hang ho gaya." }
+          } else {
+            throw "Sanny Builder release nahi mila."
+          }
+          $sbExe = (Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1).FullName
+          if (-not $sbExe) { throw "sanny.exe nahi mila!" }
+          Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
+
+      - name: Compile .txt to .csi
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sbDir = Split-Path -Parent $env:SB_EXE
+          $workDir = Join-Path (Get-Location) "work_comp"
+          $outDir = Join-Path (Get-Location) "out_csi"
+          [void](New-Item -ItemType Directory -Force -Path $workDir)
+          [void](New-Item -ItemType Directory -Force -Path $outDir)
+
+          $files = Get-ChildItem -Path "." -Filter "*.txt" -File -ErrorAction SilentlyContinue
+          $report = New-Object System.Collections.ArrayList
+
+          if (-not $files) {
+            [void]$report.Add("Koi .txt file nahi mili.")
+            [System.IO.File]::WriteAllLines((Join-Path $outDir "compile_report.txt"), $report.ToArray())
+            exit 0
+          }
+
+          $idx = 0
+          foreach ($f in $files) {
+            $idx++
+            $safeIn = Join-Path $workDir "in_$idx.txt"
+            $safeOut = Join-Path $workDir "in_$idx.csi"
+            Copy-Item -LiteralPath $f.FullName -Destination $safeIn -Force
+
+            $done = $false
+            foreach ($mode in @("sa_mobile", "sa")) {
+              if (Test-Path $safeOut) { Remove-Item -LiteralPath $safeOut -Force }
+
+              $psi = New-Object System.Diagnostics.ProcessStartInfo
+              $psi.FileName = $env:SB_EXE
+              $psi.Arguments = "--no-splash --mode $mode --compile `"$safeIn`" `"$safeOut`""
+              $psi.WorkingDirectory = $sbDir
+              $psi.UseShellExecute = $false
+              $psi.RedirectStandardOutput = $true
+              $psi.RedirectStandardError = $true
+              $psi.CreateNoWindow = $true
+
+              $p = New-Object System.Diagnostics.Process
+              $p.StartInfo = $psi
+              [void]$p.Start()
+              for ($i = 0; $i -lt 25; $i++) {
+                Start-Sleep -Seconds 1
+                if ($p.HasExited) { break }
+                if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) { Start-Sleep -Seconds 1; break }
+              }
+              if (-not $p.HasExited) { $p.Kill() }
+
+              if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) {
+                $destName = "$($f.BaseName).csi"
+                Copy-Item -LiteralPath $safeOut -Destination (Join-Path $outDir $destName) -Force
+                [void]$report.Add("SUCCESS [$mode]: $($f.Name) -> $destName")
+                $done = $true
+                break
+              }
+            }
+            if (-not $done) {
+              [void]$report.Add("FAILED: $($f.Name)")
+            }
+          }
+
+          [System.IO.File]::WriteAllLines((Join-Path $outDir "compile_report.txt"), $report.ToArray())
+          $report | ForEach-Object { Write-Host $_ }
+
+      - name: Upload Compiled .csi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-csi
+          path: out_csi/*
