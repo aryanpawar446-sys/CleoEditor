@@ -21,15 +21,21 @@ end
 0006: 7@ = 0
 0006: 8@ = 0
 0006: 16@ = 0
+0006: 27@ = 0
 
 if
-    0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
+    0A9A: 25@ = openfile "cleo/addon_skins.bin" mode "rb"
 then
     0006: 16@ = 0
     0A9D: readfile 25@ size 4 to 7@
     0A9D: readfile 25@ size 4 to 8@
     0A9B: closefile 25@
-else
+    0006: 27@ = 1
+end
+
+if
+    0039: 27@ == 0
+then
     if
         0A9A: 25@ = openfile "addon_skins.bin" mode "rb"
     then
@@ -37,22 +43,44 @@ else
         0A9D: readfile 25@ size 4 to 7@
         0A9D: readfile 25@ size 4 to 8@
         0A9B: closefile 25@
-    else
-        if
-            0A9A: 25@ = openfile "cleo/addon_skins.bin" mode "rb"
-        then
-            0006: 16@ = 2
-            0A9D: readfile 25@ size 4 to 7@
-            0A9D: readfile 25@ size 4 to 8@
-            0A9B: closefile 25@
-        end
+        0006: 27@ = 1
     end
 end
 
 if
-    0039: 7@ == 0
+    0039: 27@ == 0
 then
-    00BC: show_text_highpriority GXT 'AS_NOF' time 2500 flag 1
+    if
+        0A9A: 25@ = openfile "files/addon_skins.bin" mode "rb"
+    then
+        0006: 16@ = 2
+        0A9D: readfile 25@ size 4 to 7@
+        0A9D: readfile 25@ size 4 to 8@
+        0A9B: closefile 25@
+        0006: 27@ = 1
+    end
+end
+
+if
+    0039: 27@ == 0
+then
+    if
+        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
+    then
+        0006: 16@ = 3
+        0A9D: readfile 25@ size 4 to 7@
+        0A9D: readfile 25@ size 4 to 8@
+        0A9B: closefile 25@
+        0006: 27@ = 1
+    end
+end
+
+if or
+    0039: 7@ == 0
+    0019: 7@ > 300
+then
+    0006: 7@ = 300
+    0006: 8@ = 24
 end
 
 if
@@ -291,18 +319,49 @@ else
     0085: 5@ = 11@
 end
 
+0006: 27@ = 0
 if
     0039: 16@ == 0
 then
-    0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
-else
     if
-        0039: 16@ == 1
-    then
-        0A9A: 25@ = openfile "addon_skins.bin" mode "rb"
-    else
         0A9A: 25@ = openfile "cleo/addon_skins.bin" mode "rb"
+    then
+        0006: 27@ = 1
     end
+end
+if
+    0039: 27@ == 0
+then
+    if
+        0A9A: 25@ = openfile "addon_skins.bin" mode "rb"
+    then
+        0006: 27@ = 1
+    end
+end
+if
+    0039: 27@ == 0
+then
+    if
+        0A9A: 25@ = openfile "files/addon_skins.bin" mode "rb"
+    then
+        0006: 27@ = 1
+    end
+end
+if
+    0039: 27@ == 0
+then
+    if
+        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode "rb"
+    then
+        0006: 27@ = 1
+    end
+end
+
+if
+    0039: 27@ == 0
+then
+    00BC: show_text_highpriority GXT 'AS_ERR' time 2000 flag 1
+    0051: return
 end
 
 0A9D: readfile 25@ size 4 to 26@
