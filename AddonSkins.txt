@@ -18,28 +18,35 @@ end
 04C4: store_coords_to 17@ 18@ 19@ from_actor $PLAYER_ACTOR with_offset 0.75 0.0 0.25
 0160: set_camera_point_at 17@ 18@ 19@ switchstyle 2
 
-// Read TOTAL & MAX_PAGE from addon_skins.ini (16@ = path mode: 0=ARYANX, 1=cleo relative, 2=cleo/ prefix)
+// Read TOTAL (7@) and MAX_PAGE (8@) from addon_skins.bin (16@ = working path mode)
 0006: 7@ = 0
 0006: 8@ = 0
 0006: 16@ = 0
 
-0AF0: 7@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "TOTAL"
 if
-    0019: 7@ > 0
+    0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode 0x6272
 then
     0006: 16@ = 0
-    0AF0: 8@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "MAX_PAGE"
+    0A9D: readfile 25@ size 4 to 7@
+    0A9D: readfile 25@ size 4 to 8@
+    0A9B: closefile 25@
 else
-    0AF0: 7@ = get_int_from_ini_file "addon_skins.ini" section "META" key "TOTAL"
     if
-        0019: 7@ > 0
+        0A9A: 25@ = openfile "addon_skins.bin" mode 0x6272
     then
         0006: 16@ = 1
-        0AF0: 8@ = get_int_from_ini_file "addon_skins.ini" section "META" key "MAX_PAGE"
+        0A9D: readfile 25@ size 4 to 7@
+        0A9D: readfile 25@ size 4 to 8@
+        0A9B: closefile 25@
     else
-        0006: 16@ = 2
-        0AF0: 7@ = get_int_from_ini_file "cleo/addon_skins.ini" section "META" key "TOTAL"
-        0AF0: 8@ = get_int_from_ini_file "cleo/addon_skins.ini" section "META" key "MAX_PAGE"
+        if
+            0A9A: 25@ = openfile "cleo/addon_skins.bin" mode 0x6272
+        then
+            0006: 16@ = 2
+            0A9D: readfile 25@ size 4 to 7@
+            0A9D: readfile 25@ size 4 to 8@
+            0A9B: closefile 25@
+        end
     end
 end
 
@@ -273,22 +280,37 @@ else
     0085: 5@ = 11@
 end
 
-0AD3: 20@v = format "%d" 4@
+// Open addon_skins.bin and read 8-byte model name at index 4@ into 20@v (20@..23@)
 if
     0039: 16@ == 0
 then
-    0AF4: 24@v = read_string_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "MODELS" key 20@v
+    0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode 0x6272
 else
     if
         0039: 16@ == 1
     then
-        0AF4: 24@v = read_string_from_ini_file "addon_skins.ini" section "MODELS" key 20@v
+        0A9A: 25@ = openfile "addon_skins.bin" mode 0x6272
     else
-        0AF4: 24@v = read_string_from_ini_file "cleo/addon_skins.ini" section "MODELS" key 20@v
+        0A9A: 25@ = openfile "cleo/addon_skins.bin" mode 0x6272
     end
 end
 
-023C: load_special_actor 24@v as 5@
+// Skip 8-byte header (TOTAL + MAX_PAGE)
+0A9D: readfile 25@ size 4 to 26@
+0A9D: readfile 25@ size 4 to 26@
+
+0006: 26@ = 0
+while 002D: 4@ >= 26@
+    0006: 20@ = 0
+    0006: 21@ = 0
+    0006: 22@ = 0
+    0006: 23@ = 0
+    0A9D: readfile 25@ size 8 to 20@
+    000A: 26@ += 1
+end
+0A9B: closefile 25@
+
+023C: load_special_actor 20@v as 5@
 038B: load_requested_models
 0006: 9@ = 0
 while 823D: not special_actor 5@ loaded
