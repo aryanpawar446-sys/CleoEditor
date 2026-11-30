@@ -21,66 +21,43 @@ end
 0006: 7@ = 0
 0006: 8@ = 0
 0006: 16@ = 0
-0006: 27@ = 0
 
+0AF0: 7@ = read_int_from_ini_file "addon_skins.ini" section "META" key "TOTAL"
 if
-    0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode 0x6272
+    0019: 7@ > 0
 then
     0006: 16@ = 0
-    0A9D: readfile 25@ size 4 to 7@
-    0A9D: readfile 25@ size 4 to 8@
-    0A9B: closefile 25@
-    0006: 27@ = 1
-end
-
-if
-    0039: 27@ == 0
-then
+    0AF0: 8@ = read_int_from_ini_file "addon_skins.ini" section "META" key "MAX_PAGE"
+else
+    0AF0: 7@ = read_int_from_ini_file "../configs/addon_skins.ini" section "META" key "TOTAL"
     if
-        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/cleo/addon_skins.bin" mode 0x6272
+        0019: 7@ > 0
     then
         0006: 16@ = 1
-        0A9D: readfile 25@ size 4 to 7@
-        0A9D: readfile 25@ size 4 to 8@
-        0A9B: closefile 25@
-        0006: 27@ = 1
+        0AF0: 8@ = read_int_from_ini_file "../configs/addon_skins.ini" section "META" key "MAX_PAGE"
+    else
+        0AF0: 7@ = read_int_from_ini_file "../files/addon_skins.ini" section "META" key "TOTAL"
+        if
+            0019: 7@ > 0
+        then
+            0006: 16@ = 2
+            0AF0: 8@ = read_int_from_ini_file "../files/addon_skins.ini" section "META" key "MAX_PAGE"
+        else
+            0006: 16@ = 3
+            0AF0: 7@ = read_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "TOTAL"
+            0AF0: 8@ = read_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "MAX_PAGE"
+        end
     end
 end
 
-if
-    0039: 27@ == 0
+// Keep buttons unlocked even if INI path differs
+if or
+    0039: 7@ == 0
+    0019: 7@ > 300
 then
-    if
-        0A9A: 25@ = openfile "cleo/addon_skins.bin" mode 0x6272
-    then
-        0006: 16@ = 2
-        0A9D: readfile 25@ size 4 to 7@
-        0A9D: readfile 25@ size 4 to 8@
-        0A9B: closefile 25@
-        0006: 27@ = 1
-    end
+    0006: 7@ = 300
+    0006: 8@ = 24
 end
-
-if
-    0039: 27@ == 0
-then
-    if
-        0A9A: 25@ = openfile "addon_skins.bin" mode 0x6272
-    then
-        0006: 16@ = 3
-        0A9D: readfile 25@ size 4 to 7@
-        0A9D: readfile 25@ size 4 to 8@
-        0A9B: closefile 25@
-        0006: 27@ = 1
-    end
-end
-
-if
-    0039: 27@ == 0
-then
-    00BC: show_text_highpriority GXT 'AS_NOF' time 2500 flag 1
-end
-
 if
     0019: 8@ > 24
 then
@@ -317,63 +294,35 @@ else
     0085: 5@ = 11@
 end
 
-0006: 27@ = 0
+0006: 20@ = 0
+0006: 21@ = 0
+0AD3: 24@s = format "%d" 4@
 if
     0039: 16@ == 0
 then
+    0AF4: 20@s = read_string_from_ini_file "addon_skins.ini" section "MODELS" key 24@s
+else
     if
-        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.bin" mode 0x6272
+        0039: 16@ == 1
     then
-        0006: 27@ = 1
-    end
-end
-if
-    0039: 27@ == 0
-then
-    if
-        0A9A: 25@ = openfile "/storage/emulated/0/Android_unprotected/data/com.rockstargames.gtasa/cleo/addon_skins.bin" mode 0x6272
-    then
-        0006: 27@ = 1
-    end
-end
-if
-    0039: 27@ == 0
-then
-    if
-        0A9A: 25@ = openfile "cleo/addon_skins.bin" mode 0x6272
-    then
-        0006: 27@ = 1
-    end
-end
-if
-    0039: 27@ == 0
-then
-    if
-        0A9A: 25@ = openfile "addon_skins.bin" mode 0x6272
-    then
-        0006: 27@ = 1
+        0AF4: 20@s = read_string_from_ini_file "../configs/addon_skins.ini" section "MODELS" key 24@s
+    else
+        if
+            0039: 16@ == 2
+        then
+            0AF4: 20@s = read_string_from_ini_file "../files/addon_skins.ini" section "MODELS" key 24@s
+        else
+            0AF4: 20@s = read_string_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "MODELS" key 24@s
+        end
     end
 end
 
 if
-    0039: 27@ == 0
+    0039: 20@ == 0
 then
-    00BC: show_text_highpriority GXT 'AS_NOF' time 2500 flag 1
+    00BC: show_text_highpriority GXT 'AS_NOF' time 2000 flag 1
     0051: return
 end
-
-0A9D: readfile 25@ size 4 to 26@
-0A9D: readfile 25@ size 4 to 26@
-
-0006: 26@ = 0
-while 002D: 4@ >= 26@
-    0006: 20@ = 0
-    0006: 21@ = 0
-    0A9D: readfile 25@ size 4 to 20@
-    0A9D: readfile 25@ size 4 to 21@
-    000A: 26@ += 1
-end
-0A9B: closefile 25@
 
 023C: load_special_actor 20@s as 5@
 038B: load_requested_models
