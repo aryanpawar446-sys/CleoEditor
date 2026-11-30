@@ -1,0 +1,560 @@
+{$CLEO .csi}
+03A4: name_thread 'ADDSKIN'
+0001: wait 0
+
+if and
+    0256: player $PLAYER_CHAR defined
+    80DF: not actor $PLAYER_ACTOR driving
+    84AD: not actor $PLAYER_ACTOR in_water
+then
+else
+    004E: end_thread
+end
+
+01B4: set_player $PLAYER_CHAR can_move 0
+04D7: lock_actor $PLAYER_ACTOR in_current_position 1
+04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset -0.75 3.0 1.0
+015F: set_camera_position 18@ 19@ 20@ rotation 0.0 0.0 0.0
+04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 0.75 0.0 0.25
+0160: set_camera_point_at 18@ 19@ 20@ switchstyle 2
+
+// Read counts & max pages from ARYANX/addon_skins.ini
+0006: 21@ = 0
+0006: 22@ = 0
+0006: 23@ = 0
+0006: 24@ = 0
+0AF0: 21@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "AA_CNT"
+0AF0: 22@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "CS_CNT"
+0AF0: 23@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "AA_MAXP"
+0AF0: 24@ = get_int_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "META" key "CS_MAXP"
+
+if
+    0019: 23@ > 9
+then
+    0006: 23@ = 9
+end
+if
+    0019: 24@ > 9
+then
+    0006: 24@ = 9
+end
+
+03F0: enable_text_draw 1
+08D4: 0@ = create_panel_with_title 'AS_PAN' position 29.0 100.0 width 90.0 columns 3 interactive 1 background 1 alignment 0
+
+// 1@ = row (0..11), 2@ = page (0..9), 16@ = category (0=AA, 1=CUSTOM)
+0006: 1@ = 0
+0006: 2@ = 0
+0006: 16@ = 0
+0006: 10@ = 1
+0006: 11@ = 3
+0006: 13@ = 0
+0050: gosub @FILL_PAGE
+090E: set_panel 0@ active_row 1@
+
+0006: 15@ = 5
+0050: gosub @HUD_DELAY
+
+:MAIN_LOOP
+0001: wait 0
+if
+    8256: not player $PLAYER_CHAR defined
+then
+    0002: jump @EXIT_SCRIPT
+end
+
+0050: gosub @DRAW_HUD
+
+// Key 1: UP
+if
+    00E1: player 3 pressed_key 1
+then
+    if
+        0019: 1@ > 0
+    then
+        000E: 1@ -= 1
+    else
+        0006: 1@ = 11
+    end
+    090E: set_panel 0@ active_row 1@
+    0006: 15@ = 3
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 3: DOWN
+if
+    00E1: player 3 pressed_key 3
+then
+    if
+        001B: 11 > 1@
+    then
+        000A: 1@ += 1
+    else
+        0006: 1@ = 0
+    end
+    090E: set_panel 0@ active_row 1@
+    0006: 15@ = 3
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 2: SWITCH CATEGORY (AA <-> CUSTOM)
+if
+    00E1: player 3 pressed_key 2
+then
+    if
+        0039: 16@ == 0
+    then
+        0006: 16@ = 1
+    else
+        0006: 16@ = 0
+    end
+    0006: 2@ = 0
+    0006: 1@ = 0
+    0050: gosub @FILL_PAGE
+    090E: set_panel 0@ active_row 1@
+    0006: 15@ = 5
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 4: PREV PAGE
+if
+    00E1: player 3 pressed_key 4
+then
+    if
+        0039: 16@ == 0
+    then
+        0085: 17@ = 23@
+    else
+        0085: 17@ = 24@
+    end
+    if
+        0019: 2@ > 0
+    then
+        000E: 2@ -= 1
+    else
+        0085: 2@ = 17@
+    end
+    0050: gosub @FILL_PAGE
+    0006: 15@ = 4
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 6: NEXT PAGE
+if
+    00E1: player 3 pressed_key 6
+then
+    if
+        0039: 16@ == 0
+    then
+        0085: 17@ = 23@
+    else
+        0085: 17@ = 24@
+    end
+    if
+        001D: 17@ > 2@
+    then
+        000A: 2@ += 1
+    else
+        0006: 2@ = 0
+    end
+    0050: gosub @FILL_PAGE
+    0006: 15@ = 4
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 8: PLAYER SKIN
+if
+    00E1: player 3 pressed_key 8
+then
+    0006: 6@ = 1
+    0050: gosub @HANDLE_SELECT
+    0006: 15@ = 6
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 7: SPAWN PED
+if
+    00E1: player 3 pressed_key 7
+then
+    0006: 6@ = 2
+    0050: gosub @HANDLE_SELECT
+    0006: 15@ = 6
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+// Key 9: EXIT
+if
+    00E1: player 3 pressed_key 9
+then
+    0002: jump @EXIT_SCRIPT
+end
+0002: jump @MAIN_LOOP
+
+:HUD_DELAY
+while 0019: 15@ > 0
+    0001: wait 0
+    0050: gosub @DRAW_HUD
+    000E: 15@ -= 1
+end
+0051: return
+
+:DRAW_HUD
+038E: draw_box_position 72.0 38.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 30.0 GXT 'AS_U'
+038E: draw_box_position 72.0 224.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.31 1.25
+0340: set_text_draw_RGBA 210 130 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+if
+    0039: 16@ == 0
+then
+    033E: set_draw_text_position 72.0 216.0 GXT 'AS_C1'
+else
+    033E: set_draw_text_position 72.0 216.0 GXT 'AS_C2'
+end
+038E: draw_box_position 72.0 405.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 397.0 GXT 'AS_D'
+038E: draw_box_position 320.0 38.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 30.0 GXT 'AS_A'
+038E: draw_box_position 320.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 397.0 GXT 'AS_B'
+038E: draw_box_position 568.0 38.0 size 104.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.31 1.25
+0340: set_text_draw_RGBA 100 210 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 30.0 GXT 'AS_P'
+038E: draw_box_position 568.0 224.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 110 255 110 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 216.0 GXT 'AS_S'
+038E: draw_box_position 568.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 95 95 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 397.0 GXT 'AS_E'
+0051: return
+
+:HANDLE_SELECT
+08D7: 3@ = panel 0@ active_row
+0085: 4@ = 2@
+0012: 4@ *= 12
+005A: 4@ += 3@
+
+if
+    0039: 16@ == 0
+then
+    if
+        001D: 21@ > 4@
+    then
+    else
+        0051: return
+    end
+else
+    if
+        001D: 22@ > 4@
+    then
+    else
+        0051: return
+    end
+end
+
+if
+    0039: 6@ == 1
+then
+    0085: 5@ = 10@
+else
+    0085: 5@ = 11@
+end
+
+0AD3: 25@s = format "%d" 4@
+if
+    0039: 16@ == 0
+then
+    0AF4: 27@s = read_string_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "AA" key 25@s
+else
+    0AF4: 27@s = read_string_from_ini_file "/storage/emulated/0/Android_unprotected/ARYANX/addon_skins.ini" section "CUSTOM" key 25@s
+end
+
+023C: load_special_actor 27@s as 5@
+038B: load_requested_models
+0006: 9@ = 0
+while 823D: not special_actor 5@ loaded
+    0001: wait 20
+    0050: gosub @DRAW_HUD
+    000A: 9@ += 1
+    if
+        0019: 9@ > 75
+    then
+        0296: unload_special_actor 5@
+        00BC: show_text_highpriority GXT 'AS_ERR' time 2000 flag 1
+        0051: return
+    end
+end
+
+0006: 12@ = 289
+005A: 12@ += 5@
+
+if
+    0039: 6@ == 1
+then
+    09C7: change_player $PLAYER_CHAR model_to 12@
+    0001: wait 0
+    0050: gosub @DRAW_HUD
+    if
+        0019: 13@ > 0
+    then
+        0296: unload_special_actor 13@
+    end
+    0085: 13@ = 5@
+    if
+        0039: 10@ == 1
+    then
+        0006: 10@ = 2
+    else
+        0006: 10@ = 1
+    end
+else
+    0208: 18@ = random_float_in_ranges -0.25 0.25
+    0208: 19@ = random_float_in_ranges 1.25 1.75
+    04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 18@ 19@ 0.5
+    009A: 14@ = create_actor_pedtype 4 model 12@ at 18@ 19@ 20@
+    01C2: remove_references_to_actor 14@
+    0296: unload_special_actor 5@
+    000A: 11@ += 1
+    if
+        0019: 11@ > 10
+    then
+        0006: 11@ = 3
+    end
+end
+0051: return
+
+:EXIT_SCRIPT
+0001: wait 0
+08DA: remove_panel 0@
+03F0: enable_text_draw 0
+015A: restore_camera
+01B4: set_player $PLAYER_CHAR can_move 1
+04D7: lock_actor $PLAYER_ACTOR in_current_position 0
+0001: wait 50
+004E: end_thread
+
+:FILL_PAGE
+if
+    0039: 16@ == 0
+then
+    if
+        0039: 2@ == 0
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI000' 'AAI001' 'AAI002' 'AAI003' 'AAI004' 'AAI005' 'AAI006' 'AAI007' 'AAI008' 'AAI009' 'AAI010' 'AAI011'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM000' 'AAM001' 'AAM002' 'AAM003' 'AAM004' 'AAM005' 'AAM006' 'AAM007' 'AAM008' 'AAM009' 'AAM010' 'AAM011'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR000' 'AAR001' 'AAR002' 'AAR003' 'AAR004' 'AAR005' 'AAR006' 'AAR007' 'AAR008' 'AAR009' 'AAR010' 'AAR011'
+        0051: return
+    end
+    if
+        0039: 2@ == 1
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI012' 'AAI013' 'AAI014' 'AAI015' 'AAI016' 'AAI017' 'AAI018' 'AAI019' 'AAI020' 'AAI021' 'AAI022' 'AAI023'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM012' 'AAM013' 'AAM014' 'AAM015' 'AAM016' 'AAM017' 'AAM018' 'AAM019' 'AAM020' 'AAM021' 'AAM022' 'AAM023'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR012' 'AAR013' 'AAR014' 'AAR015' 'AAR016' 'AAR017' 'AAR018' 'AAR019' 'AAR020' 'AAR021' 'AAR022' 'AAR023'
+        0051: return
+    end
+    if
+        0039: 2@ == 2
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI024' 'AAI025' 'AAI026' 'AAI027' 'AAI028' 'AAI029' 'AAI030' 'AAI031' 'AAI032' 'AAI033' 'AAI034' 'AAI035'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM024' 'AAM025' 'AAM026' 'AAM027' 'AAM028' 'AAM029' 'AAM030' 'AAM031' 'AAM032' 'AAM033' 'AAM034' 'AAM035'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR024' 'AAR025' 'AAR026' 'AAR027' 'AAR028' 'AAR029' 'AAR030' 'AAR031' 'AAR032' 'AAR033' 'AAR034' 'AAR035'
+        0051: return
+    end
+    if
+        0039: 2@ == 3
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI036' 'AAI037' 'AAI038' 'AAI039' 'AAI040' 'AAI041' 'AAI042' 'AAI043' 'AAI044' 'AAI045' 'AAI046' 'AAI047'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM036' 'AAM037' 'AAM038' 'AAM039' 'AAM040' 'AAM041' 'AAM042' 'AAM043' 'AAM044' 'AAM045' 'AAM046' 'AAM047'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR036' 'AAR037' 'AAR038' 'AAR039' 'AAR040' 'AAR041' 'AAR042' 'AAR043' 'AAR044' 'AAR045' 'AAR046' 'AAR047'
+        0051: return
+    end
+    if
+        0039: 2@ == 4
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI048' 'AAI049' 'AAI050' 'AAI051' 'AAI052' 'AAI053' 'AAI054' 'AAI055' 'AAI056' 'AAI057' 'AAI058' 'AAI059'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM048' 'AAM049' 'AAM050' 'AAM051' 'AAM052' 'AAM053' 'AAM054' 'AAM055' 'AAM056' 'AAM057' 'AAM058' 'AAM059'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR048' 'AAR049' 'AAR050' 'AAR051' 'AAR052' 'AAR053' 'AAR054' 'AAR055' 'AAR056' 'AAR057' 'AAR058' 'AAR059'
+        0051: return
+    end
+    if
+        0039: 2@ == 5
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI060' 'AAI061' 'AAI062' 'AAI063' 'AAI064' 'AAI065' 'AAI066' 'AAI067' 'AAI068' 'AAI069' 'AAI070' 'AAI071'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM060' 'AAM061' 'AAM062' 'AAM063' 'AAM064' 'AAM065' 'AAM066' 'AAM067' 'AAM068' 'AAM069' 'AAM070' 'AAM071'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR060' 'AAR061' 'AAR062' 'AAR063' 'AAR064' 'AAR065' 'AAR066' 'AAR067' 'AAR068' 'AAR069' 'AAR070' 'AAR071'
+        0051: return
+    end
+    if
+        0039: 2@ == 6
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI072' 'AAI073' 'AAI074' 'AAI075' 'AAI076' 'AAI077' 'AAI078' 'AAI079' 'AAI080' 'AAI081' 'AAI082' 'AAI083'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM072' 'AAM073' 'AAM074' 'AAM075' 'AAM076' 'AAM077' 'AAM078' 'AAM079' 'AAM080' 'AAM081' 'AAM082' 'AAM083'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR072' 'AAR073' 'AAR074' 'AAR075' 'AAR076' 'AAR077' 'AAR078' 'AAR079' 'AAR080' 'AAR081' 'AAR082' 'AAR083'
+        0051: return
+    end
+    if
+        0039: 2@ == 7
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI084' 'AAI085' 'AAI086' 'AAI087' 'AAI088' 'AAI089' 'AAI090' 'AAI091' 'AAI092' 'AAI093' 'AAI094' 'AAI095'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM084' 'AAM085' 'AAM086' 'AAM087' 'AAM088' 'AAM089' 'AAM090' 'AAM091' 'AAM092' 'AAM093' 'AAM094' 'AAM095'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR084' 'AAR085' 'AAR086' 'AAR087' 'AAR088' 'AAR089' 'AAR090' 'AAR091' 'AAR092' 'AAR093' 'AAR094' 'AAR095'
+        0051: return
+    end
+    if
+        0039: 2@ == 8
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI096' 'AAI097' 'AAI098' 'AAI099' 'AAI100' 'AAI101' 'AAI102' 'AAI103' 'AAI104' 'AAI105' 'AAI106' 'AAI107'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM096' 'AAM097' 'AAM098' 'AAM099' 'AAM100' 'AAM101' 'AAM102' 'AAM103' 'AAM104' 'AAM105' 'AAM106' 'AAM107'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR096' 'AAR097' 'AAR098' 'AAR099' 'AAR100' 'AAR101' 'AAR102' 'AAR103' 'AAR104' 'AAR105' 'AAR106' 'AAR107'
+        0051: return
+    end
+    if
+        0039: 2@ == 9
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'AAI108' 'AAI109' 'AAI110' 'AAI111' 'AAI112' 'AAI113' 'AAI114' 'AAI115' 'AAI116' 'AAI117' 'AAI118' 'AAI119'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'AAM108' 'AAM109' 'AAM110' 'AAM111' 'AAM112' 'AAM113' 'AAM114' 'AAM115' 'AAM116' 'AAM117' 'AAM118' 'AAM119'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'AAR108' 'AAR109' 'AAR110' 'AAR111' 'AAR112' 'AAR113' 'AAR114' 'AAR115' 'AAR116' 'AAR117' 'AAR118' 'AAR119'
+        0051: return
+    end
+else
+    if
+        0039: 2@ == 0
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI000' 'CSI001' 'CSI002' 'CSI003' 'CSI004' 'CSI005' 'CSI006' 'CSI007' 'CSI008' 'CSI009' 'CSI010' 'CSI011'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM000' 'CSM001' 'CSM002' 'CSM003' 'CSM004' 'CSM005' 'CSM006' 'CSM007' 'CSM008' 'CSM009' 'CSM010' 'CSM011'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR000' 'CSR001' 'CSR002' 'CSR003' 'CSR004' 'CSR005' 'CSR006' 'CSR007' 'CSR008' 'CSR009' 'CSR010' 'CSR011'
+        0051: return
+    end
+    if
+        0039: 2@ == 1
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI012' 'CSI013' 'CSI014' 'CSI015' 'CSI016' 'CSI017' 'CSI018' 'CSI019' 'CSI020' 'CSI021' 'CSI022' 'CSI023'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM012' 'CSM013' 'CSM014' 'CSM015' 'CSM016' 'CSM017' 'CSM018' 'CSM019' 'CSM020' 'CSM021' 'CSM022' 'CSM023'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR012' 'CSR013' 'CSR014' 'CSR015' 'CSR016' 'CSR017' 'CSR018' 'CSR019' 'CSR020' 'CSR021' 'CSR022' 'CSR023'
+        0051: return
+    end
+    if
+        0039: 2@ == 2
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI024' 'CSI025' 'CSI026' 'CSI027' 'CSI028' 'CSI029' 'CSI030' 'CSI031' 'CSI032' 'CSI033' 'CSI034' 'CSI035'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM024' 'CSM025' 'CSM026' 'CSM027' 'CSM028' 'CSM029' 'CSM030' 'CSM031' 'CSM032' 'CSM033' 'CSM034' 'CSM035'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR024' 'CSR025' 'CSR026' 'CSR027' 'CSR028' 'CSR029' 'CSR030' 'CSR031' 'CSR032' 'CSR033' 'CSR034' 'CSR035'
+        0051: return
+    end
+    if
+        0039: 2@ == 3
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI036' 'CSI037' 'CSI038' 'CSI039' 'CSI040' 'CSI041' 'CSI042' 'CSI043' 'CSI044' 'CSI045' 'CSI046' 'CSI047'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM036' 'CSM037' 'CSM038' 'CSM039' 'CSM040' 'CSM041' 'CSM042' 'CSM043' 'CSM044' 'CSM045' 'CSM046' 'CSM047'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR036' 'CSR037' 'CSR038' 'CSR039' 'CSR040' 'CSR041' 'CSR042' 'CSR043' 'CSR044' 'CSR045' 'CSR046' 'CSR047'
+        0051: return
+    end
+    if
+        0039: 2@ == 4
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI048' 'CSI049' 'CSI050' 'CSI051' 'CSI052' 'CSI053' 'CSI054' 'CSI055' 'CSI056' 'CSI057' 'CSI058' 'CSI059'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM048' 'CSM049' 'CSM050' 'CSM051' 'CSM052' 'CSM053' 'CSM054' 'CSM055' 'CSM056' 'CSM057' 'CSM058' 'CSM059'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR048' 'CSR049' 'CSR050' 'CSR051' 'CSR052' 'CSR053' 'CSR054' 'CSR055' 'CSR056' 'CSR057' 'CSR058' 'CSR059'
+        0051: return
+    end
+    if
+        0039: 2@ == 5
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI060' 'CSI061' 'CSI062' 'CSI063' 'CSI064' 'CSI065' 'CSI066' 'CSI067' 'CSI068' 'CSI069' 'CSI070' 'CSI071'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM060' 'CSM061' 'CSM062' 'CSM063' 'CSM064' 'CSM065' 'CSM066' 'CSM067' 'CSM068' 'CSM069' 'CSM070' 'CSM071'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR060' 'CSR061' 'CSR062' 'CSR063' 'CSR064' 'CSR065' 'CSR066' 'CSR067' 'CSR068' 'CSR069' 'CSR070' 'CSR071'
+        0051: return
+    end
+    if
+        0039: 2@ == 6
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI072' 'CSI073' 'CSI074' 'CSI075' 'CSI076' 'CSI077' 'CSI078' 'CSI079' 'CSI080' 'CSI081' 'CSI082' 'CSI083'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM072' 'CSM073' 'CSM074' 'CSM075' 'CSM076' 'CSM077' 'CSM078' 'CSM079' 'CSM080' 'CSM081' 'CSM082' 'CSM083'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR072' 'CSR073' 'CSR074' 'CSR075' 'CSR076' 'CSR077' 'CSR078' 'CSR079' 'CSR080' 'CSR081' 'CSR082' 'CSR083'
+        0051: return
+    end
+    if
+        0039: 2@ == 7
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI084' 'CSI085' 'CSI086' 'CSI087' 'CSI088' 'CSI089' 'CSI090' 'CSI091' 'CSI092' 'CSI093' 'CSI094' 'CSI095'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM084' 'CSM085' 'CSM086' 'CSM087' 'CSM088' 'CSM089' 'CSM090' 'CSM091' 'CSM092' 'CSM093' 'CSM094' 'CSM095'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR084' 'CSR085' 'CSR086' 'CSR087' 'CSR088' 'CSR089' 'CSR090' 'CSR091' 'CSR092' 'CSR093' 'CSR094' 'CSR095'
+        0051: return
+    end
+    if
+        0039: 2@ == 8
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI096' 'CSI097' 'CSI098' 'CSI099' 'CSI100' 'CSI101' 'CSI102' 'CSI103' 'CSI104' 'CSI105' 'CSI106' 'CSI107'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM096' 'CSM097' 'CSM098' 'CSM099' 'CSM100' 'CSM101' 'CSM102' 'CSM103' 'CSM104' 'CSM105' 'CSM106' 'CSM107'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR096' 'CSR097' 'CSR098' 'CSR099' 'CSR100' 'CSR101' 'CSR102' 'CSR103' 'CSR104' 'CSR105' 'CSR106' 'CSR107'
+        0051: return
+    end
+    if
+        0039: 2@ == 9
+    then
+        08DB: set_panel 0@ column 0 header 'AS_I' data 'CSI108' 'CSI109' 'CSI110' 'CSI111' 'CSI112' 'CSI113' 'CSI114' 'CSI115' 'CSI116' 'CSI117' 'CSI118' 'CSI119'
+        08DB: set_panel 0@ column 1 header 'AS_M' data 'CSM108' 'CSM109' 'CSM110' 'CSM111' 'CSM112' 'CSM113' 'CSM114' 'CSM115' 'CSM116' 'CSM117' 'CSM118' 'CSM119'
+        08DB: set_panel 0@ column 2 header 'AS_R' data 'CSR108' 'CSR109' 'CSR110' 'CSR111' 'CSR112' 'CSR113' 'CSR114' 'CSR115' 'CSR116' 'CSR117' 'CSR118' 'CSR119'
+        0051: return
+    end
+end
+0051: return
