@@ -17,7 +17,8 @@ if and
 015F: set_camera_position 18@ 19@ 20@ rotation 0.0 0.0 0.0
 04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 0.75 0.0 0.25
 0160: set_camera_point_at 18@ 19@ 20@ switchstyle 2
-03F0: enable_text_draw 1
+03F0: enable_text_draw 2
+0050: gosub @DRAW_VIS_HUD
 08D4: 0@ = create_panel_with_title 'VISPAN' position 29.0 100.0 width 90.0 columns 3 interactive 1 background 1 alignment 0
 0050: gosub @VISEKSPAWN_1124
 090E: set_panel 0@ active_row 1@
@@ -27,7 +28,6 @@ if and
 
 :VISEKSPAWN_653
 0001: wait 0
-0050: gosub @DRAW_VIS_HUD
 if
   00E1:   player 3 pressed_key 1
 004D: jump_if_false @VISEKSPAWN_734
@@ -124,7 +124,6 @@ if
 :VIS_HUD_DELAY
 while 0019:   15@ > 0
   0001: wait 0
-  0050: gosub @DRAW_VIS_HUD
   000E: 15@ -= 1
 end
 0051: return
@@ -439,7 +438,6 @@ if
 
 :VISEKSPAWN_12082
 0001: wait 0
-0050: gosub @DRAW_VIS_HUD
 if 
 0248:   model 4@ available
 004D: jump_if_false @VISEKSPAWN_12082
@@ -467,7 +465,6 @@ if
 
 :VISEKSPAWN_12256
 0001: wait 0
-0050: gosub @DRAW_VIS_HUD
 if 
 023D:   special_actor 1 loaded
 004D: jump_if_false @VISEKSPAWN_12256
