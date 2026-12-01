@@ -1,0 +1,2632 @@
+{$CLEO .csi}
+03A4: name_thread 'ADDSKIN'
+0001: wait 0
+
+if and
+    0256: player $PLAYER_CHAR defined
+    80DF: not actor $PLAYER_ACTOR driving
+    84AD: not actor $PLAYER_ACTOR in_water
+then
+else
+    004E: end_thread
+end
+
+01B4: set_player $PLAYER_CHAR can_move 0
+04D7: lock_actor $PLAYER_ACTOR in_current_position 1
+04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset -0.75 3.0 1.0
+015F: set_camera_position 18@ 19@ 20@ rotation 0.0 0.0 0.0
+04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 0.75 0.0 0.25
+0160: set_camera_point_at 18@ 19@ 20@ switchstyle 2
+
+0006: 7@ = 1414485069
+0006: 8@ = 1346852941
+if or
+    001B: 0 > 7@
+    0019: 7@ > 300
+then
+    0006: 7@ = 0
+    0006: 8@ = 0
+end
+if or
+    001B: 0 > 8@
+    0019: 8@ > 24
+then
+    0006: 8@ = 0
+end
+
+03F0: enable_text_draw 1
+08D4: 0@ = create_panel_with_title 'AS_PAN' position 29.0 100.0 width 90.0 columns 3 interactive 1 background 1 alignment 0
+if or
+    001B: 0 > 1@
+    0019: 1@ > 11
+then
+    0006: 1@ = 0
+end
+if or
+    001B: 0 > 2@
+    001D: 2@ > 8@
+then
+    0006: 2@ = 0
+end
+0006: 10@ = 1
+0006: 11@ = 3
+0006: 13@ = 0
+0050: gosub @FILL_PAGE
+090E: set_panel 0@ active_row 1@
+
+0006: 15@ = 5
+0050: gosub @HUD_DELAY
+
+:MAIN_LOOP
+0001: wait 0
+if
+    8256: not player $PLAYER_CHAR defined
+then
+    0002: jump @EXIT_SCRIPT
+end
+
+0050: gosub @DRAW_HUD
+
+if
+    00E1: player 3 pressed_key 1
+then
+    if
+        0019: 1@ > 0
+    then
+        000E: 1@ -= 1
+    else
+        0006: 1@ = 11
+    end
+    090E: set_panel 0@ active_row 1@
+    0006: 15@ = 3
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 3
+then
+    if
+        001B: 11 > 1@
+    then
+        000A: 1@ += 1
+    else
+        0006: 1@ = 0
+    end
+    090E: set_panel 0@ active_row 1@
+    0006: 15@ = 3
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 4
+then
+    if
+        0019: 2@ > 0
+    then
+        000E: 2@ -= 1
+    else
+        0085: 2@ = 8@
+    end
+    0050: gosub @FILL_PAGE
+    0006: 15@ = 4
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 6
+then
+    if
+        001D: 8@ > 2@
+    then
+        000A: 2@ += 1
+    else
+        0006: 2@ = 0
+    end
+    0050: gosub @FILL_PAGE
+    0006: 15@ = 4
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 8
+then
+    0006: 6@ = 1
+    0050: gosub @HANDLE_SELECT
+    0006: 15@ = 6
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 7
+then
+    0006: 6@ = 2
+    0050: gosub @HANDLE_SELECT
+    0006: 15@ = 6
+    0050: gosub @HUD_DELAY
+    0002: jump @MAIN_LOOP
+end
+
+if
+    00E1: player 3 pressed_key 9
+then
+    0002: jump @EXIT_SCRIPT
+end
+0002: jump @MAIN_LOOP
+
+:HUD_DELAY
+while 0019: 15@ > 0
+    0001: wait 0
+    0050: gosub @DRAW_HUD
+    000E: 15@ -= 1
+end
+0051: return
+
+:DRAW_HUD
+038E: draw_box_position 72.0 38.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 30.0 GXT 'AS_U'
+038E: draw_box_position 72.0 405.0 size 86.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 255 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 72.0 397.0 GXT 'AS_D'
+038E: draw_box_position 320.0 38.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 30.0 GXT 'AS_A'
+038E: draw_box_position 320.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.32 1.25
+0340: set_text_draw_RGBA 255 220 90 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 320.0 397.0 GXT 'AS_B'
+038E: draw_box_position 568.0 38.0 size 104.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.31 1.25
+0340: set_text_draw_RGBA 100 210 255 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 30.0 GXT 'AS_P'
+038E: draw_box_position 568.0 224.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 110 255 110 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 216.0 GXT 'AS_S'
+038E: draw_box_position 568.0 405.0 size 98.0 26.0 RGBA 0 0 0 185
+033F: set_text_draw_letter_size 0.34 1.25
+0340: set_text_draw_RGBA 255 95 95 255
+0342: set_text_draw_centered 1
+0343: set_text_draw_linewidth 640.0
+0348: enable_text_draw_proportional 1
+0349: set_text_draw_font 1
+060D: draw_text_shadow 1 rgba 0 0 0 255
+033E: set_draw_text_position 568.0 397.0 GXT 'AS_E'
+0051: return
+
+:HANDLE_SELECT
+08D7: 3@ = panel 0@ active_row
+0085: 4@ = 2@
+0012: 4@ *= 12
+005A: 4@ += 3@
+if
+    001D: 7@ > 4@
+then
+else
+    0051: return
+end
+
+if
+    0039: 6@ == 1
+then
+    0085: 5@ = 10@
+else
+    0085: 5@ = 11@
+end
+
+0006: 16@ = 0
+0050: gosub @DISPATCH_ENTRY
+if
+    0039: 16@ == 1
+then
+    0050: gosub @APPLY_SPECIAL
+end
+0051: return
+
+:APPLY_SPECIAL
+038B: load_requested_models
+0006: 9@ = 0
+while 823D: not special_actor 5@ loaded
+    0001: wait 20
+    0050: gosub @DRAW_HUD
+    000A: 9@ += 1
+    if
+        0019: 9@ > 75
+    then
+        0296: unload_special_actor 5@
+        00BC: show_text_highpriority GXT 'AS_ERR' time 2000 flag 1
+        0051: return
+    end
+end
+
+0006: 12@ = 289
+005A: 12@ += 5@
+
+if
+    0039: 6@ == 1
+then
+    09C7: change_player $PLAYER_CHAR model_to 12@
+    0001: wait 0
+    0050: gosub @DRAW_HUD
+    if
+        0019: 13@ > 0
+    then
+        0296: unload_special_actor 13@
+    end
+    0085: 13@ = 5@
+    if
+        0039: 10@ == 1
+    then
+        0006: 10@ = 2
+    else
+        0006: 10@ = 1
+    end
+else
+    0208: 18@ = random_float_in_ranges -0.25 0.25
+    0208: 19@ = random_float_in_ranges 1.25 1.75
+    04C4: store_coords_to 18@ 19@ 20@ from_actor $PLAYER_ACTOR with_offset 18@ 19@ 0.5
+    009A: 14@ = create_actor_pedtype 4 model 12@ at 18@ 19@ 20@
+    01C2: remove_references_to_actor 14@
+    0296: unload_special_actor 5@
+    000A: 11@ += 1
+    if
+        0019: 11@ > 10
+    then
+        0006: 11@ = 3
+    end
+end
+0051: return
+
+:EXIT_SCRIPT
+0001: wait 0
+08DA: remove_panel 0@
+03F0: enable_text_draw 0
+015A: restore_camera
+01B4: set_player $PLAYER_CHAR can_move 1
+04D7: lock_actor $PLAYER_ACTOR in_current_position 0
+0001: wait 50
+004E: end_thread
+
+:FILL_PAGE
+if
+    0039: 2@ == 0
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI000' 'ASI001' 'ASI002' 'ASI003' 'ASI004' 'ASI005' 'ASI006' 'ASI007' 'ASI008' 'ASI009' 'ASI010' 'ASI011'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM000' 'ASM001' 'ASM002' 'ASM003' 'ASM004' 'ASM005' 'ASM006' 'ASM007' 'ASM008' 'ASM009' 'ASM010' 'ASM011'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC000' 'ASC001' 'ASC002' 'ASC003' 'ASC004' 'ASC005' 'ASC006' 'ASC007' 'ASC008' 'ASC009' 'ASC010' 'ASC011'
+    0051: return
+end
+if
+    0039: 2@ == 1
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI012' 'ASI013' 'ASI014' 'ASI015' 'ASI016' 'ASI017' 'ASI018' 'ASI019' 'ASI020' 'ASI021' 'ASI022' 'ASI023'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM012' 'ASM013' 'ASM014' 'ASM015' 'ASM016' 'ASM017' 'ASM018' 'ASM019' 'ASM020' 'ASM021' 'ASM022' 'ASM023'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC012' 'ASC013' 'ASC014' 'ASC015' 'ASC016' 'ASC017' 'ASC018' 'ASC019' 'ASC020' 'ASC021' 'ASC022' 'ASC023'
+    0051: return
+end
+if
+    0039: 2@ == 2
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI024' 'ASI025' 'ASI026' 'ASI027' 'ASI028' 'ASI029' 'ASI030' 'ASI031' 'ASI032' 'ASI033' 'ASI034' 'ASI035'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM024' 'ASM025' 'ASM026' 'ASM027' 'ASM028' 'ASM029' 'ASM030' 'ASM031' 'ASM032' 'ASM033' 'ASM034' 'ASM035'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC024' 'ASC025' 'ASC026' 'ASC027' 'ASC028' 'ASC029' 'ASC030' 'ASC031' 'ASC032' 'ASC033' 'ASC034' 'ASC035'
+    0051: return
+end
+if
+    0039: 2@ == 3
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI036' 'ASI037' 'ASI038' 'ASI039' 'ASI040' 'ASI041' 'ASI042' 'ASI043' 'ASI044' 'ASI045' 'ASI046' 'ASI047'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM036' 'ASM037' 'ASM038' 'ASM039' 'ASM040' 'ASM041' 'ASM042' 'ASM043' 'ASM044' 'ASM045' 'ASM046' 'ASM047'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC036' 'ASC037' 'ASC038' 'ASC039' 'ASC040' 'ASC041' 'ASC042' 'ASC043' 'ASC044' 'ASC045' 'ASC046' 'ASC047'
+    0051: return
+end
+if
+    0039: 2@ == 4
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI048' 'ASI049' 'ASI050' 'ASI051' 'ASI052' 'ASI053' 'ASI054' 'ASI055' 'ASI056' 'ASI057' 'ASI058' 'ASI059'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM048' 'ASM049' 'ASM050' 'ASM051' 'ASM052' 'ASM053' 'ASM054' 'ASM055' 'ASM056' 'ASM057' 'ASM058' 'ASM059'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC048' 'ASC049' 'ASC050' 'ASC051' 'ASC052' 'ASC053' 'ASC054' 'ASC055' 'ASC056' 'ASC057' 'ASC058' 'ASC059'
+    0051: return
+end
+if
+    0039: 2@ == 5
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI060' 'ASI061' 'ASI062' 'ASI063' 'ASI064' 'ASI065' 'ASI066' 'ASI067' 'ASI068' 'ASI069' 'ASI070' 'ASI071'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM060' 'ASM061' 'ASM062' 'ASM063' 'ASM064' 'ASM065' 'ASM066' 'ASM067' 'ASM068' 'ASM069' 'ASM070' 'ASM071'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC060' 'ASC061' 'ASC062' 'ASC063' 'ASC064' 'ASC065' 'ASC066' 'ASC067' 'ASC068' 'ASC069' 'ASC070' 'ASC071'
+    0051: return
+end
+if
+    0039: 2@ == 6
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI072' 'ASI073' 'ASI074' 'ASI075' 'ASI076' 'ASI077' 'ASI078' 'ASI079' 'ASI080' 'ASI081' 'ASI082' 'ASI083'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM072' 'ASM073' 'ASM074' 'ASM075' 'ASM076' 'ASM077' 'ASM078' 'ASM079' 'ASM080' 'ASM081' 'ASM082' 'ASM083'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC072' 'ASC073' 'ASC074' 'ASC075' 'ASC076' 'ASC077' 'ASC078' 'ASC079' 'ASC080' 'ASC081' 'ASC082' 'ASC083'
+    0051: return
+end
+if
+    0039: 2@ == 7
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI084' 'ASI085' 'ASI086' 'ASI087' 'ASI088' 'ASI089' 'ASI090' 'ASI091' 'ASI092' 'ASI093' 'ASI094' 'ASI095'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM084' 'ASM085' 'ASM086' 'ASM087' 'ASM088' 'ASM089' 'ASM090' 'ASM091' 'ASM092' 'ASM093' 'ASM094' 'ASM095'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC084' 'ASC085' 'ASC086' 'ASC087' 'ASC088' 'ASC089' 'ASC090' 'ASC091' 'ASC092' 'ASC093' 'ASC094' 'ASC095'
+    0051: return
+end
+if
+    0039: 2@ == 8
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI096' 'ASI097' 'ASI098' 'ASI099' 'ASI100' 'ASI101' 'ASI102' 'ASI103' 'ASI104' 'ASI105' 'ASI106' 'ASI107'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM096' 'ASM097' 'ASM098' 'ASM099' 'ASM100' 'ASM101' 'ASM102' 'ASM103' 'ASM104' 'ASM105' 'ASM106' 'ASM107'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC096' 'ASC097' 'ASC098' 'ASC099' 'ASC100' 'ASC101' 'ASC102' 'ASC103' 'ASC104' 'ASC105' 'ASC106' 'ASC107'
+    0051: return
+end
+if
+    0039: 2@ == 9
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI108' 'ASI109' 'ASI110' 'ASI111' 'ASI112' 'ASI113' 'ASI114' 'ASI115' 'ASI116' 'ASI117' 'ASI118' 'ASI119'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM108' 'ASM109' 'ASM110' 'ASM111' 'ASM112' 'ASM113' 'ASM114' 'ASM115' 'ASM116' 'ASM117' 'ASM118' 'ASM119'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC108' 'ASC109' 'ASC110' 'ASC111' 'ASC112' 'ASC113' 'ASC114' 'ASC115' 'ASC116' 'ASC117' 'ASC118' 'ASC119'
+    0051: return
+end
+if
+    0039: 2@ == 10
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI120' 'ASI121' 'ASI122' 'ASI123' 'ASI124' 'ASI125' 'ASI126' 'ASI127' 'ASI128' 'ASI129' 'ASI130' 'ASI131'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM120' 'ASM121' 'ASM122' 'ASM123' 'ASM124' 'ASM125' 'ASM126' 'ASM127' 'ASM128' 'ASM129' 'ASM130' 'ASM131'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC120' 'ASC121' 'ASC122' 'ASC123' 'ASC124' 'ASC125' 'ASC126' 'ASC127' 'ASC128' 'ASC129' 'ASC130' 'ASC131'
+    0051: return
+end
+if
+    0039: 2@ == 11
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI132' 'ASI133' 'ASI134' 'ASI135' 'ASI136' 'ASI137' 'ASI138' 'ASI139' 'ASI140' 'ASI141' 'ASI142' 'ASI143'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM132' 'ASM133' 'ASM134' 'ASM135' 'ASM136' 'ASM137' 'ASM138' 'ASM139' 'ASM140' 'ASM141' 'ASM142' 'ASM143'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC132' 'ASC133' 'ASC134' 'ASC135' 'ASC136' 'ASC137' 'ASC138' 'ASC139' 'ASC140' 'ASC141' 'ASC142' 'ASC143'
+    0051: return
+end
+if
+    0039: 2@ == 12
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI144' 'ASI145' 'ASI146' 'ASI147' 'ASI148' 'ASI149' 'ASI150' 'ASI151' 'ASI152' 'ASI153' 'ASI154' 'ASI155'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM144' 'ASM145' 'ASM146' 'ASM147' 'ASM148' 'ASM149' 'ASM150' 'ASM151' 'ASM152' 'ASM153' 'ASM154' 'ASM155'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC144' 'ASC145' 'ASC146' 'ASC147' 'ASC148' 'ASC149' 'ASC150' 'ASC151' 'ASC152' 'ASC153' 'ASC154' 'ASC155'
+    0051: return
+end
+if
+    0039: 2@ == 13
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI156' 'ASI157' 'ASI158' 'ASI159' 'ASI160' 'ASI161' 'ASI162' 'ASI163' 'ASI164' 'ASI165' 'ASI166' 'ASI167'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM156' 'ASM157' 'ASM158' 'ASM159' 'ASM160' 'ASM161' 'ASM162' 'ASM163' 'ASM164' 'ASM165' 'ASM166' 'ASM167'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC156' 'ASC157' 'ASC158' 'ASC159' 'ASC160' 'ASC161' 'ASC162' 'ASC163' 'ASC164' 'ASC165' 'ASC166' 'ASC167'
+    0051: return
+end
+if
+    0039: 2@ == 14
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI168' 'ASI169' 'ASI170' 'ASI171' 'ASI172' 'ASI173' 'ASI174' 'ASI175' 'ASI176' 'ASI177' 'ASI178' 'ASI179'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM168' 'ASM169' 'ASM170' 'ASM171' 'ASM172' 'ASM173' 'ASM174' 'ASM175' 'ASM176' 'ASM177' 'ASM178' 'ASM179'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC168' 'ASC169' 'ASC170' 'ASC171' 'ASC172' 'ASC173' 'ASC174' 'ASC175' 'ASC176' 'ASC177' 'ASC178' 'ASC179'
+    0051: return
+end
+if
+    0039: 2@ == 15
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI180' 'ASI181' 'ASI182' 'ASI183' 'ASI184' 'ASI185' 'ASI186' 'ASI187' 'ASI188' 'ASI189' 'ASI190' 'ASI191'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM180' 'ASM181' 'ASM182' 'ASM183' 'ASM184' 'ASM185' 'ASM186' 'ASM187' 'ASM188' 'ASM189' 'ASM190' 'ASM191'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC180' 'ASC181' 'ASC182' 'ASC183' 'ASC184' 'ASC185' 'ASC186' 'ASC187' 'ASC188' 'ASC189' 'ASC190' 'ASC191'
+    0051: return
+end
+if
+    0039: 2@ == 16
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI192' 'ASI193' 'ASI194' 'ASI195' 'ASI196' 'ASI197' 'ASI198' 'ASI199' 'ASI200' 'ASI201' 'ASI202' 'ASI203'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM192' 'ASM193' 'ASM194' 'ASM195' 'ASM196' 'ASM197' 'ASM198' 'ASM199' 'ASM200' 'ASM201' 'ASM202' 'ASM203'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC192' 'ASC193' 'ASC194' 'ASC195' 'ASC196' 'ASC197' 'ASC198' 'ASC199' 'ASC200' 'ASC201' 'ASC202' 'ASC203'
+    0051: return
+end
+if
+    0039: 2@ == 17
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI204' 'ASI205' 'ASI206' 'ASI207' 'ASI208' 'ASI209' 'ASI210' 'ASI211' 'ASI212' 'ASI213' 'ASI214' 'ASI215'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM204' 'ASM205' 'ASM206' 'ASM207' 'ASM208' 'ASM209' 'ASM210' 'ASM211' 'ASM212' 'ASM213' 'ASM214' 'ASM215'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC204' 'ASC205' 'ASC206' 'ASC207' 'ASC208' 'ASC209' 'ASC210' 'ASC211' 'ASC212' 'ASC213' 'ASC214' 'ASC215'
+    0051: return
+end
+if
+    0039: 2@ == 18
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI216' 'ASI217' 'ASI218' 'ASI219' 'ASI220' 'ASI221' 'ASI222' 'ASI223' 'ASI224' 'ASI225' 'ASI226' 'ASI227'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM216' 'ASM217' 'ASM218' 'ASM219' 'ASM220' 'ASM221' 'ASM222' 'ASM223' 'ASM224' 'ASM225' 'ASM226' 'ASM227'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC216' 'ASC217' 'ASC218' 'ASC219' 'ASC220' 'ASC221' 'ASC222' 'ASC223' 'ASC224' 'ASC225' 'ASC226' 'ASC227'
+    0051: return
+end
+if
+    0039: 2@ == 19
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI228' 'ASI229' 'ASI230' 'ASI231' 'ASI232' 'ASI233' 'ASI234' 'ASI235' 'ASI236' 'ASI237' 'ASI238' 'ASI239'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM228' 'ASM229' 'ASM230' 'ASM231' 'ASM232' 'ASM233' 'ASM234' 'ASM235' 'ASM236' 'ASM237' 'ASM238' 'ASM239'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC228' 'ASC229' 'ASC230' 'ASC231' 'ASC232' 'ASC233' 'ASC234' 'ASC235' 'ASC236' 'ASC237' 'ASC238' 'ASC239'
+    0051: return
+end
+if
+    0039: 2@ == 20
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI240' 'ASI241' 'ASI242' 'ASI243' 'ASI244' 'ASI245' 'ASI246' 'ASI247' 'ASI248' 'ASI249' 'ASI250' 'ASI251'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM240' 'ASM241' 'ASM242' 'ASM243' 'ASM244' 'ASM245' 'ASM246' 'ASM247' 'ASM248' 'ASM249' 'ASM250' 'ASM251'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC240' 'ASC241' 'ASC242' 'ASC243' 'ASC244' 'ASC245' 'ASC246' 'ASC247' 'ASC248' 'ASC249' 'ASC250' 'ASC251'
+    0051: return
+end
+if
+    0039: 2@ == 21
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI252' 'ASI253' 'ASI254' 'ASI255' 'ASI256' 'ASI257' 'ASI258' 'ASI259' 'ASI260' 'ASI261' 'ASI262' 'ASI263'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM252' 'ASM253' 'ASM254' 'ASM255' 'ASM256' 'ASM257' 'ASM258' 'ASM259' 'ASM260' 'ASM261' 'ASM262' 'ASM263'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC252' 'ASC253' 'ASC254' 'ASC255' 'ASC256' 'ASC257' 'ASC258' 'ASC259' 'ASC260' 'ASC261' 'ASC262' 'ASC263'
+    0051: return
+end
+if
+    0039: 2@ == 22
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI264' 'ASI265' 'ASI266' 'ASI267' 'ASI268' 'ASI269' 'ASI270' 'ASI271' 'ASI272' 'ASI273' 'ASI274' 'ASI275'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM264' 'ASM265' 'ASM266' 'ASM267' 'ASM268' 'ASM269' 'ASM270' 'ASM271' 'ASM272' 'ASM273' 'ASM274' 'ASM275'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC264' 'ASC265' 'ASC266' 'ASC267' 'ASC268' 'ASC269' 'ASC270' 'ASC271' 'ASC272' 'ASC273' 'ASC274' 'ASC275'
+    0051: return
+end
+if
+    0039: 2@ == 23
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI276' 'ASI277' 'ASI278' 'ASI279' 'ASI280' 'ASI281' 'ASI282' 'ASI283' 'ASI284' 'ASI285' 'ASI286' 'ASI287'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM276' 'ASM277' 'ASM278' 'ASM279' 'ASM280' 'ASM281' 'ASM282' 'ASM283' 'ASM284' 'ASM285' 'ASM286' 'ASM287'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC276' 'ASC277' 'ASC278' 'ASC279' 'ASC280' 'ASC281' 'ASC282' 'ASC283' 'ASC284' 'ASC285' 'ASC286' 'ASC287'
+    0051: return
+end
+if
+    0039: 2@ == 24
+then
+    08DB: set_panel 0@ column 0 header 'AS_I' data 'ASI288' 'ASI289' 'ASI290' 'ASI291' 'ASI292' 'ASI293' 'ASI294' 'ASI295' 'ASI296' 'ASI297' 'ASI298' 'ASI299'
+    08DB: set_panel 0@ column 1 header 'AS_M' data 'ASM288' 'ASM289' 'ASM290' 'ASM291' 'ASM292' 'ASM293' 'ASM294' 'ASM295' 'ASM296' 'ASM297' 'ASM298' 'ASM299'
+    08DB: set_panel 0@ column 2 header 'AS_C' data 'ASC288' 'ASC289' 'ASC290' 'ASC291' 'ASC292' 'ASC293' 'ASC294' 'ASC295' 'ASC296' 'ASC297' 'ASC298' 'ASC299'
+    0051: return
+end
+0051: return
+
+:DISPATCH_ENTRY
+if
+    0039: 4@ == 0
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S000___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 1
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S001___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 2
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S002___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 3
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S003___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 4
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S004___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 5
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S005___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 6
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S006___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 7
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S007___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 8
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S008___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 9
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S009___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 10
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S010___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 11
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S011___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 12
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S012___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 13
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S013___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 14
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S014___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 15
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S015___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 16
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S016___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 17
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S017___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 18
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S018___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 19
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S019___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 20
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S020___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 21
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S021___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 22
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S022___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 23
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S023___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 24
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S024___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 25
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S025___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 26
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S026___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 27
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S027___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 28
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S028___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 29
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S029___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 30
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S030___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 31
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S031___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 32
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S032___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 33
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S033___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 34
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S034___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 35
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S035___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 36
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S036___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 37
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S037___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 38
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S038___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 39
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S039___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 40
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S040___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 41
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S041___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 42
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S042___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 43
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S043___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 44
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S044___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 45
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S045___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 46
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S046___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 47
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S047___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 48
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S048___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 49
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S049___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 50
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S050___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 51
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S051___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 52
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S052___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 53
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S053___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 54
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S054___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 55
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S055___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 56
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S056___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 57
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S057___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 58
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S058___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 59
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S059___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 60
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S060___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 61
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S061___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 62
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S062___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 63
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S063___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 64
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S064___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 65
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S065___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 66
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S066___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 67
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S067___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 68
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S068___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 69
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S069___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 70
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S070___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 71
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S071___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 72
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S072___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 73
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S073___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 74
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S074___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 75
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S075___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 76
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S076___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 77
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S077___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 78
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S078___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 79
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S079___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 80
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S080___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 81
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S081___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 82
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S082___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 83
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S083___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 84
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S084___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 85
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S085___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 86
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S086___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 87
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S087___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 88
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S088___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 89
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S089___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 90
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S090___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 91
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S091___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 92
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S092___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 93
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S093___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 94
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S094___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 95
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S095___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 96
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S096___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 97
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S097___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 98
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S098___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 99
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S099___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 100
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S100___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 101
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S101___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 102
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S102___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 103
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S103___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 104
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S104___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 105
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S105___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 106
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S106___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 107
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S107___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 108
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S108___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 109
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S109___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 110
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S110___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 111
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S111___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 112
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S112___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 113
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S113___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 114
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S114___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 115
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S115___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 116
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S116___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 117
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S117___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 118
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S118___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 119
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S119___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 120
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S120___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 121
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S121___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 122
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S122___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 123
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S123___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 124
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S124___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 125
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S125___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 126
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S126___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 127
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S127___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 128
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S128___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 129
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S129___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 130
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S130___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 131
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S131___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 132
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S132___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 133
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S133___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 134
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S134___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 135
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S135___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 136
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S136___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 137
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S137___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 138
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S138___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 139
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S139___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 140
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S140___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 141
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S141___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 142
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S142___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 143
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S143___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 144
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S144___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 145
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S145___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 146
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S146___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 147
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S147___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 148
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S148___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 149
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S149___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 150
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S150___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 151
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S151___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 152
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S152___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 153
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S153___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 154
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S154___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 155
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S155___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 156
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S156___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 157
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S157___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 158
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S158___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 159
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S159___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 160
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S160___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 161
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S161___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 162
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S162___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 163
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S163___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 164
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S164___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 165
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S165___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 166
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S166___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 167
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S167___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 168
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S168___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 169
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S169___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 170
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S170___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 171
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S171___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 172
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S172___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 173
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S173___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 174
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S174___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 175
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S175___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 176
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S176___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 177
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S177___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 178
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S178___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 179
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S179___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 180
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S180___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 181
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S181___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 182
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S182___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 183
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S183___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 184
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S184___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 185
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S185___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 186
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S186___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 187
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S187___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 188
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S188___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 189
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S189___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 190
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S190___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 191
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S191___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 192
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S192___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 193
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S193___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 194
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S194___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 195
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S195___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 196
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S196___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 197
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S197___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 198
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S198___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 199
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S199___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 200
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S200___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 201
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S201___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 202
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S202___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 203
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S203___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 204
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S204___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 205
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S205___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 206
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S206___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 207
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S207___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 208
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S208___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 209
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S209___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 210
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S210___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 211
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S211___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 212
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S212___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 213
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S213___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 214
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S214___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 215
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S215___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 216
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S216___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 217
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S217___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 218
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S218___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 219
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S219___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 220
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S220___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 221
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S221___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 222
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S222___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 223
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S223___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 224
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S224___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 225
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S225___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 226
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S226___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 227
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S227___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 228
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S228___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 229
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S229___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 230
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S230___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 231
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S231___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 232
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S232___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 233
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S233___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 234
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S234___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 235
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S235___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 236
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S236___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 237
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S237___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 238
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S238___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 239
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S239___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 240
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S240___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 241
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S241___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 242
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S242___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 243
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S243___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 244
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S244___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 245
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S245___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 246
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S246___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 247
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S247___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 248
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S248___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 249
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S249___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 250
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S250___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 251
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S251___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 252
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S252___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 253
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S253___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 254
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S254___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 255
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S255___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 256
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S256___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 257
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S257___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 258
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S258___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 259
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S259___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 260
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S260___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 261
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S261___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 262
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S262___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 263
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S263___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 264
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S264___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 265
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S265___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 266
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S266___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 267
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S267___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 268
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S268___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 269
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S269___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 270
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S270___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 271
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S271___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 272
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S272___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 273
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S273___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 274
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S274___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 275
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S275___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 276
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S276___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 277
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S277___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 278
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S278___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 279
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S279___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 280
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S280___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 281
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S281___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 282
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S282___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 283
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S283___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 284
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S284___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 285
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S285___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 286
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S286___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 287
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S287___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 288
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S288___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 289
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S289___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 290
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S290___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 291
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S291___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 292
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S292___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 293
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S293___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 294
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S294___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 295
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S295___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 296
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S296___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 297
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S297___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 298
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S298___' as 5@
+    0051: return
+end
+if
+    0039: 4@ == 299
+then
+    0006: 16@ = 1
+    023C: load_special_actor 'S299___' as 5@
+    0051: return
+end
+0051: return
