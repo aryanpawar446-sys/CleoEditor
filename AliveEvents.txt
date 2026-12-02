@@ -147,7 +147,10 @@ if
     002B: 5 >= 23@
 jf @RELEASE_HELD
 
-073E: get_random_char_in_sphere 2@ 3@ 4@ radius 15@ civilian 1 gang 1 criminal 1 handle_as 5@
+0006: 5@ = -1
+0AF1: write_int 511 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
+0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 0 pass_deads 1
+0AF1: write_int 512 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 if
     056D: actor 5@ defined
 jf @RELEASE_HELD
