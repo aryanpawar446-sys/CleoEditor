@@ -4,18 +4,18 @@
 03A4: script_name 'ALVEVNT'
 
 0006: 10@ = 1          // Enabled
-0007: 15@ = 15.0       // Radius (close to CJ)
-0006: 16@ = 90         // Chance
-0006: 17@ = 3500       // CooldownMs
-0006: 22@ = 500        // CheckMs
+0007: 15@ = 18.0       // Radius
+0006: 16@ = 85         // Chance (0-100)
+0006: 17@ = 4000       // CooldownMs
 0006: 20@ = 0          // AllPedsParkour
+0006: 29@ = 1          // DebugMsg (1=HUD ON)
 0006: 24@ = 0          // ParkourCount
-0006: 18@ = -1         // Last performer
-0006: 27@ = 0          // Triggers
+0006: 18@ = -1         // Last performer handle
+0006: 21@ = 4000       // Manual cooldown ms (ready immediately)
+0006: 26@ = 0          // Performer lock ms
+0006: 27@ = 0          // Triggers count
 0006: 28@ = -1         // LastCombo
 0006: 30@ = 0          // IfpOK
-0006: 32@ = 4000       // TIMERA
-0006: 33@ = 0          // TIMERB
 
 0001: wait 2500
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
@@ -23,15 +23,18 @@
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
 
 0050: gosub @LOAD_CONFIG
+0085: 21@ = 17@
 
 :MAIN_LOOP
-0001: wait 22@
+0001: wait 500
+000A: 21@ += 500
+000A: 26@ += 500
 
 if
     8039: not 18@ == -1
 jf @CHK_RUN
 if
-    0029: 33@ >= 4000
+    0029: 26@ >= 6000
 jf @CHK_RUN
 0006: 18@ = -1
 
@@ -61,7 +64,7 @@ jf @CHK_CD
 
 :CHK_CD
 if
-    002D: 32@ >= 17@
+    002D: 21@ >= 17@
 jf @MAIN_LOOP
 
 0209: 19@ = random_int_in_ranges 0 100
@@ -69,27 +72,48 @@ if
     001D: 16@ > 19@
 jf @MAIN_LOOP
 
+// Multi-ped scan (up to 16 peds per tick)
 00A0: store_actor 0@ position_to 2@ 3@ 4@
+0006: 25@ = 0
 0006: 5@ = -1
-0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 0 pass_deads 1
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 0 pass_deads 1
+jf @MAIN_LOOP
+0002: jump @SCAN_FILTER
+
+:SCAN_NEXT
+000A: 25@ += 1
+if
+    002B: 15 >= 25@
+jf @MAIN_LOOP
+0006: 5@ = -1
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 1 pass_deads 1
+jf @MAIN_LOOP
+
+:SCAN_FILTER
 if
     056D: actor 5@ defined
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 if
     803B: not 5@ == 0@
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 if
     8118: not actor 5@ dead
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 if
     803B: not 5@ == 18@
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 if
     80DF: not actor 5@ driving
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 if
     84AD: not actor 5@ in_water
-jf @MAIN_LOOP
+jf @SCAN_NEXT
+09E8: 1@ = actor 5@ interior
+if
+    0039: 1@ == 0
+jf @SCAN_NEXT
 
 0665: get_actor 5@ model_to 7@
 0006: 8@ = 0
@@ -103,7 +127,7 @@ jf @CHK_LIST
 0050: gosub @CHECK_PARKOUR_LIST
 if
     0039: 8@ == 1
-jf @MAIN_LOOP
+jf @SCAN_NEXT
 
 :DO_PARKOUR
 0687: clear_actor 5@ task
@@ -122,46 +146,51 @@ jf @PK_GO
 if
     0039: 19@ == 0
 jf @PK_1
-0812: AS_actor 5@ perform_animation "b-twist" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "b-twist" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0002: jump @PK_DONE
 
 :PK_1
 if
     0039: 19@ == 1
 jf @PK_2
-0812: AS_actor 5@ perform_animation "accuracy" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "accuracy" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0002: jump @PK_DONE
 
 :PK_2
 if
     0039: 19@ == 2
 jf @PK_3
-0812: AS_actor 5@ perform_animation "backflip360" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "backflip360" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0002: jump @PK_DONE
 
 :PK_3
 if
     0039: 19@ == 3
 jf @PK_4
-0812: AS_actor 5@ perform_animation "frontflip" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "frontflip" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0002: jump @PK_DONE
 
 :PK_4
 if
     0039: 19@ == 4
 jf @PK_5
-0812: AS_actor 5@ perform_animation "one_handstand" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "one_handstand" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0002: jump @PK_DONE
 
 :PK_5
-0812: AS_actor 5@ perform_animation "round_backflip720" IFP "parkour" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3000
+0812: AS_actor 5@ perform_animation "round_backflip720" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 
 :PK_DONE
 0085: 18@ = 5@
 000A: 27@ += 1
-0006: 32@ = 0
-0006: 33@ = 0
-0ACD: show_text_highpriority "PARKOUR!" time 2000
+0006: 21@ = 0
+0006: 26@ = 0
+if
+    0039: 29@ == 1
+jf @PK_LOG
+00BC: show_text_highpriority GXT 'ALIVEPK' time 1800 flag 1
+
+:PK_LOG
 0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
 0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
 0AF1: write_int 19@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastCombo"
@@ -455,6 +484,78 @@ if
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M23"
+jf @PKL_24
+if
+    003B: 7@ == 31@
+jf @PKL_24
+0006: 8@ = 1
+0051: return
+:PKL_24
+if
+    0019: 24@ > 24
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M24"
+jf @PKL_25
+if
+    003B: 7@ == 31@
+jf @PKL_25
+0006: 8@ = 1
+0051: return
+:PKL_25
+if
+    0019: 24@ > 25
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M25"
+jf @PKL_26
+if
+    003B: 7@ == 31@
+jf @PKL_26
+0006: 8@ = 1
+0051: return
+:PKL_26
+if
+    0019: 24@ > 26
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M26"
+jf @PKL_27
+if
+    003B: 7@ == 31@
+jf @PKL_27
+0006: 8@ = 1
+0051: return
+:PKL_27
+if
+    0019: 24@ > 27
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M27"
+jf @PKL_28
+if
+    003B: 7@ == 31@
+jf @PKL_28
+0006: 8@ = 1
+0051: return
+:PKL_28
+if
+    0019: 24@ > 28
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M28"
+jf @PKL_29
+if
+    003B: 7@ == 31@
+jf @PKL_29
+0006: 8@ = 1
+0051: return
+:PKL_29
+if
+    0019: 24@ > 29
+jf @PKL_END
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M29"
 jf @PKL_END
 if
     003B: 7@ == 31@
@@ -469,10 +570,45 @@ if
 jf @CFG_FAIL
 0085: 10@ = 31@
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
+
+if
+    0AF2: 15@ = get_float_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Radius"
+jf @CFG_CHANCE
+if
+    0023: 5.0 > 15@
+jf @CFG_CHANCE
+0007: 15@ = 18.0
+
+:CFG_CHANCE
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Chance"
+jf @CFG_CD
+if
+    0019: 31@ > 0
+jf @CFG_CD
+0085: 16@ = 31@
+
+:CFG_CD
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "CooldownMs"
+jf @CFG_ALL
+if
+    0029: 31@ >= 500
+jf @CFG_ALL
+0085: 17@ = 31@
+
+:CFG_ALL
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "AllPedsParkour"
-jf @CFG_CNT
+jf @CFG_DBG
 0085: 20@ = 31@
+
+:CFG_DBG
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "DebugMsg"
+jf @CFG_CNT
+0085: 29@ = 31@
+
 :CFG_CNT
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "Count"
@@ -483,9 +619,11 @@ jf @CFG_FALLBACK
 0085: 24@ = 31@
 0AF1: write_int 24@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Count"
 0051: return
+
 :CFG_FALLBACK
 0006: 20@ = 1
 0051: return
+
 :CFG_FAIL
 0006: 10@ = 1
 0006: 20@ = 1
