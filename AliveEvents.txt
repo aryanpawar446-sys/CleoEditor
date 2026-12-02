@@ -23,7 +23,6 @@
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
 0AF1: write_int 23 to_ini_file "alive\alive_status.ini" section "STATUS" key "TotalSets"
-0AF1: write_int 99 to_ini_file "alive\alive_status.ini" section "STATUS" key "TaggedPeds"
 0050: gosub @LOAD_CONFIG
 0085: 21@ = 17@
 
@@ -149,11 +148,7 @@ jf @SCAN_NEXT
 if
     0029: 31@ >= 95
 jf @SCAN_NEXT
-0665: get_actor 5@ model_to 7@
-0050: gosub @HAS_ANY_TAG
-if
-    0039: 31@ == 1
-jf @SCAN_NEXT
+
 00A0: store_actor 0@ position_to 2@ 3@ 4@
 00A0: store_actor 5@ position_to 1@ 9@ 19@
 0509: 26@ = distance_between_XY 2@ 3@ and 1@ 9@
@@ -163,15 +158,33 @@ jf @DIST_OK
 0002: jump @SCAN_NEXT
 
 :DIST_OK
+0665: get_actor 5@ model_to 7@
+
+// Check Couple Proposal / Beach Romance eligibility for Male 5@
+0050: gosub @CHK_CPL_M
+if
+    0039: 31@ == 1
+jf @TRY_SOLO
+0050: gosub @TRY_COUPLE
+if
+    0039: 31@ == 1
+jf @TRY_SOLO
+0002: jump @MAIN_LOOP
+
+:TRY_SOLO
+0050: gosub @HAS_SOLO_TAG
+if
+    0039: 31@ == 1
+jf @SCAN_NEXT
 0006: 6@ = 0
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 0.5 0.6
 04C4: store_coords_to 1@ 9@ 19@ from_actor 5@ with_offset 0.0 6.5 0.6
 if
     06BD: no_obstacles_between 2@ 3@ 4@ and 1@ 9@ 19@ solid 1 car 1 actor 1 object 1 particle 0
-jf @TRY_PICK_SET
+jf @SOLO_PICK
 0006: 6@ = 1
 
-:TRY_PICK_SET
+:SOLO_PICK
 0209: 19@ = random_int_in_ranges 0 23
 0006: 26@ = 0
 0006: 24@ = -1
@@ -203,7 +216,6 @@ if
     8039: not 24@ == -1
 jf @SCAN_NEXT
 0085: 19@ = 24@
-
 :PICK_EXE
 0687: clear_actor 5@ task
 0085: 28@ = 19@
@@ -232,6 +244,325 @@ jf @EVT_LOG
 0AF1: write_int 8@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastReactors"
 0002: jump @MAIN_LOOP
 
+// ==========================================================
+// COUPLE PROPOSAL & BEACH ROMANCE (Tag + pedgrp.dat controlled)
+// ==========================================================
+:TRY_COUPLE
+0006: 20@ = 0
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PROPOSE"
+jf @TC_BCHK
+if
+    0039: 31@ == 1
+jf @TC_BCHK
+0006: 20@ = 1
+:TC_BCHK
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
+jf @TC_ENOK
+if
+    0039: 31@ == 1
+jf @TC_ENOK
+if
+    0039: 20@ == 0
+jf @TC_ENOK
+0006: 20@ = 1
+:TC_ENOK
+if
+    0019: 20@ > 0
+jf @CPL_FAIL
+
+// If Male also has solo tags, 50% chance to let solo run for natural variety
+0050: gosub @HAS_SOLO_TAG
+if
+    0039: 31@ == 1
+jf @TC_SCANF
+0209: 31@ = random_int_in_ranges 0 2
+if
+    0039: 31@ == 0
+jf @TC_SCANF
+0002: jump @CPL_FAIL
+
+:TC_SCANF
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 26@ = 0
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.0 find_next 0 pass_deads 1
+jf @CPL_FAIL
+0002: jump @TC_CHKF
+:TC_NXTF
+000A: 26@ += 1
+if
+    002B: 12 >= 26@
+jf @CPL_FAIL
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.0 find_next 1 pass_deads 1
+jf @CPL_FAIL
+:TC_CHKF
+if
+    056D: actor 6@ defined
+jf @TC_NXTF
+if
+    803B: not 6@ == 0@
+jf @TC_NXTF
+if
+    803B: not 6@ == 5@
+jf @TC_NXTF
+if
+    803B: not 6@ == 11@
+jf @TC_NXTF
+if
+    803B: not 6@ == 12@
+jf @TC_NXTF
+if
+    803B: not 6@ == 13@
+jf @TC_NXTF
+if
+    803B: not 6@ == 14@
+jf @TC_NXTF
+if
+    8118: not actor 6@ dead
+jf @TC_NXTF
+if
+    80DF: not actor 6@ driving
+jf @TC_NXTF
+if
+    84AD: not actor 6@ in_water
+jf @TC_NXTF
+0470: 31@ = actor 6@ current_weapon
+if
+    0039: 31@ == 0
+jf @TC_NXTF
+0226: 31@ = actor 6@ health
+if
+    0029: 31@ >= 95
+jf @TC_NXTF
+
+0665: get_actor 6@ model_to 8@
+0050: gosub @CHK_CPL_F
+if
+    0039: 31@ == 1
+jf @TC_NXTF
+
+// Optional pedgrp.dat social group check (SamePedGrpOnly=1)
+0050: gosub @CHK_PEDGRP_MATCH
+if
+    0039: 31@ == 1
+jf @TC_NXTF
+
+// Check if both belong to BEACH_MALE & BEACH_FEMALE tags + BEACH_ROMANCE=1
+0006: 20@ = 1
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
+jf @CPL_RUN
+if
+    0039: 31@ == 1
+jf @CPL_RUN
+0050: gosub @CHK_BEACH_BOTH
+if
+    0039: 31@ == 1
+jf @CPL_RUN
+0006: 20@ = 2
+
+:CPL_RUN
+0247: load_model 325
+038B: load_requested_models
+if
+    0248: model 325 available
+jf @CPL_NOFLW
+01B2: give_actor 5@ weapon 14 ammo 1
+01B9: set_actor 5@ armed_weapon_to 14
+:CPL_NOFLW
+0687: clear_actor 5@ task
+0687: clear_actor 6@ task
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.0 0.0
+
+0615: define_AS_pack_begin 9@
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 4 time 2500
+0639: AS_actor -1 rotate_to_actor 6@
+0812: AS_actor -1 perform_animation "GFWAVE2" IFP "KISSING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "endchat_01" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 5@
+0812: AS_actor -1 perform_animation "wave_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "wave_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+if
+    0039: 29@ == 1
+jf @CPL_W1
+00BC: show_text_highpriority GXT 'ALVPR' time 2200 flag 1
+:CPL_W1
+0001: wait 4400
+if
+    056D: actor 5@ defined
+jf @CPL_DONE
+048F: actor 5@ remove_weapons
+0249: release_model 325
+
+if
+    0039: 20@ == 2
+jf @CPL_DONE
+if
+    810F: not player 0 wanted_level > 0
+jf @CPL_DONE
+if
+    056D: actor 6@ defined
+jf @CPL_DONE
+if
+    8118: not actor 5@ dead
+jf @CPL_DONE
+if
+    8118: not actor 6@ dead
+jf @CPL_DONE
+
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 0.95 0.0
+00A1: put_actor 5@ at 2@ 3@ 4@
+0172: 26@ = actor 6@ Z_angle
+000B: 26@ += 180.0
+if
+    0021: 26@ >= 360.0
+jf @CPL_AOK
+000F: 26@ -= 360.0
+:CPL_AOK
+0173: set_actor 5@ Z_angle_to 26@
+
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "SEX_1_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 3500
+0812: AS_actor -1 perform_animation "SEX_1TO2_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_2_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_2TO3_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_3_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_1_CUM_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "SEX_1_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 3500
+0812: AS_actor -1 perform_animation "SEX_1TO2_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_2_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_2TO3_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_3_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_1_CUM_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+if
+    0039: 29@ == 1
+jf @CPL_CW
+00BC: show_text_highpriority GXT 'ALVBH' time 2500 flag 1
+:CPL_CW
+0050: gosub @DO_BEACH_CROWD
+
+:CPL_DONE
+0085: 14@ = 12@
+0085: 13@ = 11@
+0085: 12@ = 6@
+0085: 11@ = 5@
+000A: 27@ += 1
+0006: 21@ = 0
+0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
+0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
+0006: 31@ = 1
+0051: return
+:CPL_FAIL
+0006: 31@ = 0
+0051: return
+
+:DO_BEACH_CROWD
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 25@ = 0
+0006: 28@ = 0
+0006: 24@ = -1
+if
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 0 pass_deads 1
+jf @BCW_RET
+0002: jump @BCW_CHK
+:BCW_NXT
+000A: 25@ += 1
+if
+    002B: 12 >= 25@
+jf @BCW_RET
+if
+    001D: 4 > 28@
+jf @BCW_RET
+0006: 24@ = -1
+if
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 1 pass_deads 1
+jf @BCW_RET
+:BCW_CHK
+if
+    056D: actor 24@ defined
+jf @BCW_NXT
+if
+    803B: not 24@ == 0@
+jf @BCW_NXT
+if
+    803B: not 24@ == 5@
+jf @BCW_NXT
+if
+    803B: not 24@ == 6@
+jf @BCW_NXT
+if
+    8118: not actor 24@ dead
+jf @BCW_NXT
+if
+    80DF: not actor 24@ driving
+jf @BCW_NXT
+0470: 31@ = actor 24@ current_weapon
+if
+    0039: 31@ == 0
+jf @BCW_NXT
+0665: get_actor 24@ model_to 31@
+if
+    0029: 31@ >= 7
+jf @BCW_NXT
+if
+    002B: 264 >= 31@
+jf @BCW_NXT
+0687: clear_actor 24@ task
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 5@
+0209: 31@ = random_int_in_ranges 0 3
+if
+    0039: 31@ == 0
+jf @BCW_1
+0812: AS_actor -1 perform_animation "point_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 9000
+0812: AS_actor -1 perform_animation "point_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @BCW_APP
+:BCW_1
+if
+    0039: 31@ == 1
+jf @BCW_2
+0812: AS_actor -1 perform_animation "shout_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 8500
+0812: AS_actor -1 perform_animation "shout_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @BCW_APP
+:BCW_2
+0812: AS_actor -1 perform_animation "lkup_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "lkup_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 8500
+0812: AS_actor -1 perform_animation "lkup_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+:BCW_APP
+0616: define_AS_pack_end 9@
+0618: assign_actor 24@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+000A: 28@ += 1
+0002: jump @BCW_NXT
+:BCW_RET
+0051: return
 :DO_SPECTATORS
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 0006: 25@ = 0
@@ -287,13 +618,6 @@ jf @SPEC_NEXT
 if
     0039: 31@ == 0
 jf @SPEC_NEXT
-if
-    82E0: not actor 6@ firing_weapon
-jf @SPEC_NEXT
-0226: 31@ = actor 6@ health
-if
-    0029: 31@ >= 95
-jf @SPEC_NEXT
 0665: get_actor 6@ model_to 31@
 if
     0029: 31@ >= 7
@@ -307,52 +631,12 @@ jf @SPEC_NEXT
 if
     0039: 1@ == 1
 jf @SPEC_SURP
-0209: 31@ = random_int_in_ranges 0 3
-if
-    0039: 31@ == 0
-jf @SPEC_C1
-if
-    04EE: animation "DANCING" loaded
-jf @SPEC_C1
 0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0002: jump @SPEC_APP
-:SPEC_C1
-if
-    0039: 31@ == 1
-jf @SPEC_C2
-if
-    04EE: animation "ON_LOOKERS" loaded
-jf @SPEC_C2
-0812: AS_actor -1 perform_animation "shout_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "shout_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0002: jump @SPEC_APP
-:SPEC_C2
-if
-    04EE: animation "ON_LOOKERS" loaded
-jf @SPEC_FL
-0812: AS_actor -1 perform_animation "wave_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "wave_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "wave_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0002: jump @SPEC_APP
 :SPEC_SURP
-if
-    04EE: animation "ON_LOOKERS" loaded
-jf @SPEC_FL
-0209: 31@ = random_int_in_ranges 0 2
-if
-    0039: 31@ == 0
-jf @SPEC_S1
 0812: AS_actor -1 perform_animation "point_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "point_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0002: jump @SPEC_APP
-:SPEC_S1
-0812: AS_actor -1 perform_animation "lkup_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "lkup_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0002: jump @SPEC_APP
-:SPEC_FL
-0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2000
 :SPEC_APP
 0616: define_AS_pack_end 9@
 0618: assign_actor 6@ to_AS_pack 9@
@@ -360,6 +644,2505 @@ jf @SPEC_S1
 000A: 8@ += 1
 0002: jump @SPEC_NEXT
 :SPEC_RET
+0051: return
+
+:HAS_SOLO_TAG
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @HAS_SOLO_TAG_0
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_0
+if
+    0039: 7@ == 9
+jf @HAS_SOLO_TAG_1
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_1
+if
+    0039: 7@ == 12
+jf @HAS_SOLO_TAG_2
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_2
+if
+    0039: 7@ == 13
+jf @HAS_SOLO_TAG_3
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_3
+if
+    0039: 7@ == 14
+jf @HAS_SOLO_TAG_4
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_4
+if
+    0039: 7@ == 15
+jf @HAS_SOLO_TAG_5
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_5
+if
+    0039: 7@ == 17
+jf @HAS_SOLO_TAG_6
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_6
+if
+    0039: 7@ == 18
+jf @HAS_SOLO_TAG_7
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_7
+if
+    0039: 7@ == 19
+jf @HAS_SOLO_TAG_8
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_8
+if
+    0039: 7@ == 20
+jf @HAS_SOLO_TAG_9
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_9
+if
+    0039: 7@ == 21
+jf @HAS_SOLO_TAG_10
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_10
+if
+    0039: 7@ == 22
+jf @HAS_SOLO_TAG_11
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_11
+if
+    0039: 7@ == 23
+jf @HAS_SOLO_TAG_12
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_12
+if
+    0039: 7@ == 26
+jf @HAS_SOLO_TAG_13
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_13
+if
+    0039: 7@ == 27
+jf @HAS_SOLO_TAG_14
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_14
+if
+    0039: 7@ == 28
+jf @HAS_SOLO_TAG_15
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_15
+if
+    0039: 7@ == 29
+jf @HAS_SOLO_TAG_16
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_16
+if
+    0039: 7@ == 30
+jf @HAS_SOLO_TAG_17
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_17
+if
+    0039: 7@ == 38
+jf @HAS_SOLO_TAG_18
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_18
+if
+    0039: 7@ == 40
+jf @HAS_SOLO_TAG_19
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_19
+if
+    0039: 7@ == 41
+jf @HAS_SOLO_TAG_20
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_20
+if
+    0039: 7@ == 43
+jf @HAS_SOLO_TAG_21
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_21
+if
+    0039: 7@ == 44
+jf @HAS_SOLO_TAG_22
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_22
+if
+    0039: 7@ == 45
+jf @HAS_SOLO_TAG_23
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_23
+if
+    0039: 7@ == 46
+jf @HAS_SOLO_TAG_24
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_24
+if
+    0039: 7@ == 47
+jf @HAS_SOLO_TAG_25
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_25
+if
+    0039: 7@ == 48
+jf @HAS_SOLO_TAG_26
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_26
+if
+    0039: 7@ == 49
+jf @HAS_SOLO_TAG_27
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_27
+if
+    0039: 7@ == 50
+jf @HAS_SOLO_TAG_28
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_28
+if
+    0039: 7@ == 51
+jf @HAS_SOLO_TAG_29
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_29
+if
+    0039: 7@ == 52
+jf @HAS_SOLO_TAG_30
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_30
+if
+    0039: 7@ == 53
+jf @HAS_SOLO_TAG_31
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_31
+if
+    0039: 7@ == 55
+jf @HAS_SOLO_TAG_32
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_32
+if
+    0039: 7@ == 56
+jf @HAS_SOLO_TAG_33
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_33
+if
+    0039: 7@ == 57
+jf @HAS_SOLO_TAG_34
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_34
+if
+    0039: 7@ == 58
+jf @HAS_SOLO_TAG_35
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_35
+if
+    0039: 7@ == 59
+jf @HAS_SOLO_TAG_36
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_36
+if
+    0039: 7@ == 60
+jf @HAS_SOLO_TAG_37
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_37
+if
+    0039: 7@ == 72
+jf @HAS_SOLO_TAG_38
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_38
+if
+    0039: 7@ == 73
+jf @HAS_SOLO_TAG_39
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_39
+if
+    0039: 7@ == 87
+jf @HAS_SOLO_TAG_40
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_40
+if
+    0039: 7@ == 88
+jf @HAS_SOLO_TAG_41
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_41
+if
+    0039: 7@ == 90
+jf @HAS_SOLO_TAG_42
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_42
+if
+    0039: 7@ == 91
+jf @HAS_SOLO_TAG_43
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_43
+if
+    0039: 7@ == 93
+jf @HAS_SOLO_TAG_44
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_44
+if
+    0039: 7@ == 94
+jf @HAS_SOLO_TAG_45
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_45
+if
+    0039: 7@ == 95
+jf @HAS_SOLO_TAG_46
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_46
+if
+    0039: 7@ == 96
+jf @HAS_SOLO_TAG_47
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_47
+if
+    0039: 7@ == 98
+jf @HAS_SOLO_TAG_48
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_48
+if
+    0039: 7@ == 100
+jf @HAS_SOLO_TAG_49
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_49
+if
+    0039: 7@ == 101
+jf @HAS_SOLO_TAG_50
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_50
+if
+    0039: 7@ == 102
+jf @HAS_SOLO_TAG_51
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_51
+if
+    0039: 7@ == 103
+jf @HAS_SOLO_TAG_52
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_52
+if
+    0039: 7@ == 104
+jf @HAS_SOLO_TAG_53
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_53
+if
+    0039: 7@ == 105
+jf @HAS_SOLO_TAG_54
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_54
+if
+    0039: 7@ == 106
+jf @HAS_SOLO_TAG_55
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_55
+if
+    0039: 7@ == 107
+jf @HAS_SOLO_TAG_56
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_56
+if
+    0039: 7@ == 108
+jf @HAS_SOLO_TAG_57
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_57
+if
+    0039: 7@ == 109
+jf @HAS_SOLO_TAG_58
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_58
+if
+    0039: 7@ == 110
+jf @HAS_SOLO_TAG_59
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_59
+if
+    0039: 7@ == 114
+jf @HAS_SOLO_TAG_60
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_60
+if
+    0039: 7@ == 115
+jf @HAS_SOLO_TAG_61
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_61
+if
+    0039: 7@ == 116
+jf @HAS_SOLO_TAG_62
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_62
+if
+    0039: 7@ == 117
+jf @HAS_SOLO_TAG_63
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_63
+if
+    0039: 7@ == 118
+jf @HAS_SOLO_TAG_64
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_64
+if
+    0039: 7@ == 120
+jf @HAS_SOLO_TAG_65
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_65
+if
+    0039: 7@ == 121
+jf @HAS_SOLO_TAG_66
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_66
+if
+    0039: 7@ == 122
+jf @HAS_SOLO_TAG_67
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_67
+if
+    0039: 7@ == 123
+jf @HAS_SOLO_TAG_68
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_68
+if
+    0039: 7@ == 138
+jf @HAS_SOLO_TAG_69
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_69
+if
+    0039: 7@ == 139
+jf @HAS_SOLO_TAG_70
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_70
+if
+    0039: 7@ == 140
+jf @HAS_SOLO_TAG_71
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_71
+if
+    0039: 7@ == 141
+jf @HAS_SOLO_TAG_72
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_72
+if
+    0039: 7@ == 142
+jf @HAS_SOLO_TAG_73
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_73
+if
+    0039: 7@ == 147
+jf @HAS_SOLO_TAG_74
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_74
+if
+    0039: 7@ == 148
+jf @HAS_SOLO_TAG_75
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_75
+if
+    0039: 7@ == 150
+jf @HAS_SOLO_TAG_76
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_76
+if
+    0039: 7@ == 154
+jf @HAS_SOLO_TAG_77
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_77
+if
+    0039: 7@ == 173
+jf @HAS_SOLO_TAG_78
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_78
+if
+    0039: 7@ == 174
+jf @HAS_SOLO_TAG_79
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_79
+if
+    0039: 7@ == 175
+jf @HAS_SOLO_TAG_80
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_80
+if
+    0039: 7@ == 187
+jf @HAS_SOLO_TAG_81
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_81
+if
+    0039: 7@ == 188
+jf @HAS_SOLO_TAG_82
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_82
+if
+    0039: 7@ == 203
+jf @HAS_SOLO_TAG_83
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_83
+if
+    0039: 7@ == 204
+jf @HAS_SOLO_TAG_84
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_84
+if
+    0039: 7@ == 209
+jf @HAS_SOLO_TAG_85
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_85
+if
+    0039: 7@ == 210
+jf @HAS_SOLO_TAG_86
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_86
+if
+    0039: 7@ == 233
+jf @HAS_SOLO_TAG_87
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_87
+if
+    0039: 7@ == 244
+jf @HAS_SOLO_TAG_88
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_88
+if
+    0039: 7@ == 246
+jf @HAS_SOLO_TAG_89
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_89
+if
+    0039: 7@ == 247
+jf @HAS_SOLO_TAG_90
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_90
+if
+    0039: 7@ == 248
+jf @HAS_SOLO_TAG_91
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_91
+if
+    0039: 7@ == 254
+jf @HAS_SOLO_TAG_92
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_92
+if
+    0039: 7@ == 280
+jf @HAS_SOLO_TAG_93
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_93
+if
+    0039: 7@ == 281
+jf @HAS_SOLO_TAG_94
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_94
+if
+    0039: 7@ == 282
+jf @HAS_SOLO_TAG_95
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_95
+if
+    0039: 7@ == 283
+jf @HAS_SOLO_TAG_96
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_96
+if
+    0039: 7@ == 284
+jf @HAS_SOLO_TAG_97
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_97
+if
+    0039: 7@ == 288
+jf @HAS_SOLO_TAG_98
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_98
+0051: return
+
+:CHK_CPL_M
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @CHK_CPL_M_0
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_0
+if
+    0039: 7@ == 17
+jf @CHK_CPL_M_1
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_1
+if
+    0039: 7@ == 18
+jf @CHK_CPL_M_2
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_2
+if
+    0039: 7@ == 20
+jf @CHK_CPL_M_3
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_3
+if
+    0039: 7@ == 22
+jf @CHK_CPL_M_4
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_4
+if
+    0039: 7@ == 45
+jf @CHK_CPL_M_5
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_5
+if
+    0039: 7@ == 46
+jf @CHK_CPL_M_6
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_6
+if
+    0039: 7@ == 48
+jf @CHK_CPL_M_7
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_7
+if
+    0039: 7@ == 59
+jf @CHK_CPL_M_8
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_8
+if
+    0039: 7@ == 60
+jf @CHK_CPL_M_9
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_9
+if
+    0039: 7@ == 72
+jf @CHK_CPL_M_10
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_10
+if
+    0039: 7@ == 98
+jf @CHK_CPL_M_11
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_11
+if
+    0039: 7@ == 99
+jf @CHK_CPL_M_12
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_12
+if
+    0039: 7@ == 101
+jf @CHK_CPL_M_13
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_13
+if
+    0039: 7@ == 102
+jf @CHK_CPL_M_14
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_14
+if
+    0039: 7@ == 105
+jf @CHK_CPL_M_15
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_15
+if
+    0039: 7@ == 106
+jf @CHK_CPL_M_16
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_16
+if
+    0039: 7@ == 108
+jf @CHK_CPL_M_17
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_17
+if
+    0039: 7@ == 147
+jf @CHK_CPL_M_18
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_18
+if
+    0039: 7@ == 154
+jf @CHK_CPL_M_19
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_19
+0051: return
+
+:CHK_CPL_F
+0006: 31@ = 0
+if
+    0039: 8@ == 12
+jf @CHK_CPL_F_0
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_0
+if
+    0039: 8@ == 13
+jf @CHK_CPL_F_1
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_1
+if
+    0039: 8@ == 40
+jf @CHK_CPL_F_2
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_2
+if
+    0039: 8@ == 41
+jf @CHK_CPL_F_3
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_3
+if
+    0039: 8@ == 55
+jf @CHK_CPL_F_4
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_4
+if
+    0039: 8@ == 56
+jf @CHK_CPL_F_5
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_5
+if
+    0039: 8@ == 69
+jf @CHK_CPL_F_6
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_6
+if
+    0039: 8@ == 87
+jf @CHK_CPL_F_7
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_7
+if
+    0039: 8@ == 91
+jf @CHK_CPL_F_8
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_8
+if
+    0039: 8@ == 92
+jf @CHK_CPL_F_9
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_9
+if
+    0039: 8@ == 93
+jf @CHK_CPL_F_10
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_10
+if
+    0039: 8@ == 138
+jf @CHK_CPL_F_11
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_11
+if
+    0039: 8@ == 139
+jf @CHK_CPL_F_12
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_12
+if
+    0039: 8@ == 140
+jf @CHK_CPL_F_13
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_13
+if
+    0039: 8@ == 141
+jf @CHK_CPL_F_14
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_14
+if
+    0039: 8@ == 148
+jf @CHK_CPL_F_15
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_15
+if
+    0039: 8@ == 150
+jf @CHK_CPL_F_16
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_16
+if
+    0039: 8@ == 233
+jf @CHK_CPL_F_17
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_17
+if
+    0039: 8@ == 244
+jf @CHK_CPL_F_18
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_18
+if
+    0039: 8@ == 251
+jf @CHK_CPL_F_19
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_19
+0051: return
+
+:CHK_BM
+0006: 31@ = 0
+if
+    0039: 7@ == 18
+jf @CHK_BM_0
+0006: 31@ = 1
+0051: return
+:CHK_BM_0
+if
+    0039: 7@ == 45
+jf @CHK_BM_1
+0006: 31@ = 1
+0051: return
+:CHK_BM_1
+if
+    0039: 7@ == 99
+jf @CHK_BM_2
+0006: 31@ = 1
+0051: return
+:CHK_BM_2
+if
+    0039: 7@ == 154
+jf @CHK_BM_3
+0006: 31@ = 1
+0051: return
+:CHK_BM_3
+0051: return
+
+:CHK_BF
+0006: 31@ = 0
+if
+    0039: 8@ == 92
+jf @CHK_BF_0
+0006: 31@ = 1
+0051: return
+:CHK_BF_0
+if
+    0039: 8@ == 138
+jf @CHK_BF_1
+0006: 31@ = 1
+0051: return
+:CHK_BF_1
+if
+    0039: 8@ == 139
+jf @CHK_BF_2
+0006: 31@ = 1
+0051: return
+:CHK_BF_2
+if
+    0039: 8@ == 140
+jf @CHK_BF_3
+0006: 31@ = 1
+0051: return
+:CHK_BF_3
+if
+    0039: 8@ == 251
+jf @CHK_BF_4
+0006: 31@ = 1
+0051: return
+:CHK_BF_4
+0051: return
+
+:CHK_BEACH_BOTH
+0050: gosub @CHK_BM
+if
+    0039: 31@ == 1
+jf @CBB_NO
+0050: gosub @CHK_BF
+0051: return
+:CBB_NO
+0006: 31@ = 0
+0051: return
+
+:CHK_PEDGRP_MATCH
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "SamePedGrpOnly"
+jf @PG_YES
+if
+    0039: 31@ == 1
+jf @PG_YES
+if
+    0039: 7@ == 17
+jf @PGM_N_0
+if
+    0039: 8@ == 12
+jf @PGF_0_0
+0002: jump @PG_YES
+:PGF_0_0
+if
+    0039: 8@ == 40
+jf @PGF_0_1
+0002: jump @PG_YES
+:PGF_0_1
+if
+    0039: 8@ == 91
+jf @PGF_0_2
+0002: jump @PG_YES
+:PGF_0_2
+if
+    0039: 8@ == 141
+jf @PGF_0_3
+0002: jump @PG_YES
+:PGF_0_3
+if
+    0039: 8@ == 148
+jf @PGF_0_4
+0002: jump @PG_YES
+:PGF_0_4
+if
+    0039: 8@ == 150
+jf @PGF_0_5
+0002: jump @PG_YES
+:PGF_0_5
+0002: jump @PG_NO
+:PGM_N_0
+if
+    0039: 7@ == 18
+jf @PGM_N_1
+if
+    0039: 8@ == 92
+jf @PGF_1_0
+0002: jump @PG_YES
+:PGF_1_0
+if
+    0039: 8@ == 138
+jf @PGF_1_1
+0002: jump @PG_YES
+:PGF_1_1
+if
+    0039: 8@ == 139
+jf @PGF_1_2
+0002: jump @PG_YES
+:PGF_1_2
+if
+    0039: 8@ == 140
+jf @PGF_1_3
+0002: jump @PG_YES
+:PGF_1_3
+if
+    0039: 8@ == 251
+jf @PGF_1_4
+0002: jump @PG_YES
+:PGF_1_4
+0002: jump @PG_NO
+:PGM_N_1
+if
+    0039: 7@ == 20
+jf @PGM_N_2
+if
+    0039: 8@ == 12
+jf @PGF_2_0
+0002: jump @PG_YES
+:PGF_2_0
+if
+    0039: 8@ == 40
+jf @PGF_2_1
+0002: jump @PG_YES
+:PGF_2_1
+if
+    0039: 8@ == 55
+jf @PGF_2_2
+0002: jump @PG_YES
+:PGF_2_2
+if
+    0039: 8@ == 56
+jf @PGF_2_3
+0002: jump @PG_YES
+:PGF_2_3
+if
+    0039: 8@ == 91
+jf @PGF_2_4
+0002: jump @PG_YES
+:PGF_2_4
+if
+    0039: 8@ == 93
+jf @PGF_2_5
+0002: jump @PG_YES
+:PGF_2_5
+if
+    0039: 8@ == 141
+jf @PGF_2_6
+0002: jump @PG_YES
+:PGF_2_6
+if
+    0039: 8@ == 148
+jf @PGF_2_7
+0002: jump @PG_YES
+:PGF_2_7
+if
+    0039: 8@ == 150
+jf @PGF_2_8
+0002: jump @PG_YES
+:PGF_2_8
+0002: jump @PG_NO
+:PGM_N_2
+if
+    0039: 7@ == 22
+jf @PGM_N_3
+if
+    0039: 8@ == 12
+jf @PGF_3_0
+0002: jump @PG_YES
+:PGF_3_0
+if
+    0039: 8@ == 13
+jf @PGF_3_1
+0002: jump @PG_YES
+:PGF_3_1
+if
+    0039: 8@ == 40
+jf @PGF_3_2
+0002: jump @PG_YES
+:PGF_3_2
+if
+    0039: 8@ == 41
+jf @PGF_3_3
+0002: jump @PG_YES
+:PGF_3_3
+if
+    0039: 8@ == 56
+jf @PGF_3_4
+0002: jump @PG_YES
+:PGF_3_4
+if
+    0039: 8@ == 91
+jf @PGF_3_5
+0002: jump @PG_YES
+:PGF_3_5
+if
+    0039: 8@ == 93
+jf @PGF_3_6
+0002: jump @PG_YES
+:PGF_3_6
+0002: jump @PG_NO
+:PGM_N_3
+if
+    0039: 7@ == 45
+jf @PGM_N_4
+if
+    0039: 8@ == 92
+jf @PGF_4_0
+0002: jump @PG_YES
+:PGF_4_0
+if
+    0039: 8@ == 138
+jf @PGF_4_1
+0002: jump @PG_YES
+:PGF_4_1
+if
+    0039: 8@ == 139
+jf @PGF_4_2
+0002: jump @PG_YES
+:PGF_4_2
+if
+    0039: 8@ == 140
+jf @PGF_4_3
+0002: jump @PG_YES
+:PGF_4_3
+if
+    0039: 8@ == 251
+jf @PGF_4_4
+0002: jump @PG_YES
+:PGF_4_4
+0002: jump @PG_NO
+:PGM_N_4
+if
+    0039: 7@ == 46
+jf @PGM_N_5
+if
+    0039: 8@ == 12
+jf @PGF_5_0
+0002: jump @PG_YES
+:PGF_5_0
+if
+    0039: 8@ == 40
+jf @PGF_5_1
+0002: jump @PG_YES
+:PGF_5_1
+if
+    0039: 8@ == 55
+jf @PGF_5_2
+0002: jump @PG_YES
+:PGF_5_2
+if
+    0039: 8@ == 56
+jf @PGF_5_3
+0002: jump @PG_YES
+:PGF_5_3
+if
+    0039: 8@ == 91
+jf @PGF_5_4
+0002: jump @PG_YES
+:PGF_5_4
+if
+    0039: 8@ == 93
+jf @PGF_5_5
+0002: jump @PG_YES
+:PGF_5_5
+if
+    0039: 8@ == 141
+jf @PGF_5_6
+0002: jump @PG_YES
+:PGF_5_6
+if
+    0039: 8@ == 148
+jf @PGF_5_7
+0002: jump @PG_YES
+:PGF_5_7
+if
+    0039: 8@ == 150
+jf @PGF_5_8
+0002: jump @PG_YES
+:PGF_5_8
+if
+    0039: 8@ == 233
+jf @PGF_5_9
+0002: jump @PG_YES
+:PGF_5_9
+0002: jump @PG_NO
+:PGM_N_5
+if
+    0039: 7@ == 48
+jf @PGM_N_6
+if
+    0039: 8@ == 13
+jf @PGF_6_0
+0002: jump @PG_YES
+:PGF_6_0
+if
+    0039: 8@ == 41
+jf @PGF_6_1
+0002: jump @PG_YES
+:PGF_6_1
+if
+    0039: 8@ == 56
+jf @PGF_6_2
+0002: jump @PG_YES
+:PGF_6_2
+if
+    0039: 8@ == 69
+jf @PGF_6_3
+0002: jump @PG_YES
+:PGF_6_3
+if
+    0039: 8@ == 93
+jf @PGF_6_4
+0002: jump @PG_YES
+:PGF_6_4
+if
+    0039: 8@ == 233
+jf @PGF_6_5
+0002: jump @PG_YES
+:PGF_6_5
+0002: jump @PG_NO
+:PGM_N_6
+if
+    0039: 7@ == 59
+jf @PGM_N_7
+if
+    0039: 8@ == 12
+jf @PGF_7_0
+0002: jump @PG_YES
+:PGF_7_0
+if
+    0039: 8@ == 40
+jf @PGF_7_1
+0002: jump @PG_YES
+:PGF_7_1
+if
+    0039: 8@ == 55
+jf @PGF_7_2
+0002: jump @PG_YES
+:PGF_7_2
+if
+    0039: 8@ == 56
+jf @PGF_7_3
+0002: jump @PG_YES
+:PGF_7_3
+if
+    0039: 8@ == 91
+jf @PGF_7_4
+0002: jump @PG_YES
+:PGF_7_4
+if
+    0039: 8@ == 93
+jf @PGF_7_5
+0002: jump @PG_YES
+:PGF_7_5
+if
+    0039: 8@ == 141
+jf @PGF_7_6
+0002: jump @PG_YES
+:PGF_7_6
+if
+    0039: 8@ == 148
+jf @PGF_7_7
+0002: jump @PG_YES
+:PGF_7_7
+if
+    0039: 8@ == 150
+jf @PGF_7_8
+0002: jump @PG_YES
+:PGF_7_8
+0002: jump @PG_NO
+:PGM_N_7
+if
+    0039: 7@ == 60
+jf @PGM_N_8
+if
+    0039: 8@ == 12
+jf @PGF_8_0
+0002: jump @PG_YES
+:PGF_8_0
+if
+    0039: 8@ == 13
+jf @PGF_8_1
+0002: jump @PG_YES
+:PGF_8_1
+if
+    0039: 8@ == 40
+jf @PGF_8_2
+0002: jump @PG_YES
+:PGF_8_2
+if
+    0039: 8@ == 41
+jf @PGF_8_3
+0002: jump @PG_YES
+:PGF_8_3
+if
+    0039: 8@ == 56
+jf @PGF_8_4
+0002: jump @PG_YES
+:PGF_8_4
+if
+    0039: 8@ == 91
+jf @PGF_8_5
+0002: jump @PG_YES
+:PGF_8_5
+if
+    0039: 8@ == 93
+jf @PGF_8_6
+0002: jump @PG_YES
+:PGF_8_6
+if
+    0039: 8@ == 233
+jf @PGF_8_7
+0002: jump @PG_YES
+:PGF_8_7
+0002: jump @PG_NO
+:PGM_N_8
+if
+    0039: 7@ == 72
+jf @PGM_N_9
+if
+    0039: 8@ == 40
+jf @PGF_9_0
+0002: jump @PG_YES
+:PGF_9_0
+if
+    0039: 8@ == 69
+jf @PGF_9_1
+0002: jump @PG_YES
+:PGF_9_1
+if
+    0039: 8@ == 233
+jf @PGF_9_2
+0002: jump @PG_YES
+:PGF_9_2
+0002: jump @PG_NO
+:PGM_N_9
+if
+    0039: 7@ == 98
+jf @PGM_N_10
+if
+    0039: 8@ == 12
+jf @PGF_10_0
+0002: jump @PG_YES
+:PGF_10_0
+if
+    0039: 8@ == 40
+jf @PGF_10_1
+0002: jump @PG_YES
+:PGF_10_1
+if
+    0039: 8@ == 55
+jf @PGF_10_2
+0002: jump @PG_YES
+:PGF_10_2
+if
+    0039: 8@ == 56
+jf @PGF_10_3
+0002: jump @PG_YES
+:PGF_10_3
+if
+    0039: 8@ == 91
+jf @PGF_10_4
+0002: jump @PG_YES
+:PGF_10_4
+if
+    0039: 8@ == 93
+jf @PGF_10_5
+0002: jump @PG_YES
+:PGF_10_5
+if
+    0039: 8@ == 141
+jf @PGF_10_6
+0002: jump @PG_YES
+:PGF_10_6
+if
+    0039: 8@ == 148
+jf @PGF_10_7
+0002: jump @PG_YES
+:PGF_10_7
+if
+    0039: 8@ == 150
+jf @PGF_10_8
+0002: jump @PG_YES
+:PGF_10_8
+0002: jump @PG_NO
+:PGM_N_10
+if
+    0039: 7@ == 99
+jf @PGM_N_11
+if
+    0039: 8@ == 92
+jf @PGF_11_0
+0002: jump @PG_YES
+:PGF_11_0
+if
+    0039: 8@ == 138
+jf @PGF_11_1
+0002: jump @PG_YES
+:PGF_11_1
+if
+    0039: 8@ == 139
+jf @PGF_11_2
+0002: jump @PG_YES
+:PGF_11_2
+if
+    0039: 8@ == 140
+jf @PGF_11_3
+0002: jump @PG_YES
+:PGF_11_3
+if
+    0039: 8@ == 251
+jf @PGF_11_4
+0002: jump @PG_YES
+:PGF_11_4
+0002: jump @PG_NO
+:PGM_N_11
+if
+    0039: 7@ == 101
+jf @PGM_N_12
+if
+    0039: 8@ == 12
+jf @PGF_12_0
+0002: jump @PG_YES
+:PGF_12_0
+if
+    0039: 8@ == 13
+jf @PGF_12_1
+0002: jump @PG_YES
+:PGF_12_1
+if
+    0039: 8@ == 40
+jf @PGF_12_2
+0002: jump @PG_YES
+:PGF_12_2
+if
+    0039: 8@ == 41
+jf @PGF_12_3
+0002: jump @PG_YES
+:PGF_12_3
+if
+    0039: 8@ == 56
+jf @PGF_12_4
+0002: jump @PG_YES
+:PGF_12_4
+if
+    0039: 8@ == 91
+jf @PGF_12_5
+0002: jump @PG_YES
+:PGF_12_5
+if
+    0039: 8@ == 93
+jf @PGF_12_6
+0002: jump @PG_YES
+:PGF_12_6
+0002: jump @PG_NO
+:PGM_N_12
+if
+    0039: 7@ == 102
+jf @PGM_N_13
+0002: jump @PG_NO
+:PGM_N_13
+if
+    0039: 7@ == 105
+jf @PGM_N_14
+0002: jump @PG_NO
+:PGM_N_14
+if
+    0039: 7@ == 106
+jf @PGM_N_15
+0002: jump @PG_NO
+:PGM_N_15
+if
+    0039: 7@ == 108
+jf @PGM_N_16
+0002: jump @PG_NO
+:PGM_N_16
+if
+    0039: 7@ == 147
+jf @PGM_N_17
+if
+    0039: 8@ == 12
+jf @PGF_17_0
+0002: jump @PG_YES
+:PGF_17_0
+if
+    0039: 8@ == 40
+jf @PGF_17_1
+0002: jump @PG_YES
+:PGF_17_1
+if
+    0039: 8@ == 55
+jf @PGF_17_2
+0002: jump @PG_YES
+:PGF_17_2
+if
+    0039: 8@ == 91
+jf @PGF_17_3
+0002: jump @PG_YES
+:PGF_17_3
+if
+    0039: 8@ == 141
+jf @PGF_17_4
+0002: jump @PG_YES
+:PGF_17_4
+if
+    0039: 8@ == 148
+jf @PGF_17_5
+0002: jump @PG_YES
+:PGF_17_5
+if
+    0039: 8@ == 150
+jf @PGF_17_6
+0002: jump @PG_YES
+:PGF_17_6
+0002: jump @PG_NO
+:PGM_N_17
+if
+    0039: 7@ == 154
+jf @PGM_N_18
+if
+    0039: 8@ == 92
+jf @PGF_18_0
+0002: jump @PG_YES
+:PGF_18_0
+if
+    0039: 8@ == 138
+jf @PGF_18_1
+0002: jump @PG_YES
+:PGF_18_1
+if
+    0039: 8@ == 139
+jf @PGF_18_2
+0002: jump @PG_YES
+:PGF_18_2
+if
+    0039: 8@ == 140
+jf @PGF_18_3
+0002: jump @PG_YES
+:PGF_18_3
+if
+    0039: 8@ == 251
+jf @PGF_18_4
+0002: jump @PG_YES
+:PGF_18_4
+0002: jump @PG_NO
+:PGM_N_18
+:PG_YES
+0006: 31@ = 1
+0051: return
+:PG_NO
+0006: 31@ = 0
+0051: return
+
+:TAG_CHK_CHILL
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @TAG_CHK_CHILL_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_0
+if
+    0039: 7@ == 9
+jf @TAG_CHK_CHILL_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_1
+if
+    0039: 7@ == 13
+jf @TAG_CHK_CHILL_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_2
+if
+    0039: 7@ == 14
+jf @TAG_CHK_CHILL_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_3
+if
+    0039: 7@ == 18
+jf @TAG_CHK_CHILL_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_4
+if
+    0039: 7@ == 26
+jf @TAG_CHK_CHILL_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_5
+if
+    0039: 7@ == 38
+jf @TAG_CHK_CHILL_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_6
+if
+    0039: 7@ == 43
+jf @TAG_CHK_CHILL_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_7
+if
+    0039: 7@ == 45
+jf @TAG_CHK_CHILL_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_8
+if
+    0039: 7@ == 51
+jf @TAG_CHK_CHILL_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_9
+if
+    0039: 7@ == 52
+jf @TAG_CHK_CHILL_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_10
+if
+    0039: 7@ == 56
+jf @TAG_CHK_CHILL_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_11
+if
+    0039: 7@ == 60
+jf @TAG_CHK_CHILL_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_12
+if
+    0039: 7@ == 88
+jf @TAG_CHK_CHILL_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_13
+if
+    0039: 7@ == 90
+jf @TAG_CHK_CHILL_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_14
+if
+    0039: 7@ == 93
+jf @TAG_CHK_CHILL_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_15
+if
+    0039: 7@ == 94
+jf @TAG_CHK_CHILL_16
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_16
+if
+    0039: 7@ == 96
+jf @TAG_CHK_CHILL_17
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_17
+if
+    0039: 7@ == 138
+jf @TAG_CHK_CHILL_18
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_18
+if
+    0039: 7@ == 139
+jf @TAG_CHK_CHILL_19
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_19
+if
+    0039: 7@ == 140
+jf @TAG_CHK_CHILL_20
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_20
+if
+    0039: 7@ == 154
+jf @TAG_CHK_CHILL_21
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_21
+if
+    0039: 7@ == 188
+jf @TAG_CHK_CHILL_22
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_22
+if
+    0039: 7@ == 233
+jf @TAG_CHK_CHILL_23
+0006: 31@ = 1
+0051: return
+:TAG_CHK_CHILL_23
+0051: return
+
+:TAG_CHK_COP
+0006: 31@ = 0
+if
+    0039: 7@ == 280
+jf @TAG_CHK_COP_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_0
+if
+    0039: 7@ == 281
+jf @TAG_CHK_COP_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_1
+if
+    0039: 7@ == 282
+jf @TAG_CHK_COP_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_2
+if
+    0039: 7@ == 283
+jf @TAG_CHK_COP_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_3
+if
+    0039: 7@ == 284
+jf @TAG_CHK_COP_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_4
+if
+    0039: 7@ == 288
+jf @TAG_CHK_COP_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_COP_5
+0051: return
+
+:TAG_CHK_DANCE
+0006: 31@ = 0
+if
+    0039: 7@ == 12
+jf @TAG_CHK_DANCE_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_0
+if
+    0039: 7@ == 13
+jf @TAG_CHK_DANCE_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_1
+if
+    0039: 7@ == 19
+jf @TAG_CHK_DANCE_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_2
+if
+    0039: 7@ == 22
+jf @TAG_CHK_DANCE_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_3
+if
+    0039: 7@ == 40
+jf @TAG_CHK_DANCE_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_4
+if
+    0039: 7@ == 41
+jf @TAG_CHK_DANCE_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_5
+if
+    0039: 7@ == 56
+jf @TAG_CHK_DANCE_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_6
+if
+    0039: 7@ == 60
+jf @TAG_CHK_DANCE_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_7
+if
+    0039: 7@ == 72
+jf @TAG_CHK_DANCE_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_8
+if
+    0039: 7@ == 73
+jf @TAG_CHK_DANCE_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_9
+if
+    0039: 7@ == 87
+jf @TAG_CHK_DANCE_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_10
+if
+    0039: 7@ == 93
+jf @TAG_CHK_DANCE_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_11
+if
+    0039: 7@ == 101
+jf @TAG_CHK_DANCE_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_12
+if
+    0039: 7@ == 244
+jf @TAG_CHK_DANCE_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_13
+if
+    0039: 7@ == 246
+jf @TAG_CHK_DANCE_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_DANCE_14
+0051: return
+
+:TAG_CHK_GANG
+0006: 31@ = 0
+if
+    0039: 7@ == 28
+jf @TAG_CHK_GANG_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_0
+if
+    0039: 7@ == 29
+jf @TAG_CHK_GANG_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_1
+if
+    0039: 7@ == 30
+jf @TAG_CHK_GANG_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_2
+if
+    0039: 7@ == 102
+jf @TAG_CHK_GANG_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_3
+if
+    0039: 7@ == 103
+jf @TAG_CHK_GANG_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_4
+if
+    0039: 7@ == 104
+jf @TAG_CHK_GANG_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_5
+if
+    0039: 7@ == 105
+jf @TAG_CHK_GANG_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_6
+if
+    0039: 7@ == 106
+jf @TAG_CHK_GANG_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_7
+if
+    0039: 7@ == 107
+jf @TAG_CHK_GANG_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_8
+if
+    0039: 7@ == 108
+jf @TAG_CHK_GANG_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_9
+if
+    0039: 7@ == 109
+jf @TAG_CHK_GANG_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_10
+if
+    0039: 7@ == 110
+jf @TAG_CHK_GANG_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_11
+if
+    0039: 7@ == 114
+jf @TAG_CHK_GANG_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_12
+if
+    0039: 7@ == 115
+jf @TAG_CHK_GANG_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_13
+if
+    0039: 7@ == 116
+jf @TAG_CHK_GANG_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_14
+if
+    0039: 7@ == 121
+jf @TAG_CHK_GANG_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_15
+if
+    0039: 7@ == 122
+jf @TAG_CHK_GANG_16
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_16
+if
+    0039: 7@ == 123
+jf @TAG_CHK_GANG_17
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_17
+if
+    0039: 7@ == 173
+jf @TAG_CHK_GANG_18
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_18
+if
+    0039: 7@ == 174
+jf @TAG_CHK_GANG_19
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_19
+if
+    0039: 7@ == 175
+jf @TAG_CHK_GANG_20
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_20
+if
+    0039: 7@ == 254
+jf @TAG_CHK_GANG_21
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GANG_21
+0051: return
+
+:TAG_CHK_PARKOUR
+0006: 31@ = 0
+if
+    0039: 7@ == 13
+jf @TAG_CHK_PARKOUR_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_0
+if
+    0039: 7@ == 21
+jf @TAG_CHK_PARKOUR_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_1
+if
+    0039: 7@ == 22
+jf @TAG_CHK_PARKOUR_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_2
+if
+    0039: 7@ == 23
+jf @TAG_CHK_PARKOUR_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_3
+if
+    0039: 7@ == 41
+jf @TAG_CHK_PARKOUR_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_4
+if
+    0039: 7@ == 48
+jf @TAG_CHK_PARKOUR_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_5
+if
+    0039: 7@ == 93
+jf @TAG_CHK_PARKOUR_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_6
+if
+    0039: 7@ == 101
+jf @TAG_CHK_PARKOUR_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_7
+if
+    0039: 7@ == 102
+jf @TAG_CHK_PARKOUR_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_8
+if
+    0039: 7@ == 103
+jf @TAG_CHK_PARKOUR_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_9
+if
+    0039: 7@ == 104
+jf @TAG_CHK_PARKOUR_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_10
+if
+    0039: 7@ == 105
+jf @TAG_CHK_PARKOUR_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_11
+if
+    0039: 7@ == 106
+jf @TAG_CHK_PARKOUR_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_12
+if
+    0039: 7@ == 107
+jf @TAG_CHK_PARKOUR_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_13
+if
+    0039: 7@ == 108
+jf @TAG_CHK_PARKOUR_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_14
+if
+    0039: 7@ == 114
+jf @TAG_CHK_PARKOUR_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_15
+if
+    0039: 7@ == 138
+jf @TAG_CHK_PARKOUR_16
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PARKOUR_16
+0051: return
+
+:TAG_CHK_PHONE
+0006: 31@ = 0
+if
+    0039: 7@ == 12
+jf @TAG_CHK_PHONE_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_0
+if
+    0039: 7@ == 13
+jf @TAG_CHK_PHONE_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_1
+if
+    0039: 7@ == 17
+jf @TAG_CHK_PHONE_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_2
+if
+    0039: 7@ == 20
+jf @TAG_CHK_PHONE_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_3
+if
+    0039: 7@ == 22
+jf @TAG_CHK_PHONE_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_4
+if
+    0039: 7@ == 40
+jf @TAG_CHK_PHONE_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_5
+if
+    0039: 7@ == 41
+jf @TAG_CHK_PHONE_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_6
+if
+    0039: 7@ == 46
+jf @TAG_CHK_PHONE_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_7
+if
+    0039: 7@ == 48
+jf @TAG_CHK_PHONE_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_8
+if
+    0039: 7@ == 55
+jf @TAG_CHK_PHONE_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_9
+if
+    0039: 7@ == 59
+jf @TAG_CHK_PHONE_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_10
+if
+    0039: 7@ == 91
+jf @TAG_CHK_PHONE_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_11
+if
+    0039: 7@ == 93
+jf @TAG_CHK_PHONE_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_12
+if
+    0039: 7@ == 98
+jf @TAG_CHK_PHONE_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_13
+if
+    0039: 7@ == 101
+jf @TAG_CHK_PHONE_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_14
+if
+    0039: 7@ == 141
+jf @TAG_CHK_PHONE_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_15
+if
+    0039: 7@ == 147
+jf @TAG_CHK_PHONE_16
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_16
+if
+    0039: 7@ == 148
+jf @TAG_CHK_PHONE_17
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_17
+if
+    0039: 7@ == 150
+jf @TAG_CHK_PHONE_18
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_18
+if
+    0039: 7@ == 187
+jf @TAG_CHK_PHONE_19
+0006: 31@ = 1
+0051: return
+:TAG_CHK_PHONE_19
+0051: return
+
+:TAG_CHK_RAP
+0006: 31@ = 0
+if
+    0039: 7@ == 19
+jf @TAG_CHK_RAP_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_0
+if
+    0039: 7@ == 21
+jf @TAG_CHK_RAP_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_1
+if
+    0039: 7@ == 22
+jf @TAG_CHK_RAP_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_2
+if
+    0039: 7@ == 102
+jf @TAG_CHK_RAP_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_3
+if
+    0039: 7@ == 103
+jf @TAG_CHK_RAP_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_4
+if
+    0039: 7@ == 104
+jf @TAG_CHK_RAP_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_5
+if
+    0039: 7@ == 105
+jf @TAG_CHK_RAP_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_6
+if
+    0039: 7@ == 106
+jf @TAG_CHK_RAP_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_7
+if
+    0039: 7@ == 107
+jf @TAG_CHK_RAP_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_8
+if
+    0039: 7@ == 108
+jf @TAG_CHK_RAP_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_9
+if
+    0039: 7@ == 109
+jf @TAG_CHK_RAP_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_10
+if
+    0039: 7@ == 110
+jf @TAG_CHK_RAP_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_11
+if
+    0039: 7@ == 114
+jf @TAG_CHK_RAP_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_12
+if
+    0039: 7@ == 115
+jf @TAG_CHK_RAP_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_13
+if
+    0039: 7@ == 116
+jf @TAG_CHK_RAP_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_14
+if
+    0039: 7@ == 142
+jf @TAG_CHK_RAP_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_RAP_15
+0051: return
+
+:TAG_CHK_SMOKE
+0006: 31@ = 0
+if
+    0039: 7@ == 15
+jf @TAG_CHK_SMOKE_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_0
+if
+    0039: 7@ == 21
+jf @TAG_CHK_SMOKE_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_1
+if
+    0039: 7@ == 22
+jf @TAG_CHK_SMOKE_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_2
+if
+    0039: 7@ == 27
+jf @TAG_CHK_SMOKE_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_3
+if
+    0039: 7@ == 28
+jf @TAG_CHK_SMOKE_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_4
+if
+    0039: 7@ == 29
+jf @TAG_CHK_SMOKE_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_5
+if
+    0039: 7@ == 44
+jf @TAG_CHK_SMOKE_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_6
+if
+    0039: 7@ == 47
+jf @TAG_CHK_SMOKE_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_7
+if
+    0039: 7@ == 48
+jf @TAG_CHK_SMOKE_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_8
+if
+    0039: 7@ == 50
+jf @TAG_CHK_SMOKE_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_9
+if
+    0039: 7@ == 58
+jf @TAG_CHK_SMOKE_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_10
+if
+    0039: 7@ == 95
+jf @TAG_CHK_SMOKE_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_11
+if
+    0039: 7@ == 100
+jf @TAG_CHK_SMOKE_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_12
+if
+    0039: 7@ == 101
+jf @TAG_CHK_SMOKE_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_13
+if
+    0039: 7@ == 102
+jf @TAG_CHK_SMOKE_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_14
+if
+    0039: 7@ == 103
+jf @TAG_CHK_SMOKE_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_15
+if
+    0039: 7@ == 104
+jf @TAG_CHK_SMOKE_16
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_16
+if
+    0039: 7@ == 105
+jf @TAG_CHK_SMOKE_17
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_17
+if
+    0039: 7@ == 106
+jf @TAG_CHK_SMOKE_18
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_18
+if
+    0039: 7@ == 107
+jf @TAG_CHK_SMOKE_19
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_19
+if
+    0039: 7@ == 108
+jf @TAG_CHK_SMOKE_20
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_20
+if
+    0039: 7@ == 109
+jf @TAG_CHK_SMOKE_21
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_21
+if
+    0039: 7@ == 114
+jf @TAG_CHK_SMOKE_22
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_22
+if
+    0039: 7@ == 247
+jf @TAG_CHK_SMOKE_23
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_23
+if
+    0039: 7@ == 248
+jf @TAG_CHK_SMOKE_24
+0006: 31@ = 1
+0051: return
+:TAG_CHK_SMOKE_24
+0051: return
+
+:TAG_CHK_TAICHI
+0006: 31@ = 0
+if
+    0039: 7@ == 49
+jf @TAG_CHK_TAICHI_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_0
+if
+    0039: 7@ == 53
+jf @TAG_CHK_TAICHI_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_1
+if
+    0039: 7@ == 57
+jf @TAG_CHK_TAICHI_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_2
+if
+    0039: 7@ == 117
+jf @TAG_CHK_TAICHI_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_3
+if
+    0039: 7@ == 118
+jf @TAG_CHK_TAICHI_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_4
+if
+    0039: 7@ == 120
+jf @TAG_CHK_TAICHI_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_5
+if
+    0039: 7@ == 203
+jf @TAG_CHK_TAICHI_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_6
+if
+    0039: 7@ == 204
+jf @TAG_CHK_TAICHI_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_7
+if
+    0039: 7@ == 209
+jf @TAG_CHK_TAICHI_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_8
+if
+    0039: 7@ == 210
+jf @TAG_CHK_TAICHI_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_TAICHI_9
 0051: return
 
 :ENSURE_IFPS
@@ -397,1636 +3180,82 @@ jf @LD_IFP_3
 0006: 30@ = 0
 :OK_IFP_3
 if
-    04EE: animation "ON_LOOKERS" loaded
+    04EE: animation "KISSING" loaded
 jf @LD_IFP_4
 0002: jump @OK_IFP_4
 :LD_IFP_4
-04ED: load_animation "ON_LOOKERS"
+04ED: load_animation "KISSING"
 0006: 30@ = 0
 :OK_IFP_4
 if
-    04EE: animation "PARK" loaded
+    04EE: animation "ON_LOOKERS" loaded
 jf @LD_IFP_5
 0002: jump @OK_IFP_5
 :LD_IFP_5
-04ED: load_animation "PARK"
+04ED: load_animation "ON_LOOKERS"
 0006: 30@ = 0
 :OK_IFP_5
 if
-    04EE: animation "PLAYIDLES" loaded
+    04EE: animation "PARK" loaded
 jf @LD_IFP_6
 0002: jump @OK_IFP_6
 :LD_IFP_6
-04ED: load_animation "PLAYIDLES"
+04ED: load_animation "PARK"
 0006: 30@ = 0
 :OK_IFP_6
 if
-    04EE: animation "RAPPING" loaded
+    04EE: animation "PLAYIDLES" loaded
 jf @LD_IFP_7
 0002: jump @OK_IFP_7
 :LD_IFP_7
-04ED: load_animation "RAPPING"
+04ED: load_animation "PLAYIDLES"
 0006: 30@ = 0
 :OK_IFP_7
 if
-    04EE: animation "SMOKING" loaded
+    04EE: animation "RAPPING" loaded
 jf @LD_IFP_8
 0002: jump @OK_IFP_8
 :LD_IFP_8
-04ED: load_animation "SMOKING"
+04ED: load_animation "RAPPING"
 0006: 30@ = 0
 :OK_IFP_8
 if
-    04EE: animation "parkour" loaded
+    04EE: animation "SEX" loaded
 jf @LD_IFP_9
 0002: jump @OK_IFP_9
 :LD_IFP_9
-04ED: load_animation "parkour"
+04ED: load_animation "SEX"
 0006: 30@ = 0
 :OK_IFP_9
 if
-    04EE: animation "parkour_3" loaded
+    04EE: animation "SMOKING" loaded
 jf @LD_IFP_10
 0002: jump @OK_IFP_10
 :LD_IFP_10
-04ED: load_animation "parkour_3"
+04ED: load_animation "SMOKING"
 0006: 30@ = 0
 :OK_IFP_10
+if
+    04EE: animation "parkour" loaded
+jf @LD_IFP_11
+0002: jump @OK_IFP_11
+:LD_IFP_11
+04ED: load_animation "parkour"
+0006: 30@ = 0
+:OK_IFP_11
+if
+    04EE: animation "parkour_3" loaded
+jf @LD_IFP_12
+0002: jump @OK_IFP_12
+:LD_IFP_12
+04ED: load_animation "parkour_3"
+0006: 30@ = 0
+:OK_IFP_12
 if
     0039: 30@ == 1
 jf @IFP_RET
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
 :IFP_RET
-0051: return
-
-:HAS_ANY_TAG
-0006: 31@ = 0
-if
-    0039: 7@ == 7
-jf @ANY_0
-0006: 31@ = 1
-0051: return
-:ANY_0
-if
-    0039: 7@ == 9
-jf @ANY_1
-0006: 31@ = 1
-0051: return
-:ANY_1
-if
-    0039: 7@ == 12
-jf @ANY_2
-0006: 31@ = 1
-0051: return
-:ANY_2
-if
-    0039: 7@ == 13
-jf @ANY_3
-0006: 31@ = 1
-0051: return
-:ANY_3
-if
-    0039: 7@ == 14
-jf @ANY_4
-0006: 31@ = 1
-0051: return
-:ANY_4
-if
-    0039: 7@ == 15
-jf @ANY_5
-0006: 31@ = 1
-0051: return
-:ANY_5
-if
-    0039: 7@ == 17
-jf @ANY_6
-0006: 31@ = 1
-0051: return
-:ANY_6
-if
-    0039: 7@ == 18
-jf @ANY_7
-0006: 31@ = 1
-0051: return
-:ANY_7
-if
-    0039: 7@ == 19
-jf @ANY_8
-0006: 31@ = 1
-0051: return
-:ANY_8
-if
-    0039: 7@ == 20
-jf @ANY_9
-0006: 31@ = 1
-0051: return
-:ANY_9
-if
-    0039: 7@ == 21
-jf @ANY_10
-0006: 31@ = 1
-0051: return
-:ANY_10
-if
-    0039: 7@ == 22
-jf @ANY_11
-0006: 31@ = 1
-0051: return
-:ANY_11
-if
-    0039: 7@ == 23
-jf @ANY_12
-0006: 31@ = 1
-0051: return
-:ANY_12
-if
-    0039: 7@ == 26
-jf @ANY_13
-0006: 31@ = 1
-0051: return
-:ANY_13
-if
-    0039: 7@ == 27
-jf @ANY_14
-0006: 31@ = 1
-0051: return
-:ANY_14
-if
-    0039: 7@ == 28
-jf @ANY_15
-0006: 31@ = 1
-0051: return
-:ANY_15
-if
-    0039: 7@ == 29
-jf @ANY_16
-0006: 31@ = 1
-0051: return
-:ANY_16
-if
-    0039: 7@ == 30
-jf @ANY_17
-0006: 31@ = 1
-0051: return
-:ANY_17
-if
-    0039: 7@ == 38
-jf @ANY_18
-0006: 31@ = 1
-0051: return
-:ANY_18
-if
-    0039: 7@ == 40
-jf @ANY_19
-0006: 31@ = 1
-0051: return
-:ANY_19
-if
-    0039: 7@ == 41
-jf @ANY_20
-0006: 31@ = 1
-0051: return
-:ANY_20
-if
-    0039: 7@ == 43
-jf @ANY_21
-0006: 31@ = 1
-0051: return
-:ANY_21
-if
-    0039: 7@ == 44
-jf @ANY_22
-0006: 31@ = 1
-0051: return
-:ANY_22
-if
-    0039: 7@ == 45
-jf @ANY_23
-0006: 31@ = 1
-0051: return
-:ANY_23
-if
-    0039: 7@ == 46
-jf @ANY_24
-0006: 31@ = 1
-0051: return
-:ANY_24
-if
-    0039: 7@ == 47
-jf @ANY_25
-0006: 31@ = 1
-0051: return
-:ANY_25
-if
-    0039: 7@ == 48
-jf @ANY_26
-0006: 31@ = 1
-0051: return
-:ANY_26
-if
-    0039: 7@ == 49
-jf @ANY_27
-0006: 31@ = 1
-0051: return
-:ANY_27
-if
-    0039: 7@ == 50
-jf @ANY_28
-0006: 31@ = 1
-0051: return
-:ANY_28
-if
-    0039: 7@ == 51
-jf @ANY_29
-0006: 31@ = 1
-0051: return
-:ANY_29
-if
-    0039: 7@ == 52
-jf @ANY_30
-0006: 31@ = 1
-0051: return
-:ANY_30
-if
-    0039: 7@ == 53
-jf @ANY_31
-0006: 31@ = 1
-0051: return
-:ANY_31
-if
-    0039: 7@ == 55
-jf @ANY_32
-0006: 31@ = 1
-0051: return
-:ANY_32
-if
-    0039: 7@ == 56
-jf @ANY_33
-0006: 31@ = 1
-0051: return
-:ANY_33
-if
-    0039: 7@ == 57
-jf @ANY_34
-0006: 31@ = 1
-0051: return
-:ANY_34
-if
-    0039: 7@ == 58
-jf @ANY_35
-0006: 31@ = 1
-0051: return
-:ANY_35
-if
-    0039: 7@ == 59
-jf @ANY_36
-0006: 31@ = 1
-0051: return
-:ANY_36
-if
-    0039: 7@ == 60
-jf @ANY_37
-0006: 31@ = 1
-0051: return
-:ANY_37
-if
-    0039: 7@ == 72
-jf @ANY_38
-0006: 31@ = 1
-0051: return
-:ANY_38
-if
-    0039: 7@ == 73
-jf @ANY_39
-0006: 31@ = 1
-0051: return
-:ANY_39
-if
-    0039: 7@ == 87
-jf @ANY_40
-0006: 31@ = 1
-0051: return
-:ANY_40
-if
-    0039: 7@ == 88
-jf @ANY_41
-0006: 31@ = 1
-0051: return
-:ANY_41
-if
-    0039: 7@ == 90
-jf @ANY_42
-0006: 31@ = 1
-0051: return
-:ANY_42
-if
-    0039: 7@ == 91
-jf @ANY_43
-0006: 31@ = 1
-0051: return
-:ANY_43
-if
-    0039: 7@ == 93
-jf @ANY_44
-0006: 31@ = 1
-0051: return
-:ANY_44
-if
-    0039: 7@ == 94
-jf @ANY_45
-0006: 31@ = 1
-0051: return
-:ANY_45
-if
-    0039: 7@ == 95
-jf @ANY_46
-0006: 31@ = 1
-0051: return
-:ANY_46
-if
-    0039: 7@ == 96
-jf @ANY_47
-0006: 31@ = 1
-0051: return
-:ANY_47
-if
-    0039: 7@ == 98
-jf @ANY_48
-0006: 31@ = 1
-0051: return
-:ANY_48
-if
-    0039: 7@ == 100
-jf @ANY_49
-0006: 31@ = 1
-0051: return
-:ANY_49
-if
-    0039: 7@ == 101
-jf @ANY_50
-0006: 31@ = 1
-0051: return
-:ANY_50
-if
-    0039: 7@ == 102
-jf @ANY_51
-0006: 31@ = 1
-0051: return
-:ANY_51
-if
-    0039: 7@ == 103
-jf @ANY_52
-0006: 31@ = 1
-0051: return
-:ANY_52
-if
-    0039: 7@ == 104
-jf @ANY_53
-0006: 31@ = 1
-0051: return
-:ANY_53
-if
-    0039: 7@ == 105
-jf @ANY_54
-0006: 31@ = 1
-0051: return
-:ANY_54
-if
-    0039: 7@ == 106
-jf @ANY_55
-0006: 31@ = 1
-0051: return
-:ANY_55
-if
-    0039: 7@ == 107
-jf @ANY_56
-0006: 31@ = 1
-0051: return
-:ANY_56
-if
-    0039: 7@ == 108
-jf @ANY_57
-0006: 31@ = 1
-0051: return
-:ANY_57
-if
-    0039: 7@ == 109
-jf @ANY_58
-0006: 31@ = 1
-0051: return
-:ANY_58
-if
-    0039: 7@ == 110
-jf @ANY_59
-0006: 31@ = 1
-0051: return
-:ANY_59
-if
-    0039: 7@ == 114
-jf @ANY_60
-0006: 31@ = 1
-0051: return
-:ANY_60
-if
-    0039: 7@ == 115
-jf @ANY_61
-0006: 31@ = 1
-0051: return
-:ANY_61
-if
-    0039: 7@ == 116
-jf @ANY_62
-0006: 31@ = 1
-0051: return
-:ANY_62
-if
-    0039: 7@ == 117
-jf @ANY_63
-0006: 31@ = 1
-0051: return
-:ANY_63
-if
-    0039: 7@ == 118
-jf @ANY_64
-0006: 31@ = 1
-0051: return
-:ANY_64
-if
-    0039: 7@ == 120
-jf @ANY_65
-0006: 31@ = 1
-0051: return
-:ANY_65
-if
-    0039: 7@ == 121
-jf @ANY_66
-0006: 31@ = 1
-0051: return
-:ANY_66
-if
-    0039: 7@ == 122
-jf @ANY_67
-0006: 31@ = 1
-0051: return
-:ANY_67
-if
-    0039: 7@ == 123
-jf @ANY_68
-0006: 31@ = 1
-0051: return
-:ANY_68
-if
-    0039: 7@ == 138
-jf @ANY_69
-0006: 31@ = 1
-0051: return
-:ANY_69
-if
-    0039: 7@ == 139
-jf @ANY_70
-0006: 31@ = 1
-0051: return
-:ANY_70
-if
-    0039: 7@ == 140
-jf @ANY_71
-0006: 31@ = 1
-0051: return
-:ANY_71
-if
-    0039: 7@ == 141
-jf @ANY_72
-0006: 31@ = 1
-0051: return
-:ANY_72
-if
-    0039: 7@ == 142
-jf @ANY_73
-0006: 31@ = 1
-0051: return
-:ANY_73
-if
-    0039: 7@ == 147
-jf @ANY_74
-0006: 31@ = 1
-0051: return
-:ANY_74
-if
-    0039: 7@ == 148
-jf @ANY_75
-0006: 31@ = 1
-0051: return
-:ANY_75
-if
-    0039: 7@ == 150
-jf @ANY_76
-0006: 31@ = 1
-0051: return
-:ANY_76
-if
-    0039: 7@ == 154
-jf @ANY_77
-0006: 31@ = 1
-0051: return
-:ANY_77
-if
-    0039: 7@ == 173
-jf @ANY_78
-0006: 31@ = 1
-0051: return
-:ANY_78
-if
-    0039: 7@ == 174
-jf @ANY_79
-0006: 31@ = 1
-0051: return
-:ANY_79
-if
-    0039: 7@ == 175
-jf @ANY_80
-0006: 31@ = 1
-0051: return
-:ANY_80
-if
-    0039: 7@ == 187
-jf @ANY_81
-0006: 31@ = 1
-0051: return
-:ANY_81
-if
-    0039: 7@ == 188
-jf @ANY_82
-0006: 31@ = 1
-0051: return
-:ANY_82
-if
-    0039: 7@ == 203
-jf @ANY_83
-0006: 31@ = 1
-0051: return
-:ANY_83
-if
-    0039: 7@ == 204
-jf @ANY_84
-0006: 31@ = 1
-0051: return
-:ANY_84
-if
-    0039: 7@ == 209
-jf @ANY_85
-0006: 31@ = 1
-0051: return
-:ANY_85
-if
-    0039: 7@ == 210
-jf @ANY_86
-0006: 31@ = 1
-0051: return
-:ANY_86
-if
-    0039: 7@ == 233
-jf @ANY_87
-0006: 31@ = 1
-0051: return
-:ANY_87
-if
-    0039: 7@ == 244
-jf @ANY_88
-0006: 31@ = 1
-0051: return
-:ANY_88
-if
-    0039: 7@ == 246
-jf @ANY_89
-0006: 31@ = 1
-0051: return
-:ANY_89
-if
-    0039: 7@ == 247
-jf @ANY_90
-0006: 31@ = 1
-0051: return
-:ANY_90
-if
-    0039: 7@ == 248
-jf @ANY_91
-0006: 31@ = 1
-0051: return
-:ANY_91
-if
-    0039: 7@ == 254
-jf @ANY_92
-0006: 31@ = 1
-0051: return
-:ANY_92
-if
-    0039: 7@ == 280
-jf @ANY_93
-0006: 31@ = 1
-0051: return
-:ANY_93
-if
-    0039: 7@ == 281
-jf @ANY_94
-0006: 31@ = 1
-0051: return
-:ANY_94
-if
-    0039: 7@ == 282
-jf @ANY_95
-0006: 31@ = 1
-0051: return
-:ANY_95
-if
-    0039: 7@ == 283
-jf @ANY_96
-0006: 31@ = 1
-0051: return
-:ANY_96
-if
-    0039: 7@ == 284
-jf @ANY_97
-0006: 31@ = 1
-0051: return
-:ANY_97
-if
-    0039: 7@ == 288
-jf @ANY_98
-0006: 31@ = 1
-0051: return
-:ANY_98
-0051: return
-
-:TAG_CHK_CHILL
-0006: 31@ = 0
-if
-    0039: 7@ == 7
-jf @TC_CHILL_0
-0006: 31@ = 1
-0051: return
-:TC_CHILL_0
-if
-    0039: 7@ == 9
-jf @TC_CHILL_1
-0006: 31@ = 1
-0051: return
-:TC_CHILL_1
-if
-    0039: 7@ == 13
-jf @TC_CHILL_2
-0006: 31@ = 1
-0051: return
-:TC_CHILL_2
-if
-    0039: 7@ == 14
-jf @TC_CHILL_3
-0006: 31@ = 1
-0051: return
-:TC_CHILL_3
-if
-    0039: 7@ == 18
-jf @TC_CHILL_4
-0006: 31@ = 1
-0051: return
-:TC_CHILL_4
-if
-    0039: 7@ == 26
-jf @TC_CHILL_5
-0006: 31@ = 1
-0051: return
-:TC_CHILL_5
-if
-    0039: 7@ == 38
-jf @TC_CHILL_6
-0006: 31@ = 1
-0051: return
-:TC_CHILL_6
-if
-    0039: 7@ == 43
-jf @TC_CHILL_7
-0006: 31@ = 1
-0051: return
-:TC_CHILL_7
-if
-    0039: 7@ == 45
-jf @TC_CHILL_8
-0006: 31@ = 1
-0051: return
-:TC_CHILL_8
-if
-    0039: 7@ == 51
-jf @TC_CHILL_9
-0006: 31@ = 1
-0051: return
-:TC_CHILL_9
-if
-    0039: 7@ == 52
-jf @TC_CHILL_10
-0006: 31@ = 1
-0051: return
-:TC_CHILL_10
-if
-    0039: 7@ == 56
-jf @TC_CHILL_11
-0006: 31@ = 1
-0051: return
-:TC_CHILL_11
-if
-    0039: 7@ == 60
-jf @TC_CHILL_12
-0006: 31@ = 1
-0051: return
-:TC_CHILL_12
-if
-    0039: 7@ == 88
-jf @TC_CHILL_13
-0006: 31@ = 1
-0051: return
-:TC_CHILL_13
-if
-    0039: 7@ == 90
-jf @TC_CHILL_14
-0006: 31@ = 1
-0051: return
-:TC_CHILL_14
-if
-    0039: 7@ == 93
-jf @TC_CHILL_15
-0006: 31@ = 1
-0051: return
-:TC_CHILL_15
-if
-    0039: 7@ == 94
-jf @TC_CHILL_16
-0006: 31@ = 1
-0051: return
-:TC_CHILL_16
-if
-    0039: 7@ == 96
-jf @TC_CHILL_17
-0006: 31@ = 1
-0051: return
-:TC_CHILL_17
-if
-    0039: 7@ == 138
-jf @TC_CHILL_18
-0006: 31@ = 1
-0051: return
-:TC_CHILL_18
-if
-    0039: 7@ == 139
-jf @TC_CHILL_19
-0006: 31@ = 1
-0051: return
-:TC_CHILL_19
-if
-    0039: 7@ == 140
-jf @TC_CHILL_20
-0006: 31@ = 1
-0051: return
-:TC_CHILL_20
-if
-    0039: 7@ == 154
-jf @TC_CHILL_21
-0006: 31@ = 1
-0051: return
-:TC_CHILL_21
-if
-    0039: 7@ == 188
-jf @TC_CHILL_22
-0006: 31@ = 1
-0051: return
-:TC_CHILL_22
-if
-    0039: 7@ == 233
-jf @TC_CHILL_23
-0006: 31@ = 1
-0051: return
-:TC_CHILL_23
-0051: return
-
-:TAG_CHK_COP
-0006: 31@ = 0
-if
-    0039: 7@ == 280
-jf @TC_COP_0
-0006: 31@ = 1
-0051: return
-:TC_COP_0
-if
-    0039: 7@ == 281
-jf @TC_COP_1
-0006: 31@ = 1
-0051: return
-:TC_COP_1
-if
-    0039: 7@ == 282
-jf @TC_COP_2
-0006: 31@ = 1
-0051: return
-:TC_COP_2
-if
-    0039: 7@ == 283
-jf @TC_COP_3
-0006: 31@ = 1
-0051: return
-:TC_COP_3
-if
-    0039: 7@ == 284
-jf @TC_COP_4
-0006: 31@ = 1
-0051: return
-:TC_COP_4
-if
-    0039: 7@ == 288
-jf @TC_COP_5
-0006: 31@ = 1
-0051: return
-:TC_COP_5
-0051: return
-
-:TAG_CHK_DANCE
-0006: 31@ = 0
-if
-    0039: 7@ == 12
-jf @TC_DANCE_0
-0006: 31@ = 1
-0051: return
-:TC_DANCE_0
-if
-    0039: 7@ == 13
-jf @TC_DANCE_1
-0006: 31@ = 1
-0051: return
-:TC_DANCE_1
-if
-    0039: 7@ == 19
-jf @TC_DANCE_2
-0006: 31@ = 1
-0051: return
-:TC_DANCE_2
-if
-    0039: 7@ == 22
-jf @TC_DANCE_3
-0006: 31@ = 1
-0051: return
-:TC_DANCE_3
-if
-    0039: 7@ == 40
-jf @TC_DANCE_4
-0006: 31@ = 1
-0051: return
-:TC_DANCE_4
-if
-    0039: 7@ == 41
-jf @TC_DANCE_5
-0006: 31@ = 1
-0051: return
-:TC_DANCE_5
-if
-    0039: 7@ == 56
-jf @TC_DANCE_6
-0006: 31@ = 1
-0051: return
-:TC_DANCE_6
-if
-    0039: 7@ == 60
-jf @TC_DANCE_7
-0006: 31@ = 1
-0051: return
-:TC_DANCE_7
-if
-    0039: 7@ == 72
-jf @TC_DANCE_8
-0006: 31@ = 1
-0051: return
-:TC_DANCE_8
-if
-    0039: 7@ == 73
-jf @TC_DANCE_9
-0006: 31@ = 1
-0051: return
-:TC_DANCE_9
-if
-    0039: 7@ == 87
-jf @TC_DANCE_10
-0006: 31@ = 1
-0051: return
-:TC_DANCE_10
-if
-    0039: 7@ == 93
-jf @TC_DANCE_11
-0006: 31@ = 1
-0051: return
-:TC_DANCE_11
-if
-    0039: 7@ == 101
-jf @TC_DANCE_12
-0006: 31@ = 1
-0051: return
-:TC_DANCE_12
-if
-    0039: 7@ == 244
-jf @TC_DANCE_13
-0006: 31@ = 1
-0051: return
-:TC_DANCE_13
-if
-    0039: 7@ == 246
-jf @TC_DANCE_14
-0006: 31@ = 1
-0051: return
-:TC_DANCE_14
-0051: return
-
-:TAG_CHK_GANG
-0006: 31@ = 0
-if
-    0039: 7@ == 28
-jf @TC_GANG_0
-0006: 31@ = 1
-0051: return
-:TC_GANG_0
-if
-    0039: 7@ == 29
-jf @TC_GANG_1
-0006: 31@ = 1
-0051: return
-:TC_GANG_1
-if
-    0039: 7@ == 30
-jf @TC_GANG_2
-0006: 31@ = 1
-0051: return
-:TC_GANG_2
-if
-    0039: 7@ == 102
-jf @TC_GANG_3
-0006: 31@ = 1
-0051: return
-:TC_GANG_3
-if
-    0039: 7@ == 103
-jf @TC_GANG_4
-0006: 31@ = 1
-0051: return
-:TC_GANG_4
-if
-    0039: 7@ == 104
-jf @TC_GANG_5
-0006: 31@ = 1
-0051: return
-:TC_GANG_5
-if
-    0039: 7@ == 105
-jf @TC_GANG_6
-0006: 31@ = 1
-0051: return
-:TC_GANG_6
-if
-    0039: 7@ == 106
-jf @TC_GANG_7
-0006: 31@ = 1
-0051: return
-:TC_GANG_7
-if
-    0039: 7@ == 107
-jf @TC_GANG_8
-0006: 31@ = 1
-0051: return
-:TC_GANG_8
-if
-    0039: 7@ == 108
-jf @TC_GANG_9
-0006: 31@ = 1
-0051: return
-:TC_GANG_9
-if
-    0039: 7@ == 109
-jf @TC_GANG_10
-0006: 31@ = 1
-0051: return
-:TC_GANG_10
-if
-    0039: 7@ == 110
-jf @TC_GANG_11
-0006: 31@ = 1
-0051: return
-:TC_GANG_11
-if
-    0039: 7@ == 114
-jf @TC_GANG_12
-0006: 31@ = 1
-0051: return
-:TC_GANG_12
-if
-    0039: 7@ == 115
-jf @TC_GANG_13
-0006: 31@ = 1
-0051: return
-:TC_GANG_13
-if
-    0039: 7@ == 116
-jf @TC_GANG_14
-0006: 31@ = 1
-0051: return
-:TC_GANG_14
-if
-    0039: 7@ == 121
-jf @TC_GANG_15
-0006: 31@ = 1
-0051: return
-:TC_GANG_15
-if
-    0039: 7@ == 122
-jf @TC_GANG_16
-0006: 31@ = 1
-0051: return
-:TC_GANG_16
-if
-    0039: 7@ == 123
-jf @TC_GANG_17
-0006: 31@ = 1
-0051: return
-:TC_GANG_17
-if
-    0039: 7@ == 173
-jf @TC_GANG_18
-0006: 31@ = 1
-0051: return
-:TC_GANG_18
-if
-    0039: 7@ == 174
-jf @TC_GANG_19
-0006: 31@ = 1
-0051: return
-:TC_GANG_19
-if
-    0039: 7@ == 175
-jf @TC_GANG_20
-0006: 31@ = 1
-0051: return
-:TC_GANG_20
-if
-    0039: 7@ == 254
-jf @TC_GANG_21
-0006: 31@ = 1
-0051: return
-:TC_GANG_21
-0051: return
-
-:TAG_CHK_PARKOUR
-0006: 31@ = 0
-if
-    0039: 7@ == 7
-jf @TC_PARKOUR_0
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_0
-if
-    0039: 7@ == 13
-jf @TC_PARKOUR_1
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_1
-if
-    0039: 7@ == 21
-jf @TC_PARKOUR_2
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_2
-if
-    0039: 7@ == 22
-jf @TC_PARKOUR_3
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_3
-if
-    0039: 7@ == 23
-jf @TC_PARKOUR_4
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_4
-if
-    0039: 7@ == 41
-jf @TC_PARKOUR_5
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_5
-if
-    0039: 7@ == 48
-jf @TC_PARKOUR_6
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_6
-if
-    0039: 7@ == 93
-jf @TC_PARKOUR_7
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_7
-if
-    0039: 7@ == 101
-jf @TC_PARKOUR_8
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_8
-if
-    0039: 7@ == 102
-jf @TC_PARKOUR_9
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_9
-if
-    0039: 7@ == 103
-jf @TC_PARKOUR_10
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_10
-if
-    0039: 7@ == 104
-jf @TC_PARKOUR_11
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_11
-if
-    0039: 7@ == 105
-jf @TC_PARKOUR_12
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_12
-if
-    0039: 7@ == 106
-jf @TC_PARKOUR_13
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_13
-if
-    0039: 7@ == 107
-jf @TC_PARKOUR_14
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_14
-if
-    0039: 7@ == 108
-jf @TC_PARKOUR_15
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_15
-if
-    0039: 7@ == 114
-jf @TC_PARKOUR_16
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_16
-if
-    0039: 7@ == 138
-jf @TC_PARKOUR_17
-0006: 31@ = 1
-0051: return
-:TC_PARKOUR_17
-0051: return
-
-:TAG_CHK_PHONE
-0006: 31@ = 0
-if
-    0039: 7@ == 12
-jf @TC_PHONE_0
-0006: 31@ = 1
-0051: return
-:TC_PHONE_0
-if
-    0039: 7@ == 13
-jf @TC_PHONE_1
-0006: 31@ = 1
-0051: return
-:TC_PHONE_1
-if
-    0039: 7@ == 17
-jf @TC_PHONE_2
-0006: 31@ = 1
-0051: return
-:TC_PHONE_2
-if
-    0039: 7@ == 20
-jf @TC_PHONE_3
-0006: 31@ = 1
-0051: return
-:TC_PHONE_3
-if
-    0039: 7@ == 22
-jf @TC_PHONE_4
-0006: 31@ = 1
-0051: return
-:TC_PHONE_4
-if
-    0039: 7@ == 40
-jf @TC_PHONE_5
-0006: 31@ = 1
-0051: return
-:TC_PHONE_5
-if
-    0039: 7@ == 41
-jf @TC_PHONE_6
-0006: 31@ = 1
-0051: return
-:TC_PHONE_6
-if
-    0039: 7@ == 46
-jf @TC_PHONE_7
-0006: 31@ = 1
-0051: return
-:TC_PHONE_7
-if
-    0039: 7@ == 48
-jf @TC_PHONE_8
-0006: 31@ = 1
-0051: return
-:TC_PHONE_8
-if
-    0039: 7@ == 55
-jf @TC_PHONE_9
-0006: 31@ = 1
-0051: return
-:TC_PHONE_9
-if
-    0039: 7@ == 59
-jf @TC_PHONE_10
-0006: 31@ = 1
-0051: return
-:TC_PHONE_10
-if
-    0039: 7@ == 91
-jf @TC_PHONE_11
-0006: 31@ = 1
-0051: return
-:TC_PHONE_11
-if
-    0039: 7@ == 93
-jf @TC_PHONE_12
-0006: 31@ = 1
-0051: return
-:TC_PHONE_12
-if
-    0039: 7@ == 98
-jf @TC_PHONE_13
-0006: 31@ = 1
-0051: return
-:TC_PHONE_13
-if
-    0039: 7@ == 101
-jf @TC_PHONE_14
-0006: 31@ = 1
-0051: return
-:TC_PHONE_14
-if
-    0039: 7@ == 141
-jf @TC_PHONE_15
-0006: 31@ = 1
-0051: return
-:TC_PHONE_15
-if
-    0039: 7@ == 147
-jf @TC_PHONE_16
-0006: 31@ = 1
-0051: return
-:TC_PHONE_16
-if
-    0039: 7@ == 148
-jf @TC_PHONE_17
-0006: 31@ = 1
-0051: return
-:TC_PHONE_17
-if
-    0039: 7@ == 150
-jf @TC_PHONE_18
-0006: 31@ = 1
-0051: return
-:TC_PHONE_18
-if
-    0039: 7@ == 187
-jf @TC_PHONE_19
-0006: 31@ = 1
-0051: return
-:TC_PHONE_19
-0051: return
-
-:TAG_CHK_RAP
-0006: 31@ = 0
-if
-    0039: 7@ == 19
-jf @TC_RAP_0
-0006: 31@ = 1
-0051: return
-:TC_RAP_0
-if
-    0039: 7@ == 21
-jf @TC_RAP_1
-0006: 31@ = 1
-0051: return
-:TC_RAP_1
-if
-    0039: 7@ == 22
-jf @TC_RAP_2
-0006: 31@ = 1
-0051: return
-:TC_RAP_2
-if
-    0039: 7@ == 102
-jf @TC_RAP_3
-0006: 31@ = 1
-0051: return
-:TC_RAP_3
-if
-    0039: 7@ == 103
-jf @TC_RAP_4
-0006: 31@ = 1
-0051: return
-:TC_RAP_4
-if
-    0039: 7@ == 104
-jf @TC_RAP_5
-0006: 31@ = 1
-0051: return
-:TC_RAP_5
-if
-    0039: 7@ == 105
-jf @TC_RAP_6
-0006: 31@ = 1
-0051: return
-:TC_RAP_6
-if
-    0039: 7@ == 106
-jf @TC_RAP_7
-0006: 31@ = 1
-0051: return
-:TC_RAP_7
-if
-    0039: 7@ == 107
-jf @TC_RAP_8
-0006: 31@ = 1
-0051: return
-:TC_RAP_8
-if
-    0039: 7@ == 108
-jf @TC_RAP_9
-0006: 31@ = 1
-0051: return
-:TC_RAP_9
-if
-    0039: 7@ == 109
-jf @TC_RAP_10
-0006: 31@ = 1
-0051: return
-:TC_RAP_10
-if
-    0039: 7@ == 110
-jf @TC_RAP_11
-0006: 31@ = 1
-0051: return
-:TC_RAP_11
-if
-    0039: 7@ == 114
-jf @TC_RAP_12
-0006: 31@ = 1
-0051: return
-:TC_RAP_12
-if
-    0039: 7@ == 115
-jf @TC_RAP_13
-0006: 31@ = 1
-0051: return
-:TC_RAP_13
-if
-    0039: 7@ == 116
-jf @TC_RAP_14
-0006: 31@ = 1
-0051: return
-:TC_RAP_14
-if
-    0039: 7@ == 142
-jf @TC_RAP_15
-0006: 31@ = 1
-0051: return
-:TC_RAP_15
-0051: return
-
-:TAG_CHK_SMOKE
-0006: 31@ = 0
-if
-    0039: 7@ == 15
-jf @TC_SMOKE_0
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_0
-if
-    0039: 7@ == 21
-jf @TC_SMOKE_1
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_1
-if
-    0039: 7@ == 22
-jf @TC_SMOKE_2
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_2
-if
-    0039: 7@ == 27
-jf @TC_SMOKE_3
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_3
-if
-    0039: 7@ == 28
-jf @TC_SMOKE_4
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_4
-if
-    0039: 7@ == 29
-jf @TC_SMOKE_5
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_5
-if
-    0039: 7@ == 44
-jf @TC_SMOKE_6
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_6
-if
-    0039: 7@ == 47
-jf @TC_SMOKE_7
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_7
-if
-    0039: 7@ == 48
-jf @TC_SMOKE_8
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_8
-if
-    0039: 7@ == 50
-jf @TC_SMOKE_9
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_9
-if
-    0039: 7@ == 58
-jf @TC_SMOKE_10
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_10
-if
-    0039: 7@ == 95
-jf @TC_SMOKE_11
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_11
-if
-    0039: 7@ == 100
-jf @TC_SMOKE_12
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_12
-if
-    0039: 7@ == 101
-jf @TC_SMOKE_13
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_13
-if
-    0039: 7@ == 102
-jf @TC_SMOKE_14
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_14
-if
-    0039: 7@ == 103
-jf @TC_SMOKE_15
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_15
-if
-    0039: 7@ == 104
-jf @TC_SMOKE_16
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_16
-if
-    0039: 7@ == 105
-jf @TC_SMOKE_17
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_17
-if
-    0039: 7@ == 106
-jf @TC_SMOKE_18
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_18
-if
-    0039: 7@ == 107
-jf @TC_SMOKE_19
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_19
-if
-    0039: 7@ == 108
-jf @TC_SMOKE_20
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_20
-if
-    0039: 7@ == 109
-jf @TC_SMOKE_21
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_21
-if
-    0039: 7@ == 114
-jf @TC_SMOKE_22
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_22
-if
-    0039: 7@ == 247
-jf @TC_SMOKE_23
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_23
-if
-    0039: 7@ == 248
-jf @TC_SMOKE_24
-0006: 31@ = 1
-0051: return
-:TC_SMOKE_24
-0051: return
-
-:TAG_CHK_TAICHI
-0006: 31@ = 0
-if
-    0039: 7@ == 49
-jf @TC_TAICHI_0
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_0
-if
-    0039: 7@ == 53
-jf @TC_TAICHI_1
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_1
-if
-    0039: 7@ == 57
-jf @TC_TAICHI_2
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_2
-if
-    0039: 7@ == 117
-jf @TC_TAICHI_3
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_3
-if
-    0039: 7@ == 118
-jf @TC_TAICHI_4
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_4
-if
-    0039: 7@ == 120
-jf @TC_TAICHI_5
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_5
-if
-    0039: 7@ == 203
-jf @TC_TAICHI_6
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_6
-if
-    0039: 7@ == 204
-jf @TC_TAICHI_7
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_7
-if
-    0039: 7@ == 209
-jf @TC_TAICHI_8
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_8
-if
-    0039: 7@ == 210
-jf @TC_TAICHI_9
-0006: 31@ = 1
-0051: return
-:TC_TAICHI_9
 0051: return
 
 :VALIDATE_SET
@@ -2592,7 +3821,6 @@ jf @DSP_22
 0002: jump @MAIN_LOOP
 
 :RUN_SET_0
-// pk_round720 (PARKOUR)
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
 0615: define_AS_pack_begin 9@
 05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
@@ -2609,7 +3837,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_1
-// pk_frontcmb (PARKOUR)
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.2 0.0
 0615: define_AS_pack_begin 9@
 05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1100
@@ -2626,7 +3853,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_2
-// pk_front_roll_front (PARKOUR)
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
 0615: define_AS_pack_begin 9@
 05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
@@ -2643,7 +3869,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_3
-// pk_btwist_chain (PARKOUR)
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.0 0.0
 0615: define_AS_pack_begin 9@
 05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1100
@@ -2662,7 +3887,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_4
-// pk_round_blansh (PARKOUR)
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
 0615: define_AS_pack_begin 9@
 05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
@@ -2679,7 +3903,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_5
-// pk_backflip_place (PARKOUR)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 600
@@ -2696,7 +3919,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_6
-// pk_handstand (PARKOUR)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 600
@@ -2713,7 +3935,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_7
-// smoke_full (SMOKE)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "M_smk_drag" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2730,7 +3951,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_8
-// smoke_quick (SMOKE)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "M_smk_loop" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2746,7 +3966,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_9
-// phone_call (PHONE)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "phone_in" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "phone_talk" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 4500
@@ -2762,7 +3981,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_10
-// chill_stretch (CHILL)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "stretch" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
@@ -2776,7 +3994,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_11
-// chill_strleg (CHILL)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "strleg" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
@@ -2790,7 +4007,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_12
-// chill_watch (CHILL)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "time" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
@@ -2804,7 +4020,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_13
-// chill_lookaround (CHILL)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "lkaround_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "lkaround_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2820,7 +4035,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_14
-// dance_groove (DANCE)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "dnce_M_a" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2839,7 +4053,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_15
-// dance_freestyle (DANCE)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "DAN_Loop_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2858,7 +4071,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_16
-// rap_flow_a (RAP)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "RAP_A_IN" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2876,7 +4088,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_17
-// rap_flow_b (RAP)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "RAP_B_IN" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2894,7 +4105,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_18
-// gang_chill (GANG)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "DEALER_IDLE" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "DEALER_IDLE_01" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2909,7 +4119,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_19
-// gang_hood (GANG)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "Invite_Yes" IFP "GANGS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "DEALER_IDLE_02" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2924,7 +4133,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_20
-// taichi_flow (TAICHI)
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
 0812: AS_actor -1 perform_animation "Tai_Chi_in" IFP "PARK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2941,7 +4149,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_21
-// cop_patrol_watch (COP)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "Coplook_in" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "Coplook_watch" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
@@ -2958,7 +4165,6 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_22
-// cop_patrol_nod (COP)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "Coplook_in" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "Coplook_nod" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
