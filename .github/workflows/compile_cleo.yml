@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  compile-csi:
+  compile-cleo:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
@@ -37,7 +37,7 @@ jobs:
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
           Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
-      - name: Compile .txt to .csi
+      - name: Compile .txt to .csa / .csi
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -59,12 +59,21 @@ jobs:
           $idx = 0
           foreach ($f in $files) {
             $idx++
+            $rawText = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue
+            $ext = if ($rawText -match '\{\$CLEO\s+\.csa\}') { ".csa" } else { ".csi" }
+
+            # INI opcodes (0AF0-0AF5) wali script ke liye 'sa' mode pehle, warna 'sa_mobile'
+            $usesIni = ($rawText -match '(?i)\b0AF[0-5]:' -or $rawText -match '(?i)//\s*MODE:\s*sa\b') -and ($rawText -notmatch '(?i)\b0DE[0-9A-F]:')
+            $modes = if ($usesIni) { @("sa", "sa_mobile") } else { @("sa_mobile", "sa") }
+
             $safeIn = Join-Path $workDir "in_$idx.txt"
-            $safeOut = Join-Path $workDir "in_$idx.csi"
+            $safeOut = Join-Path $workDir "in_$idx$ext"
             Copy-Item -LiteralPath $f.FullName -Destination $safeIn -Force
 
             $done = $false
-            foreach ($mode in @("sa_mobile", "sa")) {
+            $lastErr = ""
+
+            foreach ($mode in $modes) {
               if (Test-Path $safeOut) { Remove-Item -LiteralPath $safeOut -Force }
 
               $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -85,26 +94,41 @@ jobs:
                 if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) { Start-Sleep -Seconds 1; break }
               }
               if (-not $p.HasExited) { $p.Kill() }
+              else {
+                $so = $p.StandardOutput.ReadToEnd().Trim()
+                $se = $p.StandardError.ReadToEnd().Trim()
+                if ($se -or $so) { $lastErr = "[$mode] $so $se".Trim() }
+              }
 
               if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) {
-                $destName = "$($f.BaseName).csi"
+                $bytes = [System.IO.File]::ReadAllBytes($safeOut)
+                $iniOps = 0
+                for ($b = 0; $b -lt ($bytes.Length - 1); $b++) {
+                  if ($bytes[$b + 1] -eq 0x0A -and ($bytes[$b] -ge 0xF0 -and $bytes[$b] -le 0xF5)) { $iniOps++ }
+                }
+                if ($usesIni -and $iniOps -eq 0) {
+                  $lastErr = "[$mode] WARNING: 0AF0-0AF5 stripped (INI_OPS=0)"
+                  continue
+                }
+                $destName = "$($f.BaseName)$ext"
                 Copy-Item -LiteralPath $safeOut -Destination (Join-Path $outDir $destName) -Force
-                [void]$report.Add("SUCCESS [$mode]: $($f.Name) -> $destName")
+                [void]$report.Add("SUCCESS [$mode] [SIZE=$($bytes.Length)] [INI_OPS=$iniOps]: $($f.Name) -> $destName")
                 $done = $true
                 break
               }
             }
             if (-not $done) {
-              [void]$report.Add("FAILED: $($f.Name)")
+              [void]$report.Add("FAILED: $($f.Name) | $lastErr")
             }
           }
 
           [System.IO.File]::WriteAllLines((Join-Path $outDir "compile_report.txt"), $report.ToArray())
           $report | ForEach-Object { Write-Host $_ }
 
-      - name: Upload Compiled .csi
+      - name: Upload Compiled CLEO
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: compiled-csi
           path: out_csi/*
+          
