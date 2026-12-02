@@ -127,6 +127,13 @@ if
 jf @MAIN_LOOP
 
 // Multi-ped native scan (holds up to 4 rejected peds so 073E picks NEW peds)
+if
+    001B: 51 > 26@
+jf @DO_SCAN_POS
+0006: 26@ = 51
+0AF1: write_int 51 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
+
+:DO_SCAN_POS
 00A0: store_actor 0@ position_to 2@ 3@ 4@
 0006: 11@ = -1
 0006: 12@ = -1
@@ -164,17 +171,9 @@ if
     0039: 1@ == 0
 jf @HOLD_AND_NEXT
 if
-    02CB: actor 5@ bounding_sphere_visible
-jf @HOLD_AND_NEXT
 if
-    80FE: not actor 5@ sphere 0 in_sphere 2@ 3@ 4@ radius 2.0 2.0 3.0
-jf @HOLD_AND_NEXT
 
 // Skip if ped already running a sequence task
-062E: get_actor 5@ task 1560 status_store_to 6@
-if
-    0039: 6@ == 7
-jf @HOLD_AND_NEXT
 
 0665: get_actor 5@ model_to 7@
 000A: 25@ += 1
