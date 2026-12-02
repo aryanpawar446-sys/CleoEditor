@@ -3,27 +3,28 @@
 0000: NOP
 03A4: script_name 'ALVEVNT'
 
-// Defaults
-10@ = 1          // Enabled
-15@ = 26.0       // Radius (float)
-16@ = 85         // Chance (0-100)
-17@ = 4000       // CooldownMs
-22@ = 600        // CheckMs
-20@ = 0          // AllPedsParkour
-21@ = 1          // DebugLog
-29@ = 0          // AllowOnMission
-24@ = 0          // ParkourCount
-18@ = -1         // Active performer handle
-25@ = 0          // ScanFound counter
-26@ = 0          // OutdoorLoopReached flag
-27@ = 0          // Total triggers count
-28@ = -1         // Last combo index
-30@ = 0          // IfpOK flag
-32@ = 4000       // TIMERA (cooldown ready)
-33@ = 0          // TIMERB (performer hold timer)
+// Defaults (explicit opcodes)
+0006: 10@ = 1          // Enabled
+0007: 15@ = 26.0       // Radius (float)
+0006: 16@ = 85         // Chance (0-100)
+0006: 17@ = 4000       // CooldownMs
+0006: 22@ = 600        // CheckMs
+0006: 20@ = 0          // AllPedsParkour
+0006: 21@ = 1          // DebugLog
+0006: 29@ = 0          // AllowOnMission
+0006: 24@ = 0          // ParkourCount
+0006: 18@ = -1         // Active performer handle
+0006: 25@ = 0          // ScanFound counter
+0006: 26@ = 0          // Max Step reached
+0006: 27@ = 0          // Total triggers count
+0006: 28@ = -1         // Last combo index
+0006: 30@ = 0          // IfpOK flag
+0006: 32@ = 4000       // TIMERA (cooldown ready)
+0006: 33@ = 0          // TIMERB (performer hold timer)
 
 0001: wait 2500
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
+0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
@@ -33,12 +34,19 @@
 :MAIN_LOOP
 0001: wait 22@
 
+if
+    001B: 1 > 26@
+jf @CHK_REL_PREV
+0006: 26@ = 1
+0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
+
+:CHK_REL_PREV
 // Release previous performer safely after 5s
 if
-    18@ <> -1
+    8039: not 18@ == -1
 jf @CHK_ENABLED
 if
-    33@ >= 5000
+    0029: 33@ >= 5000
 jf @CHK_ENABLED
 if
     056D: actor 18@ defined
@@ -46,33 +54,49 @@ jf @CLR_PREV_HANDLE
 01C2: remove_references_to_actor 18@
 
 :CLR_PREV_HANDLE
-18@ = -1
+0006: 18@ = -1
 
 :CHK_ENABLED
 if
-    10@ == 1
+    0039: 10@ == 1
 jf @MAIN_LOOP
 if
-    0256: player $PLAYER_CHAR defined
+    0256: player 0 defined
 jf @MAIN_LOOP
+
 if
-    29@ == 0
+    001B: 2 > 26@
+jf @CHK_MISSION
+0006: 26@ = 2
+0AF1: write_int 2 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
+
+:CHK_MISSION
+if
+    0039: 29@ == 0
 jf @CHK_INTERIOR
 if
-    $ONMISSION == 0
+    0038: $ONMISSION == 0
 jf @MAIN_LOOP
 
 :CHK_INTERIOR
-077E: get_active_interior_to 1@
 if
-    1@ == 0
+    001B: 3 > 26@
+jf @DO_INT_CHK
+0006: 26@ = 3
+0AF1: write_int 3 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
+
+:DO_INT_CHK
+01F5: 0@ = get_player_actor 0
+09E8: 1@ = actor 0@ interior
+if
+    0039: 1@ == 0
 jf @MAIN_LOOP
 
 if
-    26@ == 0
+    001B: 4 > 26@
 jf @CHK_IFP
-26@ = 1
-0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "LoopOK"
+0006: 26@ = 4
+0AF1: write_int 4 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 
 :CHK_IFP
 // Ensure lowercase "parkour" IFP block is loaded
@@ -81,35 +105,39 @@ if
 jf @LOAD_PARKOUR_IFP
 
 if
-    30@ == 0
+    0039: 30@ == 0
 jf @CHK_COOLDOWN
-30@ = 1
+0006: 30@ = 1
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
+if
+    001B: 5 > 26@
+jf @CHK_COOLDOWN
+0006: 26@ = 5
+0AF1: write_int 5 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 
 :CHK_COOLDOWN
 if
-    32@ >= 17@
+    002D: 32@ >= 17@
 jf @MAIN_LOOP
 
 // Probability roll
 0209: 19@ = random_int_in_ranges 0 100
 if
-    19@ < 16@
+    001D: 16@ > 19@
 jf @MAIN_LOOP
 
 // Multi-ped native scan (holds up to 4 rejected peds so 073E picks NEW peds)
-0@ = $PLAYER_ACTOR
-00A0: store_actor $PLAYER_ACTOR position_to 2@ 3@ 4@
-11@ = -1
-12@ = -1
-13@ = -1
-14@ = -1
-23@ = 0
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+0006: 11@ = -1
+0006: 12@ = -1
+0006: 13@ = -1
+0006: 14@ = -1
+0006: 23@ = 0
 
 :SCAN_TRY
-23@ += 1
+000A: 23@ += 1
 if
-    23@ <= 5
+    002B: 5 >= 23@
 jf @RELEASE_HELD
 
 073E: get_random_char_in_sphere 2@ 3@ 4@ radius 15@ civilian 1 gang 1 criminal 1 handle_as 5@
@@ -117,13 +145,13 @@ if
     056D: actor 5@ defined
 jf @RELEASE_HELD
 if
-    5@ <> 0@
+    803B: not 5@ == 0@
 jf @RELEASE_HELD
 if
     8118: not actor 5@ dead
 jf @HOLD_AND_NEXT
 if
-    5@ <> 18@
+    803B: not 5@ == 18@
 jf @HOLD_AND_NEXT
 if
     80DF: not actor 5@ driving
@@ -133,7 +161,7 @@ if
 jf @HOLD_AND_NEXT
 09E8: 1@ = actor 5@ interior
 if
-    1@ == 0
+    0039: 1@ == 0
 jf @HOLD_AND_NEXT
 if
     02CB: actor 5@ bounding_sphere_visible
@@ -145,34 +173,39 @@ jf @HOLD_AND_NEXT
 // Skip if ped already running a sequence task
 062E: get_actor 5@ task 1560 status_store_to 6@
 if
-    6@ == 7
+    0039: 6@ == 7
 jf @HOLD_AND_NEXT
 
 0665: get_actor 5@ model_to 7@
-25@ += 1
+000A: 25@ += 1
 if
-    25@ <= 3
+    002B: 3 >= 25@
 jf @CHK_ALL_MODE
 0AF1: write_int 25@ to_ini_file "alive\alive_status.ini" section "STATUS" key "ScanFound"
 0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastModel"
+if
+    001B: 6 > 26@
+jf @CHK_ALL_MODE
+0006: 26@ = 6
+0AF1: write_int 6 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 
 :CHK_ALL_MODE
-8@ = 0
+0006: 8@ = 0
 if
-    20@ == 1
+    0039: 20@ == 1
 jf @CHK_TXT_LIST
-8@ = 1
+0006: 8@ = 1
 0002: jump @RUN_ACTION
 
 :CHK_TXT_LIST
 0050: gosub @CHECK_PARKOUR_LIST
 if
-    8@ == 1
+    0039: 8@ == 1
 jf @HOLD_AND_NEXT
 
 :RUN_ACTION
 if
-    18@ <> -1
+    8039: not 18@ == -1
 jf @RUN_PLAY
 if
     056D: actor 18@ defined
@@ -182,45 +215,53 @@ jf @RUN_PLAY
 :RUN_PLAY
 0687: clear_actor 5@ task
 0050: gosub @EVENT_PARKOUR
-18@ = 5@
-27@ += 1
-32@ = 0
-33@ = 0
+0085: 18@ = 5@
+000A: 27@ += 1
+0006: 32@ = 0
+0006: 33@ = 0
 0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
 0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
+if
+    001B: 7 > 26@
+jf @RELEASE_HELD
+0006: 26@ = 7
+0AF1: write_int 7 to_ini_file "alive\alive_status.ini" section "STATUS" key "Step"
 0002: jump @RELEASE_HELD
 
 :HOLD_AND_NEXT
 if
-    23@ == 1
+    0039: 23@ == 1
 jf @HOLD_2
-11@ = 5@
+0085: 11@ = 5@
 0002: jump @SCAN_TRY
 
 :HOLD_2
 if
-    23@ == 2
+    0039: 23@ == 2
 jf @HOLD_3
-12@ = 5@
+0085: 12@ = 5@
 0002: jump @SCAN_TRY
 
 :HOLD_3
 if
-    23@ == 3
+    0039: 23@ == 3
 jf @HOLD_4
-13@ = 5@
+0085: 13@ = 5@
 0002: jump @SCAN_TRY
 
 :HOLD_4
 if
-    23@ == 4
-jf @RELEASE_HELD
-14@ = 5@
+    0039: 23@ == 4
+jf @HOLD_5_REL
+0085: 14@ = 5@
 0002: jump @SCAN_TRY
+
+:HOLD_5_REL
+01C2: remove_references_to_actor 5@
 
 :RELEASE_HELD
 if
-    11@ <> -1
+    8039: not 11@ == -1
 jf @REL_2
 if
     056D: actor 11@ defined
@@ -229,7 +270,7 @@ jf @REL_2
 
 :REL_2
 if
-    12@ <> -1
+    8039: not 12@ == -1
 jf @REL_3
 if
     056D: actor 12@ defined
@@ -238,7 +279,7 @@ jf @REL_3
 
 :REL_3
 if
-    13@ <> -1
+    8039: not 13@ == -1
 jf @REL_4
 if
     056D: actor 13@ defined
@@ -247,7 +288,7 @@ jf @REL_4
 
 :REL_4
 if
-    14@ <> -1
+    8039: not 14@ == -1
 jf @REL_DONE
 if
     056D: actor 14@ defined
@@ -268,20 +309,20 @@ jf @REL_DONE
 :EVENT_PARKOUR
 0209: 19@ = random_int_in_ranges 0 6
 if
-    19@ == 28@
+    003B: 19@ == 28@
 jf @PK_START
-19@ += 1
+000A: 19@ += 1
 if
-    19@ >= 6
+    0029: 19@ >= 6
 jf @PK_START
-19@ = 0
+0006: 19@ = 0
 
 :PK_START
-28@ = 19@
+0085: 28@ = 19@
 0615: define_AS_pack_begin 9@
 
 if
-    19@ == 0
+    0039: 19@ == 0
 jf @PK_C1
 0605: actor -1 perform_animation "start_b-twist" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
 0605: actor -1 perform_animation "b-twist" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
@@ -290,7 +331,7 @@ jf @PK_C1
 
 :PK_C1
 if
-    19@ == 1
+    0039: 19@ == 1
 jf @PK_C2
 0605: actor -1 perform_animation "start_accuracy" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
 0605: actor -1 perform_animation "accuracy" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
@@ -299,7 +340,7 @@ jf @PK_C2
 
 :PK_C2
 if
-    19@ == 2
+    0039: 19@ == 2
 jf @PK_C3
 0605: actor -1 perform_animation "start_backflips" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
 0605: actor -1 perform_animation "backflip360" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
@@ -308,7 +349,7 @@ jf @PK_C3
 
 :PK_C3
 if
-    19@ == 3
+    0039: 19@ == 3
 jf @PK_C4
 0605: actor -1 perform_animation "start_frontflips" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
 0605: actor -1 perform_animation "frontflip" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
@@ -317,7 +358,7 @@ jf @PK_C4
 
 :PK_C4
 if
-    19@ == 4
+    0039: 19@ == 4
 jf @PK_C5
 0605: actor -1 perform_animation "start_handstand" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
 0605: actor -1 perform_animation "one_handstand" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
@@ -337,407 +378,407 @@ jf @PK_C5
 // CHECK MODEL ID AGAINST [PARKOUR_LIST] (M0..M29)
 // ==================================================
 :CHECK_PARKOUR_LIST
-8@ = 0
+0006: 8@ = 0
 if
-    24@ > 0
+    0019: 24@ > 0
 jf @PKL_END
 
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M0"
 jf @PKL_1
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_1
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_1
 if
-    24@ > 1
+    0019: 24@ > 1
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M1"
 jf @PKL_2
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_2
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_2
 if
-    24@ > 2
+    0019: 24@ > 2
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M2"
 jf @PKL_3
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_3
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_3
 if
-    24@ > 3
+    0019: 24@ > 3
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M3"
 jf @PKL_4
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_4
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_4
 if
-    24@ > 4
+    0019: 24@ > 4
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M4"
 jf @PKL_5
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_5
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_5
 if
-    24@ > 5
+    0019: 24@ > 5
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M5"
 jf @PKL_6
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_6
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_6
 if
-    24@ > 6
+    0019: 24@ > 6
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M6"
 jf @PKL_7
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_7
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_7
 if
-    24@ > 7
+    0019: 24@ > 7
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M7"
 jf @PKL_8
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_8
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_8
 if
-    24@ > 8
+    0019: 24@ > 8
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M8"
 jf @PKL_9
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_9
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_9
 if
-    24@ > 9
+    0019: 24@ > 9
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M9"
 jf @PKL_10
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_10
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_10
 if
-    24@ > 10
+    0019: 24@ > 10
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M10"
 jf @PKL_11
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_11
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_11
 if
-    24@ > 11
+    0019: 24@ > 11
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M11"
 jf @PKL_12
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_12
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_12
 if
-    24@ > 12
+    0019: 24@ > 12
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M12"
 jf @PKL_13
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_13
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_13
 if
-    24@ > 13
+    0019: 24@ > 13
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M13"
 jf @PKL_14
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_14
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_14
 if
-    24@ > 14
+    0019: 24@ > 14
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M14"
 jf @PKL_15
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_15
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_15
 if
-    24@ > 15
+    0019: 24@ > 15
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M15"
 jf @PKL_16
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_16
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_16
 if
-    24@ > 16
+    0019: 24@ > 16
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M16"
 jf @PKL_17
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_17
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_17
 if
-    24@ > 17
+    0019: 24@ > 17
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M17"
 jf @PKL_18
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_18
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_18
 if
-    24@ > 18
+    0019: 24@ > 18
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M18"
 jf @PKL_19
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_19
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_19
 if
-    24@ > 19
+    0019: 24@ > 19
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M19"
 jf @PKL_20
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_20
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_20
 if
-    24@ > 20
+    0019: 24@ > 20
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M20"
 jf @PKL_21
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_21
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_21
 if
-    24@ > 21
+    0019: 24@ > 21
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M21"
 jf @PKL_22
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_22
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_22
 if
-    24@ > 22
+    0019: 24@ > 22
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M22"
 jf @PKL_23
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_23
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_23
 if
-    24@ > 23
+    0019: 24@ > 23
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M23"
 jf @PKL_24
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_24
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_24
 if
-    24@ > 24
+    0019: 24@ > 24
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M24"
 jf @PKL_25
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_25
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_25
 if
-    24@ > 25
+    0019: 24@ > 25
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M25"
 jf @PKL_26
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_26
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_26
 if
-    24@ > 26
+    0019: 24@ > 26
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M26"
 jf @PKL_27
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_27
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_27
 if
-    24@ > 27
+    0019: 24@ > 27
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M27"
 jf @PKL_28
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_28
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_28
 if
-    24@ > 28
+    0019: 24@ > 28
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M28"
 jf @PKL_29
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_29
-8@ = 1
+0006: 8@ = 1
 0051: return
 
 :PKL_29
 if
-    24@ > 29
+    0019: 24@ > 29
 jf @PKL_END
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M29"
 jf @PKL_END
 if
-    7@ == 31@
+    003B: 7@ == 31@
 jf @PKL_END
-8@ = 1
+0006: 8@ = 1
 
 :PKL_END
 0051: return
 
 // ==================================================
-// LOAD CONFIG FROM alive\alive_events.ini (Safe)
+// LOAD CONFIG FROM alive\alive_events.ini (Explicit Opcodes)
 // ==================================================
 :LOAD_CONFIG
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Enabled"
 jf @CFG_FAIL
-10@ = 31@
+0085: 10@ = 31@
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
 0AF1: write_int 10@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Enabled"
 
@@ -745,73 +786,73 @@ if
     0AF2: 15@ = get_float_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Radius"
 jf @CFG_CHANCE
 if
-    15@ < 5.0
+    0023: 5.0 > 15@
 jf @CFG_CHANCE
-15@ = 26.0
+0007: 15@ = 26.0
 
 :CFG_CHANCE
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Chance"
 jf @CFG_CD
 if
-    31@ > 0
+    0019: 31@ > 0
 jf @CFG_CD
-16@ = 31@
+0085: 16@ = 31@
 
 :CFG_CD
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "CooldownMs"
 jf @CFG_CHK
 if
-    31@ >= 500
+    0029: 31@ >= 500
 jf @CFG_CHK
-17@ = 31@
+0085: 17@ = 31@
 
 :CFG_CHK
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "CheckMs"
 jf @CFG_ALL
 if
-    31@ >= 100
+    0029: 31@ >= 100
 jf @CFG_ALL
-22@ = 31@
+0085: 22@ = 31@
 
 :CFG_ALL
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "AllPedsParkour"
 jf @CFG_DBG
-20@ = 31@
+0085: 20@ = 31@
 
 :CFG_DBG
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "DebugMsg"
 jf @CFG_MIS
-21@ = 31@
+0085: 21@ = 31@
 
 :CFG_MIS
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "AllowOnMission"
 jf @CFG_CNT
-29@ = 31@
+0085: 29@ = 31@
 
 :CFG_CNT
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "Count"
 jf @CFG_FALLBACK_ALL
 if
-    31@ > 0
+    0019: 31@ > 0
 jf @CFG_FALLBACK_ALL
-24@ = 31@
+0085: 24@ = 31@
 0AF1: write_int 24@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Count"
 0051: return
 
 :CFG_FALLBACK_ALL
-20@ = 1
+0006: 20@ = 1
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "FallbackAll"
 0051: return
 
 :CFG_FAIL
-10@ = 1
-20@ = 1
+0006: 10@ = 1
+0006: 20@ = 1
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
 0051: return
