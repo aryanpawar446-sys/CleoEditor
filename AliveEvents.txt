@@ -327,49 +327,49 @@ jf @PK_START
 if
     0039: 19@ == 0
 jf @PK_C1
-0605: actor 5@ perform_animation "start_b-twist" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "b-twist" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "finish_b-twist" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "start_b-twist" "parkour" 4.0 0 1 1 0 2500
+0812: task_play_anim 5@ "b-twist" "parkour" 6.0 0 1 1 0 2500
+0812: task_play_anim 5@ "finish_b-twist" "parkour" 6.0 0 1 1 0 2500
 0002: jump @PK_EXEC
 
 :PK_C1
 if
     0039: 19@ == 1
 jf @PK_C2
-0605: actor 5@ perform_animation "start_accuracy" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "accuracy" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "finish_accuracy" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "start_accuracy" "parkour" 4.0 0 1 1 0 2500
+0812: task_play_anim 5@ "accuracy" "parkour" 6.0 0 1 1 0 2500
+0812: task_play_anim 5@ "finish_accuracy" "parkour" 6.0 0 1 1 0 2500
 0002: jump @PK_EXEC
 
 :PK_C2
 if
     0039: 19@ == 2
 jf @PK_C3
-0605: actor 5@ perform_animation "start_backflips" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "backflip360" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "roll" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "start_backflips" "parkour" 4.0 0 1 1 0 2500
+0812: task_play_anim 5@ "backflip360" "parkour" 6.0 0 1 1 0 2500
+0812: task_play_anim 5@ "roll" "parkour" 6.0 0 1 1 0 2500
 0002: jump @PK_EXEC
 
 :PK_C3
 if
     0039: 19@ == 3
 jf @PK_C4
-0605: actor 5@ perform_animation "start_frontflips" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "frontflip" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "roll" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "start_frontflips" "parkour" 4.0 0 1 1 0 2500
+0812: task_play_anim 5@ "frontflip" "parkour" 6.0 0 1 1 0 2500
+0812: task_play_anim 5@ "roll" "parkour" 6.0 0 1 1 0 2500
 0002: jump @PK_EXEC
 
 :PK_C4
 if
     0039: 19@ == 4
 jf @PK_C5
-0605: actor 5@ perform_animation "start_handstand" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "one_handstand" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
-0605: actor 5@ perform_animation "finish_handstand" IFP "parkour" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "start_handstand" "parkour" 4.0 0 1 1 0 2500
+0812: task_play_anim 5@ "one_handstand" "parkour" 6.0 0 1 1 0 2500
+0812: task_play_anim 5@ "finish_handstand" "parkour" 6.0 0 1 1 0 2500
 0002: jump @PK_EXEC
 
 :PK_C5
-0605: actor 5@ perform_animation "round_backflip720" IFP "parkour" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0812: task_play_anim 5@ "round_backflip720" "parkour" 4.0 0 1 1 0 2500
 
 :PK_EXEC
 0051: return
