@@ -1,0 +1,285 @@
+{$CLEO .csa}
+{$USE CLEO}
+0000: NOP
+03A4: script_name 'ALVEVNT'
+
+// Defaults (override from alive_events.txt)
+10@ = 1          // Enabled
+15@ = 25.0       // Radius
+16@ = 50         // Chance (0-100)
+17@ = 6000       // CooldownMs
+22@ = 1000       // CheckMs
+20@ = 0          // AllPedsParkour (0=txt list only, 1=all peds)
+21@ = 1          // DebugMsg (1=show HUD text on trigger)
+29@ = 0          // AllowOnMission (0=free roam only)
+18@ = -1         // Last performer handle
+28@ = -1         // Last combo index
+32@ = 6000       // TIMERA ready immediately
+
+0001: wait 2500
+0050: gosub @LOAD_CONFIG
+
+:MAIN_LOOP
+0001: wait 22@
+if
+    10@ == 1
+jf @MAIN_LOOP
+if
+    0256: player $PLAYER_CHAR defined
+jf @MAIN_LOOP
+if
+    29@ == 0
+jf @CHK_INTERIOR
+if
+    $ONMISSION == 0
+jf @MAIN_LOOP
+
+:CHK_INTERIOR
+077E: get_active_interior_to 1@
+if
+    1@ == 0
+jf @MAIN_LOOP
+if
+    32@ >= 17@
+jf @MAIN_LOOP
+
+// Ensure PARKOUR.IFP is loaded safely
+if
+    04EE: animation "PARKOUR" loaded
+jf @LOAD_PARKOUR_IFP
+
+// Trigger probability roll
+0209: 19@ = random_int_in_ranges 0 100
+if
+    19@ < 16@
+jf @MAIN_LOOP
+
+// Scan nearby outdoor peds
+0@ = $PLAYER_ACTOR
+00A0: store_actor $PLAYER_ACTOR position_to 2@ 3@ 4@
+23@ = 0
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 0 pass_deads 1
+jf @MAIN_LOOP
+
+:SCAN_CHECK
+23@ += 1
+if
+    23@ <= 25
+jf @MAIN_LOOP
+if
+    056D: actor 5@ defined
+jf @SCAN_NEXT
+if
+    8118: not actor 5@ dead
+jf @SCAN_NEXT
+if
+    5@ <> 0@
+jf @SCAN_NEXT
+if
+    5@ <> 18@
+jf @SCAN_NEXT
+if
+    80DF: not actor 5@ driving
+jf @SCAN_NEXT
+if
+    84AD: not actor 5@ in_water
+jf @SCAN_NEXT
+09E8: 1@ = actor 5@ interior
+if
+    1@ == 0
+jf @SCAN_NEXT
+if
+    02CB: actor 5@ bounding_sphere_visible
+jf @SCAN_NEXT
+
+00A0: store_actor 5@ position_to 11@ 12@ 13@
+0509: 14@ = distance_between_XY 2@ 3@ and_XY 11@ 12@
+if
+    14@ >= 3.0
+jf @SCAN_NEXT
+
+// Skip if ped already running a sequence task (1560)
+062E: get_actor 5@ task 1560 status_store_to 6@
+if
+    6@ == 7
+jf @SCAN_NEXT
+
+// Check ped action from alive_events.txt
+8@ = 0
+if
+    20@ == 1
+jf @LOOKUP_TXT
+8@ = 1
+0002: jump @DISPATCH_EVENT
+
+:LOOKUP_TXT
+0665: get_actor 5@ model_to 7@
+0AD3: 24@s = format "%d" 7@
+if
+    0AF0: 8@ = get_int_from_ini_file "alive_events.txt" section "PED_IDS" key 24@s
+jf @SCAN_NEXT
+if
+    8@ > 0
+jf @SCAN_NEXT
+
+:DISPATCH_EVENT
+if
+    8@ == 1
+jf @DISPATCH_DONE
+0050: gosub @EVENT_PARKOUR
+18@ = 5@
+32@ = 0
+0002: jump @MAIN_LOOP
+
+:DISPATCH_DONE
+// Future events (8@ == 2 SMOKE, 3 DRUNK, 4 DANCE) go here
+0002: jump @SCAN_NEXT
+
+:SCAN_NEXT
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 1 pass_deads 1
+jf @MAIN_LOOP
+0002: jump @SCAN_CHECK
+
+:LOAD_PARKOUR_IFP
+04ED: load_animation "PARKOUR"
+0001: wait 150
+0002: jump @MAIN_LOOP
+
+// ==================================================
+// EVENT 1: PARKOUR (6 Combos from parkour.ifp)
+// ==================================================
+:EVENT_PARKOUR
+0209: 19@ = random_int_in_ranges 0 6
+if
+    19@ == 28@
+jf @PK_START
+19@ += 1
+if
+    19@ >= 6
+jf @PK_START
+19@ = 0
+
+:PK_START
+28@ = 19@
+0615: define_AS_pack_begin 9@
+
+if
+    19@ == 0
+jf @PK_C1
+// Combo 0: BTwist_Combo
+0605: actor -1 perform_animation "start_b-twist" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "b-twist" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "finish_b-twist" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0002: jump @PK_EXEC
+
+:PK_C1
+if
+    19@ == 1
+jf @PK_C2
+// Combo 1: Accuracy_Combo
+0605: actor -1 perform_animation "start_accuracy" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "accuracy" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "finish_accuracy" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0002: jump @PK_EXEC
+
+:PK_C2
+if
+    19@ == 2
+jf @PK_C3
+// Combo 2: Backflip360_Roll
+0605: actor -1 perform_animation "start_backflips" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "backflip360" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "roll" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0002: jump @PK_EXEC
+
+:PK_C3
+if
+    19@ == 3
+jf @PK_C4
+// Combo 3: Frontflip_Roll
+0605: actor -1 perform_animation "start_frontflips" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "frontflip" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "roll" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0002: jump @PK_EXEC
+
+:PK_C4
+if
+    19@ == 4
+jf @PK_C5
+// Combo 4: OneHandstand_Show
+0605: actor -1 perform_animation "start_handstand" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "one_handstand" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0605: actor -1 perform_animation "finish_handstand" IFP "PARKOUR" framedelta 6.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+0002: jump @PK_EXEC
+
+:PK_C5
+// Combo 5: Round_Backflip720
+0605: actor -1 perform_animation "round_backflip720" IFP "PARKOUR" framedelta 4.0 loop 0 lockX 1 lockY 1 lockF 0 time -1
+
+:PK_EXEC
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+if
+    21@ == 1
+jf @PK_DONE
+0ACD: show_text_highpriority "~g~AliveEvents: Parkour!" time 1500
+
+:PK_DONE
+0051: return
+
+// ==================================================
+// LOAD CONFIG FROM alive_events.txt
+// ==================================================
+:LOAD_CONFIG
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "Enabled"
+jf @CFG_RAD
+10@ = 31@
+
+:CFG_RAD
+if
+    0AF2: 31@ = get_float_from_ini_file "alive_events.txt" section "GENERAL" key "Radius"
+jf @CFG_CHANCE
+15@ = 31@
+
+:CFG_CHANCE
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "Chance"
+jf @CFG_CD
+16@ = 31@
+
+:CFG_CD
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "CooldownMs"
+jf @CFG_CHK
+17@ = 31@
+
+:CFG_CHK
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "CheckMs"
+jf @CFG_ALL
+22@ = 31@
+
+:CFG_ALL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "AllPedsParkour"
+jf @CFG_DBG
+20@ = 31@
+
+:CFG_DBG
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "DebugMsg"
+jf @CFG_MIS
+21@ = 31@
+
+:CFG_MIS
+if
+    0AF0: 31@ = get_int_from_ini_file "alive_events.txt" section "GENERAL" key "AllowOnMission"
+jf @CFG_END
+29@ = 31@
+
+:CFG_END
+0051: return
