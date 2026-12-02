@@ -550,9 +550,9 @@ if
 jf @SPEC_NEXT
 
 00A0: store_actor 5@ position_to 2@ 3@ 4@
-00A0: store_actor 24@ position_to 1@ 9@ 19@
-0063: 2@ -= 1@
-0063: 3@ -= 9@
+00A0: store_actor 24@ position_to 6@ 20@ 26@
+0063: 2@ -= 6@
+0063: 3@ -= 20@
 0604: get_Z_angle_for_point 2@ 3@ store_to 26@
 0173: set_actor 24@ Z_angle_to 26@
 
