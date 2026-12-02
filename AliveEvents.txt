@@ -2,31 +2,28 @@
 {$USE CLEO}
 0000: NOP
 03A4: script_name 'ALVEVNT'
-
-0006: 10@ = 1          // Enabled
-0007: 15@ = 20.0       // Radius
-0006: 16@ = 85         // Chance (0-100)
-0006: 17@ = 4000       // CooldownMs (global)
-0006: 18@ = 20000      // PedCooldownMs (per-ped memory)
-0006: 20@ = 0          // AllPedsParkour
-0006: 22@ = 2          // ReactMax (spectators 0..2)
-0006: 29@ = 1          // DebugMsg (1=HUD ON)
-0006: 24@ = 0          // ParkourCount
-0006: 11@ = -1         // Recent ped slot 1
-0006: 12@ = -1         // Recent ped slot 2
-0006: 13@ = -1         // Recent ped slot 3
-0006: 14@ = -1         // Recent ped slot 4
-0006: 21@ = 4000       // Global cooldown timer
-0006: 23@ = 0          // Per-ped decay timer
-0006: 27@ = 0          // Triggers count
-0006: 28@ = -1         // LastSetID
-0006: 30@ = 0          // IfpOK
-
+0006: 10@ = 1
+0007: 15@ = 22.0
+0006: 16@ = 65
+0006: 17@ = 8000
+0006: 18@ = 40000
+0006: 22@ = 2
+0006: 29@ = 1
+0006: 11@ = -1
+0006: 12@ = -1
+0006: 13@ = -1
+0006: 14@ = -1
+0006: 21@ = 8000
+0006: 23@ = 0
+0006: 27@ = 0
+0006: 28@ = -1
+0006: 30@ = 0
 0001: wait 2500
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
-0AF1: write_int 12 to_ini_file "alive\alive_status.ini" section "STATUS" key "TotalSets"
+0AF1: write_int 23 to_ini_file "alive\alive_status.ini" section "STATUS" key "TotalSets"
+0AF1: write_int 99 to_ini_file "alive\alive_status.ini" section "STATUS" key "TaggedPeds"
 0050: gosub @LOAD_CONFIG
 0085: 21@ = 17@
 
@@ -34,8 +31,6 @@
 0001: wait 500
 000A: 21@ += 500
 000A: 23@ += 500
-
-// Decay oldest recent-performer slot after PedCooldownMs
 if
     002D: 23@ >= 18@
 jf @CHK_RUN
@@ -67,33 +62,28 @@ jf @MAIN_LOOP
 if
     0256: player 0 defined
 jf @MAIN_LOOP
-
+if
+    810F: not player 0 wanted_level > 0
+jf @MAIN_LOOP
 01F5: 0@ = get_player_actor 0
 09E8: 1@ = actor 0@ interior
 if
     0039: 1@ == 0
 jf @MAIN_LOOP
-
-// Load all IFPs used by alive_animsets.dat
 if
     0039: 30@ == 0
 jf @CHK_CD
 0050: gosub @ENSURE_IFPS
-if
-    0039: 30@ == 1
-jf @MAIN_LOOP
 
 :CHK_CD
 if
     002D: 21@ >= 17@
 jf @MAIN_LOOP
-
 0209: 19@ = random_int_in_ranges 0 100
 if
     001D: 16@ > 19@
 jf @MAIN_LOOP
 
-// Multi-ped scan (up to 16 peds per tick)
 00A0: store_actor 0@ position_to 2@ 3@ 4@
 0006: 25@ = 0
 0006: 5@ = -1
@@ -107,6 +97,7 @@ jf @MAIN_LOOP
 if
     002B: 15 >= 25@
 jf @MAIN_LOOP
+00A0: store_actor 0@ position_to 2@ 3@ 4@
 0006: 5@ = -1
 if
     0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 1 pass_deads 1
@@ -144,69 +135,87 @@ jf @SCAN_NEXT
 if
     0039: 1@ == 0
 jf @SCAN_NEXT
-
-0665: get_actor 5@ model_to 7@
-0006: 8@ = 0
 if
-    0039: 20@ == 1
-jf @CHK_WL
-0006: 8@ = 1
-0002: jump @TRY_PICK_SET
-
-:CHK_WL
-0050: gosub @CHECK_PARKOUR_LIST
-if
-    0039: 8@ == 1
-jf @CHK_OTHER_ALL
-0002: jump @TRY_PICK_SET
-
-:CHK_OTHER_ALL
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "OtherEventsAllPeds"
+    02CB: actor 5@ bounding_sphere_visible
 jf @SCAN_NEXT
+0470: 31@ = actor 5@ current_weapon
+if
+    0039: 31@ == 0
+jf @SCAN_NEXT
+if
+    82E0: not actor 5@ firing_weapon
+jf @SCAN_NEXT
+0226: 31@ = actor 5@ health
+if
+    0029: 31@ >= 95
+jf @SCAN_NEXT
+0665: get_actor 5@ model_to 7@
+0050: gosub @HAS_ANY_TAG
 if
     0039: 31@ == 1
 jf @SCAN_NEXT
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+00A0: store_actor 5@ position_to 1@ 9@ 19@
+0509: 26@ = distance_between_XY 2@ 3@ and 1@ 9@
+if
+    0023: 4.5 > 26@
+jf @DIST_OK
+0002: jump @SCAN_NEXT
 
-// Pick a valid random set (up to 10 attempts, avoids repeating LastSetID)
+:DIST_OK
+0006: 6@ = 0
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 0.5 0.6
+04C4: store_coords_to 1@ 9@ 19@ from_actor 5@ with_offset 0.0 6.5 0.6
+if
+    06BD: no_obstacles_between 2@ 3@ 4@ and 1@ 9@ 19@ solid 1 car 1 actor 1 object 1 particle 0
+jf @TRY_PICK_SET
+0006: 6@ = 1
+
 :TRY_PICK_SET
+0209: 19@ = random_int_in_ranges 0 23
 0006: 26@ = 0
-
-:PICK_RETRY
-000A: 26@ += 1
+0006: 24@ = -1
+:PICK_LOOP
 if
-    002B: 10 >= 26@
-jf @SCAN_NEXT
-0209: 19@ = random_int_in_ranges 0 12
-if
-    003B: 19@ == 28@
-jf @PICK_VALID
-if
-    002B: 6 >= 26@
-jf @PICK_VALID
-0002: jump @PICK_RETRY
-
-:PICK_VALID
+    002B: 22 >= 26@
+jf @PICK_FB
 0050: gosub @VALIDATE_SET
 if
     0039: 31@ == 1
-jf @PICK_RETRY
+jf @PICK_ADV
+if
+    803B: not 19@ == 28@
+jf @PICK_SFB
+0002: jump @PICK_EXE
+:PICK_SFB
+0085: 24@ = 19@
+:PICK_ADV
+000A: 19@ += 1
+if
+    0029: 19@ >= 23
+jf @PICK_INC
+0006: 19@ = 0
+:PICK_INC
+000A: 26@ += 1
+0002: jump @PICK_LOOP
+:PICK_FB
+if
+    8039: not 24@ == -1
+jf @SCAN_NEXT
+0085: 19@ = 24@
 
-// Valid ped + valid set! Run sequence
+:PICK_EXE
 0687: clear_actor 5@ task
 0085: 28@ = 19@
 0002: jump @DISPATCH_SET
 
 :EVT_AFTER_HUD
-// Push performer into 4-slot cooldown memory
 0085: 14@ = 13@
 0085: 13@ = 12@
 0085: 12@ = 11@
 0085: 11@ = 5@
 000A: 27@ += 1
 0006: 21@ = 0
-
-// Spectator Reactions (1@ = ReactType: 1=CHEER, 2=SURPRISE, 0=NONE)
 0006: 8@ = 0
 if
     0019: 1@ > 0
@@ -223,18 +232,14 @@ jf @EVT_LOG
 0AF1: write_int 8@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastReactors"
 0002: jump @MAIN_LOOP
 
-// ==========================================================
-// SPECTATOR REACTIONS (1-2 nearby peds stop, turn & react)
-// ==========================================================
 :DO_SPECTATORS
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 0006: 25@ = 0
 0006: 6@ = -1
 if
-    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 10.0 find_next 0 pass_deads 1
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.5 find_next 0 pass_deads 1
 jf @SPEC_RET
 0002: jump @SPEC_CHK
-
 :SPEC_NEXT
 000A: 25@ += 1
 if
@@ -245,9 +250,8 @@ if
 jf @SPEC_RET
 0006: 6@ = -1
 if
-    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 10.0 find_next 1 pass_deads 1
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.5 find_next 1 pass_deads 1
 jf @SPEC_RET
-
 :SPEC_CHK
 if
     056D: actor 6@ defined
@@ -279,64 +283,93 @@ jf @SPEC_NEXT
 if
     84AD: not actor 6@ in_water
 jf @SPEC_NEXT
-
+0470: 31@ = actor 6@ current_weapon
+if
+    0039: 31@ == 0
+jf @SPEC_NEXT
+if
+    82E0: not actor 6@ firing_weapon
+jf @SPEC_NEXT
+0226: 31@ = actor 6@ health
+if
+    0029: 31@ >= 95
+jf @SPEC_NEXT
+0665: get_actor 6@ model_to 31@
+if
+    0029: 31@ >= 7
+jf @SPEC_NEXT
+if
+    002B: 264 >= 31@
+jf @SPEC_NEXT
 0687: clear_actor 6@ task
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 5@
 if
     0039: 1@ == 1
 jf @SPEC_SURP
-
-// CHEER reactions
 0209: 31@ = random_int_in_ranges 0 3
 if
     0039: 31@ == 0
 jf @SPEC_C1
-0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2600
-0002: jump @SPEC_APPLY
-
+if
+    04EE: animation "DANCING" loaded
+jf @SPEC_C1
+0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_APP
 :SPEC_C1
 if
     0039: 31@ == 1
 jf @SPEC_C2
-0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2400
-0002: jump @SPEC_APPLY
-
+if
+    04EE: animation "ON_LOOKERS" loaded
+jf @SPEC_C2
+0812: AS_actor -1 perform_animation "shout_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "shout_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_APP
 :SPEC_C2
-0812: AS_actor -1 perform_animation "manwinb" IFP "CASINO" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2200
-0002: jump @SPEC_APPLY
-
-// SURPRISE reactions
+if
+    04EE: animation "ON_LOOKERS" loaded
+jf @SPEC_FL
+0812: AS_actor -1 perform_animation "wave_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "wave_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "wave_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_APP
 :SPEC_SURP
+if
+    04EE: animation "ON_LOOKERS" loaded
+jf @SPEC_FL
 0209: 31@ = random_int_in_ranges 0 2
 if
     0039: 31@ == 0
 jf @SPEC_S1
-0812: AS_actor -1 perform_animation "facsurp" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0812: AS_actor -1 perform_animation "facurios" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1600
-0002: jump @SPEC_APPLY
-
+0812: AS_actor -1 perform_animation "point_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "point_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_APP
 :SPEC_S1
-0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2200
-
-:SPEC_APPLY
+0812: AS_actor -1 perform_animation "lkup_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "lkup_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_APP
+:SPEC_FL
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2000
+:SPEC_APP
 0616: define_AS_pack_end 9@
 0618: assign_actor 6@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
 000A: 8@ += 1
 0002: jump @SPEC_NEXT
-
 :SPEC_RET
 0051: return
 
 :ENSURE_IFPS
 0006: 30@ = 1
 if
-    04EE: animation "CASINO" loaded
+    04EE: animation "COP_AMBIENT" loaded
 jf @LD_IFP_0
 0002: jump @OK_IFP_0
 :LD_IFP_0
-04ED: load_animation "CASINO"
+04ED: load_animation "COP_AMBIENT"
 0006: 30@ = 0
 :OK_IFP_0
 if
@@ -348,28 +381,1652 @@ jf @LD_IFP_1
 0006: 30@ = 0
 :OK_IFP_1
 if
-    04EE: animation "GYMNASIUM" loaded
+    04EE: animation "DEALER" loaded
 jf @LD_IFP_2
 0002: jump @OK_IFP_2
 :LD_IFP_2
-04ED: load_animation "GYMNASIUM"
+04ED: load_animation "DEALER"
 0006: 30@ = 0
 :OK_IFP_2
 if
-    04EE: animation "parkour" loaded
+    04EE: animation "GANGS" loaded
 jf @LD_IFP_3
 0002: jump @OK_IFP_3
 :LD_IFP_3
-04ED: load_animation "parkour"
+04ED: load_animation "GANGS"
 0006: 30@ = 0
 :OK_IFP_3
 if
+    04EE: animation "ON_LOOKERS" loaded
+jf @LD_IFP_4
+0002: jump @OK_IFP_4
+:LD_IFP_4
+04ED: load_animation "ON_LOOKERS"
+0006: 30@ = 0
+:OK_IFP_4
+if
+    04EE: animation "PARK" loaded
+jf @LD_IFP_5
+0002: jump @OK_IFP_5
+:LD_IFP_5
+04ED: load_animation "PARK"
+0006: 30@ = 0
+:OK_IFP_5
+if
+    04EE: animation "PLAYIDLES" loaded
+jf @LD_IFP_6
+0002: jump @OK_IFP_6
+:LD_IFP_6
+04ED: load_animation "PLAYIDLES"
+0006: 30@ = 0
+:OK_IFP_6
+if
+    04EE: animation "RAPPING" loaded
+jf @LD_IFP_7
+0002: jump @OK_IFP_7
+:LD_IFP_7
+04ED: load_animation "RAPPING"
+0006: 30@ = 0
+:OK_IFP_7
+if
+    04EE: animation "SMOKING" loaded
+jf @LD_IFP_8
+0002: jump @OK_IFP_8
+:LD_IFP_8
+04ED: load_animation "SMOKING"
+0006: 30@ = 0
+:OK_IFP_8
+if
+    04EE: animation "parkour" loaded
+jf @LD_IFP_9
+0002: jump @OK_IFP_9
+:LD_IFP_9
+04ED: load_animation "parkour"
+0006: 30@ = 0
+:OK_IFP_9
+if
+    04EE: animation "parkour_3" loaded
+jf @LD_IFP_10
+0002: jump @OK_IFP_10
+:LD_IFP_10
+04ED: load_animation "parkour_3"
+0006: 30@ = 0
+:OK_IFP_10
+if
     0039: 30@ == 1
-jf @IFP_WAIT
+jf @IFP_RET
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
+:IFP_RET
 0051: return
-:IFP_WAIT
-0001: wait 200
+
+:HAS_ANY_TAG
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @ANY_0
+0006: 31@ = 1
+0051: return
+:ANY_0
+if
+    0039: 7@ == 9
+jf @ANY_1
+0006: 31@ = 1
+0051: return
+:ANY_1
+if
+    0039: 7@ == 12
+jf @ANY_2
+0006: 31@ = 1
+0051: return
+:ANY_2
+if
+    0039: 7@ == 13
+jf @ANY_3
+0006: 31@ = 1
+0051: return
+:ANY_3
+if
+    0039: 7@ == 14
+jf @ANY_4
+0006: 31@ = 1
+0051: return
+:ANY_4
+if
+    0039: 7@ == 15
+jf @ANY_5
+0006: 31@ = 1
+0051: return
+:ANY_5
+if
+    0039: 7@ == 17
+jf @ANY_6
+0006: 31@ = 1
+0051: return
+:ANY_6
+if
+    0039: 7@ == 18
+jf @ANY_7
+0006: 31@ = 1
+0051: return
+:ANY_7
+if
+    0039: 7@ == 19
+jf @ANY_8
+0006: 31@ = 1
+0051: return
+:ANY_8
+if
+    0039: 7@ == 20
+jf @ANY_9
+0006: 31@ = 1
+0051: return
+:ANY_9
+if
+    0039: 7@ == 21
+jf @ANY_10
+0006: 31@ = 1
+0051: return
+:ANY_10
+if
+    0039: 7@ == 22
+jf @ANY_11
+0006: 31@ = 1
+0051: return
+:ANY_11
+if
+    0039: 7@ == 23
+jf @ANY_12
+0006: 31@ = 1
+0051: return
+:ANY_12
+if
+    0039: 7@ == 26
+jf @ANY_13
+0006: 31@ = 1
+0051: return
+:ANY_13
+if
+    0039: 7@ == 27
+jf @ANY_14
+0006: 31@ = 1
+0051: return
+:ANY_14
+if
+    0039: 7@ == 28
+jf @ANY_15
+0006: 31@ = 1
+0051: return
+:ANY_15
+if
+    0039: 7@ == 29
+jf @ANY_16
+0006: 31@ = 1
+0051: return
+:ANY_16
+if
+    0039: 7@ == 30
+jf @ANY_17
+0006: 31@ = 1
+0051: return
+:ANY_17
+if
+    0039: 7@ == 38
+jf @ANY_18
+0006: 31@ = 1
+0051: return
+:ANY_18
+if
+    0039: 7@ == 40
+jf @ANY_19
+0006: 31@ = 1
+0051: return
+:ANY_19
+if
+    0039: 7@ == 41
+jf @ANY_20
+0006: 31@ = 1
+0051: return
+:ANY_20
+if
+    0039: 7@ == 43
+jf @ANY_21
+0006: 31@ = 1
+0051: return
+:ANY_21
+if
+    0039: 7@ == 44
+jf @ANY_22
+0006: 31@ = 1
+0051: return
+:ANY_22
+if
+    0039: 7@ == 45
+jf @ANY_23
+0006: 31@ = 1
+0051: return
+:ANY_23
+if
+    0039: 7@ == 46
+jf @ANY_24
+0006: 31@ = 1
+0051: return
+:ANY_24
+if
+    0039: 7@ == 47
+jf @ANY_25
+0006: 31@ = 1
+0051: return
+:ANY_25
+if
+    0039: 7@ == 48
+jf @ANY_26
+0006: 31@ = 1
+0051: return
+:ANY_26
+if
+    0039: 7@ == 49
+jf @ANY_27
+0006: 31@ = 1
+0051: return
+:ANY_27
+if
+    0039: 7@ == 50
+jf @ANY_28
+0006: 31@ = 1
+0051: return
+:ANY_28
+if
+    0039: 7@ == 51
+jf @ANY_29
+0006: 31@ = 1
+0051: return
+:ANY_29
+if
+    0039: 7@ == 52
+jf @ANY_30
+0006: 31@ = 1
+0051: return
+:ANY_30
+if
+    0039: 7@ == 53
+jf @ANY_31
+0006: 31@ = 1
+0051: return
+:ANY_31
+if
+    0039: 7@ == 55
+jf @ANY_32
+0006: 31@ = 1
+0051: return
+:ANY_32
+if
+    0039: 7@ == 56
+jf @ANY_33
+0006: 31@ = 1
+0051: return
+:ANY_33
+if
+    0039: 7@ == 57
+jf @ANY_34
+0006: 31@ = 1
+0051: return
+:ANY_34
+if
+    0039: 7@ == 58
+jf @ANY_35
+0006: 31@ = 1
+0051: return
+:ANY_35
+if
+    0039: 7@ == 59
+jf @ANY_36
+0006: 31@ = 1
+0051: return
+:ANY_36
+if
+    0039: 7@ == 60
+jf @ANY_37
+0006: 31@ = 1
+0051: return
+:ANY_37
+if
+    0039: 7@ == 72
+jf @ANY_38
+0006: 31@ = 1
+0051: return
+:ANY_38
+if
+    0039: 7@ == 73
+jf @ANY_39
+0006: 31@ = 1
+0051: return
+:ANY_39
+if
+    0039: 7@ == 87
+jf @ANY_40
+0006: 31@ = 1
+0051: return
+:ANY_40
+if
+    0039: 7@ == 88
+jf @ANY_41
+0006: 31@ = 1
+0051: return
+:ANY_41
+if
+    0039: 7@ == 90
+jf @ANY_42
+0006: 31@ = 1
+0051: return
+:ANY_42
+if
+    0039: 7@ == 91
+jf @ANY_43
+0006: 31@ = 1
+0051: return
+:ANY_43
+if
+    0039: 7@ == 93
+jf @ANY_44
+0006: 31@ = 1
+0051: return
+:ANY_44
+if
+    0039: 7@ == 94
+jf @ANY_45
+0006: 31@ = 1
+0051: return
+:ANY_45
+if
+    0039: 7@ == 95
+jf @ANY_46
+0006: 31@ = 1
+0051: return
+:ANY_46
+if
+    0039: 7@ == 96
+jf @ANY_47
+0006: 31@ = 1
+0051: return
+:ANY_47
+if
+    0039: 7@ == 98
+jf @ANY_48
+0006: 31@ = 1
+0051: return
+:ANY_48
+if
+    0039: 7@ == 100
+jf @ANY_49
+0006: 31@ = 1
+0051: return
+:ANY_49
+if
+    0039: 7@ == 101
+jf @ANY_50
+0006: 31@ = 1
+0051: return
+:ANY_50
+if
+    0039: 7@ == 102
+jf @ANY_51
+0006: 31@ = 1
+0051: return
+:ANY_51
+if
+    0039: 7@ == 103
+jf @ANY_52
+0006: 31@ = 1
+0051: return
+:ANY_52
+if
+    0039: 7@ == 104
+jf @ANY_53
+0006: 31@ = 1
+0051: return
+:ANY_53
+if
+    0039: 7@ == 105
+jf @ANY_54
+0006: 31@ = 1
+0051: return
+:ANY_54
+if
+    0039: 7@ == 106
+jf @ANY_55
+0006: 31@ = 1
+0051: return
+:ANY_55
+if
+    0039: 7@ == 107
+jf @ANY_56
+0006: 31@ = 1
+0051: return
+:ANY_56
+if
+    0039: 7@ == 108
+jf @ANY_57
+0006: 31@ = 1
+0051: return
+:ANY_57
+if
+    0039: 7@ == 109
+jf @ANY_58
+0006: 31@ = 1
+0051: return
+:ANY_58
+if
+    0039: 7@ == 110
+jf @ANY_59
+0006: 31@ = 1
+0051: return
+:ANY_59
+if
+    0039: 7@ == 114
+jf @ANY_60
+0006: 31@ = 1
+0051: return
+:ANY_60
+if
+    0039: 7@ == 115
+jf @ANY_61
+0006: 31@ = 1
+0051: return
+:ANY_61
+if
+    0039: 7@ == 116
+jf @ANY_62
+0006: 31@ = 1
+0051: return
+:ANY_62
+if
+    0039: 7@ == 117
+jf @ANY_63
+0006: 31@ = 1
+0051: return
+:ANY_63
+if
+    0039: 7@ == 118
+jf @ANY_64
+0006: 31@ = 1
+0051: return
+:ANY_64
+if
+    0039: 7@ == 120
+jf @ANY_65
+0006: 31@ = 1
+0051: return
+:ANY_65
+if
+    0039: 7@ == 121
+jf @ANY_66
+0006: 31@ = 1
+0051: return
+:ANY_66
+if
+    0039: 7@ == 122
+jf @ANY_67
+0006: 31@ = 1
+0051: return
+:ANY_67
+if
+    0039: 7@ == 123
+jf @ANY_68
+0006: 31@ = 1
+0051: return
+:ANY_68
+if
+    0039: 7@ == 138
+jf @ANY_69
+0006: 31@ = 1
+0051: return
+:ANY_69
+if
+    0039: 7@ == 139
+jf @ANY_70
+0006: 31@ = 1
+0051: return
+:ANY_70
+if
+    0039: 7@ == 140
+jf @ANY_71
+0006: 31@ = 1
+0051: return
+:ANY_71
+if
+    0039: 7@ == 141
+jf @ANY_72
+0006: 31@ = 1
+0051: return
+:ANY_72
+if
+    0039: 7@ == 142
+jf @ANY_73
+0006: 31@ = 1
+0051: return
+:ANY_73
+if
+    0039: 7@ == 147
+jf @ANY_74
+0006: 31@ = 1
+0051: return
+:ANY_74
+if
+    0039: 7@ == 148
+jf @ANY_75
+0006: 31@ = 1
+0051: return
+:ANY_75
+if
+    0039: 7@ == 150
+jf @ANY_76
+0006: 31@ = 1
+0051: return
+:ANY_76
+if
+    0039: 7@ == 154
+jf @ANY_77
+0006: 31@ = 1
+0051: return
+:ANY_77
+if
+    0039: 7@ == 173
+jf @ANY_78
+0006: 31@ = 1
+0051: return
+:ANY_78
+if
+    0039: 7@ == 174
+jf @ANY_79
+0006: 31@ = 1
+0051: return
+:ANY_79
+if
+    0039: 7@ == 175
+jf @ANY_80
+0006: 31@ = 1
+0051: return
+:ANY_80
+if
+    0039: 7@ == 187
+jf @ANY_81
+0006: 31@ = 1
+0051: return
+:ANY_81
+if
+    0039: 7@ == 188
+jf @ANY_82
+0006: 31@ = 1
+0051: return
+:ANY_82
+if
+    0039: 7@ == 203
+jf @ANY_83
+0006: 31@ = 1
+0051: return
+:ANY_83
+if
+    0039: 7@ == 204
+jf @ANY_84
+0006: 31@ = 1
+0051: return
+:ANY_84
+if
+    0039: 7@ == 209
+jf @ANY_85
+0006: 31@ = 1
+0051: return
+:ANY_85
+if
+    0039: 7@ == 210
+jf @ANY_86
+0006: 31@ = 1
+0051: return
+:ANY_86
+if
+    0039: 7@ == 233
+jf @ANY_87
+0006: 31@ = 1
+0051: return
+:ANY_87
+if
+    0039: 7@ == 244
+jf @ANY_88
+0006: 31@ = 1
+0051: return
+:ANY_88
+if
+    0039: 7@ == 246
+jf @ANY_89
+0006: 31@ = 1
+0051: return
+:ANY_89
+if
+    0039: 7@ == 247
+jf @ANY_90
+0006: 31@ = 1
+0051: return
+:ANY_90
+if
+    0039: 7@ == 248
+jf @ANY_91
+0006: 31@ = 1
+0051: return
+:ANY_91
+if
+    0039: 7@ == 254
+jf @ANY_92
+0006: 31@ = 1
+0051: return
+:ANY_92
+if
+    0039: 7@ == 280
+jf @ANY_93
+0006: 31@ = 1
+0051: return
+:ANY_93
+if
+    0039: 7@ == 281
+jf @ANY_94
+0006: 31@ = 1
+0051: return
+:ANY_94
+if
+    0039: 7@ == 282
+jf @ANY_95
+0006: 31@ = 1
+0051: return
+:ANY_95
+if
+    0039: 7@ == 283
+jf @ANY_96
+0006: 31@ = 1
+0051: return
+:ANY_96
+if
+    0039: 7@ == 284
+jf @ANY_97
+0006: 31@ = 1
+0051: return
+:ANY_97
+if
+    0039: 7@ == 288
+jf @ANY_98
+0006: 31@ = 1
+0051: return
+:ANY_98
+0051: return
+
+:TAG_CHK_CHILL
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @TC_CHILL_0
+0006: 31@ = 1
+0051: return
+:TC_CHILL_0
+if
+    0039: 7@ == 9
+jf @TC_CHILL_1
+0006: 31@ = 1
+0051: return
+:TC_CHILL_1
+if
+    0039: 7@ == 13
+jf @TC_CHILL_2
+0006: 31@ = 1
+0051: return
+:TC_CHILL_2
+if
+    0039: 7@ == 14
+jf @TC_CHILL_3
+0006: 31@ = 1
+0051: return
+:TC_CHILL_3
+if
+    0039: 7@ == 18
+jf @TC_CHILL_4
+0006: 31@ = 1
+0051: return
+:TC_CHILL_4
+if
+    0039: 7@ == 26
+jf @TC_CHILL_5
+0006: 31@ = 1
+0051: return
+:TC_CHILL_5
+if
+    0039: 7@ == 38
+jf @TC_CHILL_6
+0006: 31@ = 1
+0051: return
+:TC_CHILL_6
+if
+    0039: 7@ == 43
+jf @TC_CHILL_7
+0006: 31@ = 1
+0051: return
+:TC_CHILL_7
+if
+    0039: 7@ == 45
+jf @TC_CHILL_8
+0006: 31@ = 1
+0051: return
+:TC_CHILL_8
+if
+    0039: 7@ == 51
+jf @TC_CHILL_9
+0006: 31@ = 1
+0051: return
+:TC_CHILL_9
+if
+    0039: 7@ == 52
+jf @TC_CHILL_10
+0006: 31@ = 1
+0051: return
+:TC_CHILL_10
+if
+    0039: 7@ == 56
+jf @TC_CHILL_11
+0006: 31@ = 1
+0051: return
+:TC_CHILL_11
+if
+    0039: 7@ == 60
+jf @TC_CHILL_12
+0006: 31@ = 1
+0051: return
+:TC_CHILL_12
+if
+    0039: 7@ == 88
+jf @TC_CHILL_13
+0006: 31@ = 1
+0051: return
+:TC_CHILL_13
+if
+    0039: 7@ == 90
+jf @TC_CHILL_14
+0006: 31@ = 1
+0051: return
+:TC_CHILL_14
+if
+    0039: 7@ == 93
+jf @TC_CHILL_15
+0006: 31@ = 1
+0051: return
+:TC_CHILL_15
+if
+    0039: 7@ == 94
+jf @TC_CHILL_16
+0006: 31@ = 1
+0051: return
+:TC_CHILL_16
+if
+    0039: 7@ == 96
+jf @TC_CHILL_17
+0006: 31@ = 1
+0051: return
+:TC_CHILL_17
+if
+    0039: 7@ == 138
+jf @TC_CHILL_18
+0006: 31@ = 1
+0051: return
+:TC_CHILL_18
+if
+    0039: 7@ == 139
+jf @TC_CHILL_19
+0006: 31@ = 1
+0051: return
+:TC_CHILL_19
+if
+    0039: 7@ == 140
+jf @TC_CHILL_20
+0006: 31@ = 1
+0051: return
+:TC_CHILL_20
+if
+    0039: 7@ == 154
+jf @TC_CHILL_21
+0006: 31@ = 1
+0051: return
+:TC_CHILL_21
+if
+    0039: 7@ == 188
+jf @TC_CHILL_22
+0006: 31@ = 1
+0051: return
+:TC_CHILL_22
+if
+    0039: 7@ == 233
+jf @TC_CHILL_23
+0006: 31@ = 1
+0051: return
+:TC_CHILL_23
+0051: return
+
+:TAG_CHK_COP
+0006: 31@ = 0
+if
+    0039: 7@ == 280
+jf @TC_COP_0
+0006: 31@ = 1
+0051: return
+:TC_COP_0
+if
+    0039: 7@ == 281
+jf @TC_COP_1
+0006: 31@ = 1
+0051: return
+:TC_COP_1
+if
+    0039: 7@ == 282
+jf @TC_COP_2
+0006: 31@ = 1
+0051: return
+:TC_COP_2
+if
+    0039: 7@ == 283
+jf @TC_COP_3
+0006: 31@ = 1
+0051: return
+:TC_COP_3
+if
+    0039: 7@ == 284
+jf @TC_COP_4
+0006: 31@ = 1
+0051: return
+:TC_COP_4
+if
+    0039: 7@ == 288
+jf @TC_COP_5
+0006: 31@ = 1
+0051: return
+:TC_COP_5
+0051: return
+
+:TAG_CHK_DANCE
+0006: 31@ = 0
+if
+    0039: 7@ == 12
+jf @TC_DANCE_0
+0006: 31@ = 1
+0051: return
+:TC_DANCE_0
+if
+    0039: 7@ == 13
+jf @TC_DANCE_1
+0006: 31@ = 1
+0051: return
+:TC_DANCE_1
+if
+    0039: 7@ == 19
+jf @TC_DANCE_2
+0006: 31@ = 1
+0051: return
+:TC_DANCE_2
+if
+    0039: 7@ == 22
+jf @TC_DANCE_3
+0006: 31@ = 1
+0051: return
+:TC_DANCE_3
+if
+    0039: 7@ == 40
+jf @TC_DANCE_4
+0006: 31@ = 1
+0051: return
+:TC_DANCE_4
+if
+    0039: 7@ == 41
+jf @TC_DANCE_5
+0006: 31@ = 1
+0051: return
+:TC_DANCE_5
+if
+    0039: 7@ == 56
+jf @TC_DANCE_6
+0006: 31@ = 1
+0051: return
+:TC_DANCE_6
+if
+    0039: 7@ == 60
+jf @TC_DANCE_7
+0006: 31@ = 1
+0051: return
+:TC_DANCE_7
+if
+    0039: 7@ == 72
+jf @TC_DANCE_8
+0006: 31@ = 1
+0051: return
+:TC_DANCE_8
+if
+    0039: 7@ == 73
+jf @TC_DANCE_9
+0006: 31@ = 1
+0051: return
+:TC_DANCE_9
+if
+    0039: 7@ == 87
+jf @TC_DANCE_10
+0006: 31@ = 1
+0051: return
+:TC_DANCE_10
+if
+    0039: 7@ == 93
+jf @TC_DANCE_11
+0006: 31@ = 1
+0051: return
+:TC_DANCE_11
+if
+    0039: 7@ == 101
+jf @TC_DANCE_12
+0006: 31@ = 1
+0051: return
+:TC_DANCE_12
+if
+    0039: 7@ == 244
+jf @TC_DANCE_13
+0006: 31@ = 1
+0051: return
+:TC_DANCE_13
+if
+    0039: 7@ == 246
+jf @TC_DANCE_14
+0006: 31@ = 1
+0051: return
+:TC_DANCE_14
+0051: return
+
+:TAG_CHK_GANG
+0006: 31@ = 0
+if
+    0039: 7@ == 28
+jf @TC_GANG_0
+0006: 31@ = 1
+0051: return
+:TC_GANG_0
+if
+    0039: 7@ == 29
+jf @TC_GANG_1
+0006: 31@ = 1
+0051: return
+:TC_GANG_1
+if
+    0039: 7@ == 30
+jf @TC_GANG_2
+0006: 31@ = 1
+0051: return
+:TC_GANG_2
+if
+    0039: 7@ == 102
+jf @TC_GANG_3
+0006: 31@ = 1
+0051: return
+:TC_GANG_3
+if
+    0039: 7@ == 103
+jf @TC_GANG_4
+0006: 31@ = 1
+0051: return
+:TC_GANG_4
+if
+    0039: 7@ == 104
+jf @TC_GANG_5
+0006: 31@ = 1
+0051: return
+:TC_GANG_5
+if
+    0039: 7@ == 105
+jf @TC_GANG_6
+0006: 31@ = 1
+0051: return
+:TC_GANG_6
+if
+    0039: 7@ == 106
+jf @TC_GANG_7
+0006: 31@ = 1
+0051: return
+:TC_GANG_7
+if
+    0039: 7@ == 107
+jf @TC_GANG_8
+0006: 31@ = 1
+0051: return
+:TC_GANG_8
+if
+    0039: 7@ == 108
+jf @TC_GANG_9
+0006: 31@ = 1
+0051: return
+:TC_GANG_9
+if
+    0039: 7@ == 109
+jf @TC_GANG_10
+0006: 31@ = 1
+0051: return
+:TC_GANG_10
+if
+    0039: 7@ == 110
+jf @TC_GANG_11
+0006: 31@ = 1
+0051: return
+:TC_GANG_11
+if
+    0039: 7@ == 114
+jf @TC_GANG_12
+0006: 31@ = 1
+0051: return
+:TC_GANG_12
+if
+    0039: 7@ == 115
+jf @TC_GANG_13
+0006: 31@ = 1
+0051: return
+:TC_GANG_13
+if
+    0039: 7@ == 116
+jf @TC_GANG_14
+0006: 31@ = 1
+0051: return
+:TC_GANG_14
+if
+    0039: 7@ == 121
+jf @TC_GANG_15
+0006: 31@ = 1
+0051: return
+:TC_GANG_15
+if
+    0039: 7@ == 122
+jf @TC_GANG_16
+0006: 31@ = 1
+0051: return
+:TC_GANG_16
+if
+    0039: 7@ == 123
+jf @TC_GANG_17
+0006: 31@ = 1
+0051: return
+:TC_GANG_17
+if
+    0039: 7@ == 173
+jf @TC_GANG_18
+0006: 31@ = 1
+0051: return
+:TC_GANG_18
+if
+    0039: 7@ == 174
+jf @TC_GANG_19
+0006: 31@ = 1
+0051: return
+:TC_GANG_19
+if
+    0039: 7@ == 175
+jf @TC_GANG_20
+0006: 31@ = 1
+0051: return
+:TC_GANG_20
+if
+    0039: 7@ == 254
+jf @TC_GANG_21
+0006: 31@ = 1
+0051: return
+:TC_GANG_21
+0051: return
+
+:TAG_CHK_PARKOUR
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @TC_PARKOUR_0
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_0
+if
+    0039: 7@ == 13
+jf @TC_PARKOUR_1
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_1
+if
+    0039: 7@ == 21
+jf @TC_PARKOUR_2
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_2
+if
+    0039: 7@ == 22
+jf @TC_PARKOUR_3
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_3
+if
+    0039: 7@ == 23
+jf @TC_PARKOUR_4
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_4
+if
+    0039: 7@ == 41
+jf @TC_PARKOUR_5
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_5
+if
+    0039: 7@ == 48
+jf @TC_PARKOUR_6
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_6
+if
+    0039: 7@ == 93
+jf @TC_PARKOUR_7
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_7
+if
+    0039: 7@ == 101
+jf @TC_PARKOUR_8
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_8
+if
+    0039: 7@ == 102
+jf @TC_PARKOUR_9
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_9
+if
+    0039: 7@ == 103
+jf @TC_PARKOUR_10
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_10
+if
+    0039: 7@ == 104
+jf @TC_PARKOUR_11
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_11
+if
+    0039: 7@ == 105
+jf @TC_PARKOUR_12
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_12
+if
+    0039: 7@ == 106
+jf @TC_PARKOUR_13
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_13
+if
+    0039: 7@ == 107
+jf @TC_PARKOUR_14
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_14
+if
+    0039: 7@ == 108
+jf @TC_PARKOUR_15
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_15
+if
+    0039: 7@ == 114
+jf @TC_PARKOUR_16
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_16
+if
+    0039: 7@ == 138
+jf @TC_PARKOUR_17
+0006: 31@ = 1
+0051: return
+:TC_PARKOUR_17
+0051: return
+
+:TAG_CHK_PHONE
+0006: 31@ = 0
+if
+    0039: 7@ == 12
+jf @TC_PHONE_0
+0006: 31@ = 1
+0051: return
+:TC_PHONE_0
+if
+    0039: 7@ == 13
+jf @TC_PHONE_1
+0006: 31@ = 1
+0051: return
+:TC_PHONE_1
+if
+    0039: 7@ == 17
+jf @TC_PHONE_2
+0006: 31@ = 1
+0051: return
+:TC_PHONE_2
+if
+    0039: 7@ == 20
+jf @TC_PHONE_3
+0006: 31@ = 1
+0051: return
+:TC_PHONE_3
+if
+    0039: 7@ == 22
+jf @TC_PHONE_4
+0006: 31@ = 1
+0051: return
+:TC_PHONE_4
+if
+    0039: 7@ == 40
+jf @TC_PHONE_5
+0006: 31@ = 1
+0051: return
+:TC_PHONE_5
+if
+    0039: 7@ == 41
+jf @TC_PHONE_6
+0006: 31@ = 1
+0051: return
+:TC_PHONE_6
+if
+    0039: 7@ == 46
+jf @TC_PHONE_7
+0006: 31@ = 1
+0051: return
+:TC_PHONE_7
+if
+    0039: 7@ == 48
+jf @TC_PHONE_8
+0006: 31@ = 1
+0051: return
+:TC_PHONE_8
+if
+    0039: 7@ == 55
+jf @TC_PHONE_9
+0006: 31@ = 1
+0051: return
+:TC_PHONE_9
+if
+    0039: 7@ == 59
+jf @TC_PHONE_10
+0006: 31@ = 1
+0051: return
+:TC_PHONE_10
+if
+    0039: 7@ == 91
+jf @TC_PHONE_11
+0006: 31@ = 1
+0051: return
+:TC_PHONE_11
+if
+    0039: 7@ == 93
+jf @TC_PHONE_12
+0006: 31@ = 1
+0051: return
+:TC_PHONE_12
+if
+    0039: 7@ == 98
+jf @TC_PHONE_13
+0006: 31@ = 1
+0051: return
+:TC_PHONE_13
+if
+    0039: 7@ == 101
+jf @TC_PHONE_14
+0006: 31@ = 1
+0051: return
+:TC_PHONE_14
+if
+    0039: 7@ == 141
+jf @TC_PHONE_15
+0006: 31@ = 1
+0051: return
+:TC_PHONE_15
+if
+    0039: 7@ == 147
+jf @TC_PHONE_16
+0006: 31@ = 1
+0051: return
+:TC_PHONE_16
+if
+    0039: 7@ == 148
+jf @TC_PHONE_17
+0006: 31@ = 1
+0051: return
+:TC_PHONE_17
+if
+    0039: 7@ == 150
+jf @TC_PHONE_18
+0006: 31@ = 1
+0051: return
+:TC_PHONE_18
+if
+    0039: 7@ == 187
+jf @TC_PHONE_19
+0006: 31@ = 1
+0051: return
+:TC_PHONE_19
+0051: return
+
+:TAG_CHK_RAP
+0006: 31@ = 0
+if
+    0039: 7@ == 19
+jf @TC_RAP_0
+0006: 31@ = 1
+0051: return
+:TC_RAP_0
+if
+    0039: 7@ == 21
+jf @TC_RAP_1
+0006: 31@ = 1
+0051: return
+:TC_RAP_1
+if
+    0039: 7@ == 22
+jf @TC_RAP_2
+0006: 31@ = 1
+0051: return
+:TC_RAP_2
+if
+    0039: 7@ == 102
+jf @TC_RAP_3
+0006: 31@ = 1
+0051: return
+:TC_RAP_3
+if
+    0039: 7@ == 103
+jf @TC_RAP_4
+0006: 31@ = 1
+0051: return
+:TC_RAP_4
+if
+    0039: 7@ == 104
+jf @TC_RAP_5
+0006: 31@ = 1
+0051: return
+:TC_RAP_5
+if
+    0039: 7@ == 105
+jf @TC_RAP_6
+0006: 31@ = 1
+0051: return
+:TC_RAP_6
+if
+    0039: 7@ == 106
+jf @TC_RAP_7
+0006: 31@ = 1
+0051: return
+:TC_RAP_7
+if
+    0039: 7@ == 107
+jf @TC_RAP_8
+0006: 31@ = 1
+0051: return
+:TC_RAP_8
+if
+    0039: 7@ == 108
+jf @TC_RAP_9
+0006: 31@ = 1
+0051: return
+:TC_RAP_9
+if
+    0039: 7@ == 109
+jf @TC_RAP_10
+0006: 31@ = 1
+0051: return
+:TC_RAP_10
+if
+    0039: 7@ == 110
+jf @TC_RAP_11
+0006: 31@ = 1
+0051: return
+:TC_RAP_11
+if
+    0039: 7@ == 114
+jf @TC_RAP_12
+0006: 31@ = 1
+0051: return
+:TC_RAP_12
+if
+    0039: 7@ == 115
+jf @TC_RAP_13
+0006: 31@ = 1
+0051: return
+:TC_RAP_13
+if
+    0039: 7@ == 116
+jf @TC_RAP_14
+0006: 31@ = 1
+0051: return
+:TC_RAP_14
+if
+    0039: 7@ == 142
+jf @TC_RAP_15
+0006: 31@ = 1
+0051: return
+:TC_RAP_15
+0051: return
+
+:TAG_CHK_SMOKE
+0006: 31@ = 0
+if
+    0039: 7@ == 15
+jf @TC_SMOKE_0
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_0
+if
+    0039: 7@ == 21
+jf @TC_SMOKE_1
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_1
+if
+    0039: 7@ == 22
+jf @TC_SMOKE_2
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_2
+if
+    0039: 7@ == 27
+jf @TC_SMOKE_3
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_3
+if
+    0039: 7@ == 28
+jf @TC_SMOKE_4
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_4
+if
+    0039: 7@ == 29
+jf @TC_SMOKE_5
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_5
+if
+    0039: 7@ == 44
+jf @TC_SMOKE_6
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_6
+if
+    0039: 7@ == 47
+jf @TC_SMOKE_7
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_7
+if
+    0039: 7@ == 48
+jf @TC_SMOKE_8
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_8
+if
+    0039: 7@ == 50
+jf @TC_SMOKE_9
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_9
+if
+    0039: 7@ == 58
+jf @TC_SMOKE_10
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_10
+if
+    0039: 7@ == 95
+jf @TC_SMOKE_11
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_11
+if
+    0039: 7@ == 100
+jf @TC_SMOKE_12
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_12
+if
+    0039: 7@ == 101
+jf @TC_SMOKE_13
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_13
+if
+    0039: 7@ == 102
+jf @TC_SMOKE_14
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_14
+if
+    0039: 7@ == 103
+jf @TC_SMOKE_15
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_15
+if
+    0039: 7@ == 104
+jf @TC_SMOKE_16
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_16
+if
+    0039: 7@ == 105
+jf @TC_SMOKE_17
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_17
+if
+    0039: 7@ == 106
+jf @TC_SMOKE_18
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_18
+if
+    0039: 7@ == 107
+jf @TC_SMOKE_19
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_19
+if
+    0039: 7@ == 108
+jf @TC_SMOKE_20
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_20
+if
+    0039: 7@ == 109
+jf @TC_SMOKE_21
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_21
+if
+    0039: 7@ == 114
+jf @TC_SMOKE_22
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_22
+if
+    0039: 7@ == 247
+jf @TC_SMOKE_23
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_23
+if
+    0039: 7@ == 248
+jf @TC_SMOKE_24
+0006: 31@ = 1
+0051: return
+:TC_SMOKE_24
+0051: return
+
+:TAG_CHK_TAICHI
+0006: 31@ = 0
+if
+    0039: 7@ == 49
+jf @TC_TAICHI_0
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_0
+if
+    0039: 7@ == 53
+jf @TC_TAICHI_1
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_1
+if
+    0039: 7@ == 57
+jf @TC_TAICHI_2
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_2
+if
+    0039: 7@ == 117
+jf @TC_TAICHI_3
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_3
+if
+    0039: 7@ == 118
+jf @TC_TAICHI_4
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_4
+if
+    0039: 7@ == 120
+jf @TC_TAICHI_5
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_5
+if
+    0039: 7@ == 203
+jf @TC_TAICHI_6
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_6
+if
+    0039: 7@ == 204
+jf @TC_TAICHI_7
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_7
+if
+    0039: 7@ == 209
+jf @TC_TAICHI_8
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_8
+if
+    0039: 7@ == 210
+jf @TC_TAICHI_9
+0006: 31@ = 1
+0051: return
+:TC_TAICHI_9
 0051: return
 
 :VALIDATE_SET
@@ -377,11 +2034,18 @@ jf @IFP_WAIT
 if
     0039: 19@ == 0
 jf @VSET_NEXT_0
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -391,11 +2055,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 1
 jf @VSET_NEXT_1
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -405,11 +2076,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 2
 jf @VSET_NEXT_2
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour_3" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -419,11 +2097,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 3
 jf @VSET_NEXT_3
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -433,11 +2118,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 4
 jf @VSET_NEXT_4
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -447,11 +2139,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 5
 jf @VSET_NEXT_5
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -461,11 +2160,18 @@ jf @VSET_FAIL
 if
     0039: 19@ == 6
 jf @VSET_NEXT_6
+0050: gosub @TAG_CHK_PARKOUR
 if
-    0039: 8@ == 1
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableParkour"
+    0039: 6@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "parkour" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PARKOUR"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -475,8 +2181,15 @@ jf @VSET_FAIL
 if
     0039: 19@ == 7
 jf @VSET_NEXT_7
+0050: gosub @TAG_CHK_SMOKE
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableDance"
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "SMOKING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "SMOKE"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -486,8 +2199,15 @@ jf @VSET_FAIL
 if
     0039: 19@ == 8
 jf @VSET_NEXT_8
+0050: gosub @TAG_CHK_SMOKE
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableDance"
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "SMOKING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "SMOKE"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -497,8 +2217,12 @@ jf @VSET_FAIL
 if
     0039: 19@ == 9
 jf @VSET_NEXT_9
+0050: gosub @TAG_CHK_PHONE
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableGym"
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PHONE"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -508,8 +2232,15 @@ jf @VSET_FAIL
 if
     0039: 19@ == 10
 jf @VSET_NEXT_10
+0050: gosub @TAG_CHK_CHILL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnablePhone"
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "PLAYIDLES" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "CHILL"
 jf @VSET_OK
 if
     0039: 31@ == 1
@@ -519,14 +2250,222 @@ jf @VSET_FAIL
 if
     0039: 19@ == 11
 jf @VSET_NEXT_11
+0050: gosub @TAG_CHK_CHILL
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "SETS" key "EnableStreet"
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "PLAYIDLES" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "CHILL"
 jf @VSET_OK
 if
     0039: 31@ == 1
 jf @VSET_FAIL
 0002: jump @VSET_OK
 :VSET_NEXT_11
+if
+    0039: 19@ == 12
+jf @VSET_NEXT_12
+0050: gosub @TAG_CHK_CHILL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "PLAYIDLES" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "CHILL"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_12
+if
+    0039: 19@ == 13
+jf @VSET_NEXT_13
+0050: gosub @TAG_CHK_CHILL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "ON_LOOKERS" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "CHILL"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_13
+if
+    0039: 19@ == 14
+jf @VSET_NEXT_14
+0050: gosub @TAG_CHK_DANCE
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "DANCING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "DANCE"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_14
+if
+    0039: 19@ == 15
+jf @VSET_NEXT_15
+0050: gosub @TAG_CHK_DANCE
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "DANCING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "DANCE"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_15
+if
+    0039: 19@ == 16
+jf @VSET_NEXT_16
+0050: gosub @TAG_CHK_RAP
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "RAPPING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "RAP"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_16
+if
+    0039: 19@ == 17
+jf @VSET_NEXT_17
+0050: gosub @TAG_CHK_RAP
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "RAPPING" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "RAP"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_17
+if
+    0039: 19@ == 18
+jf @VSET_NEXT_18
+0050: gosub @TAG_CHK_GANG
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "DEALER" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "GANG"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_18
+if
+    0039: 19@ == 19
+jf @VSET_NEXT_19
+0050: gosub @TAG_CHK_GANG
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "GANGS" loaded
+jf @VSET_FAIL
+if
+    04EE: animation "DEALER" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "GANG"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_19
+if
+    0039: 19@ == 20
+jf @VSET_NEXT_20
+0050: gosub @TAG_CHK_TAICHI
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "PARK" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "TAICHI"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_20
+if
+    0039: 19@ == 21
+jf @VSET_NEXT_21
+0050: gosub @TAG_CHK_COP
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "COP_AMBIENT" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "COP"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_21
+if
+    0039: 19@ == 22
+jf @VSET_NEXT_22
+0050: gosub @TAG_CHK_COP
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "COP_AMBIENT" loaded
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "COP"
+jf @VSET_OK
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+0002: jump @VSET_OK
+:VSET_NEXT_22
 :VSET_FAIL
 0006: 31@ = 0
 0051: return
@@ -595,16 +2534,70 @@ if
 jf @DSP_11
 0002: jump @RUN_SET_11
 :DSP_11
+if
+    0039: 19@ == 12
+jf @DSP_12
+0002: jump @RUN_SET_12
+:DSP_12
+if
+    0039: 19@ == 13
+jf @DSP_13
+0002: jump @RUN_SET_13
+:DSP_13
+if
+    0039: 19@ == 14
+jf @DSP_14
+0002: jump @RUN_SET_14
+:DSP_14
+if
+    0039: 19@ == 15
+jf @DSP_15
+0002: jump @RUN_SET_15
+:DSP_15
+if
+    0039: 19@ == 16
+jf @DSP_16
+0002: jump @RUN_SET_16
+:DSP_16
+if
+    0039: 19@ == 17
+jf @DSP_17
+0002: jump @RUN_SET_17
+:DSP_17
+if
+    0039: 19@ == 18
+jf @DSP_18
+0002: jump @RUN_SET_18
+:DSP_18
+if
+    0039: 19@ == 19
+jf @DSP_19
+0002: jump @RUN_SET_19
+:DSP_19
+if
+    0039: 19@ == 20
+jf @DSP_20
+0002: jump @RUN_SET_20
+:DSP_20
+if
+    0039: 19@ == 21
+jf @DSP_21
+0002: jump @RUN_SET_21
+:DSP_21
+if
+    0039: 19@ == 22
+jf @DSP_22
+0002: jump @RUN_SET_22
+:DSP_22
 0002: jump @MAIN_LOOP
 
 :RUN_SET_0
-// pk_btwist_run (PARKOUR)
+// pk_round720 (PARKOUR)
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "run_civi" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 800
-0812: AS_actor -1 perform_animation "start_b-twist" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "b-twist" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "finish_b-twist" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1500
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
+0812: AS_actor -1 perform_animation "round_backflip720" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 900
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
@@ -616,66 +2609,11 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_1
-// pk_frontflip_roll (PARKOUR)
+// pk_frontcmb (PARKOUR)
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.2 0.0
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "sprint_civi" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 750
-0812: AS_actor -1 perform_animation "start_frontflips" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "frontflip" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "roll" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 1
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
-
-:RUN_SET_2
-// pk_backflip360_show (PARKOUR)
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "JOG_maleA" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 700
-0812: AS_actor -1 perform_animation "start_backflips" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "backflip360" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "roll" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 1
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
-
-:RUN_SET_3
-// pk_accuracy_jump (PARKOUR)
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "run_civi" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 850
-0812: AS_actor -1 perform_animation "start_accuracy" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "accuracy" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "finish_accuracy" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1200
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 2
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
-
-:RUN_SET_4
-// pk_handstand_hold (PARKOUR)
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 600
-0812: AS_actor -1 perform_animation "start_handstand" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "one_handstand" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "finish_handstand" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1100
+0812: AS_actor -1 perform_animation "frontcmb" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1500
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
@@ -687,12 +2625,12 @@ jf @EVT_AFTER_HUD
 00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
-:RUN_SET_5
-// pk_round720_combo (PARKOUR)
+:RUN_SET_2
+// pk_front_roll_front (PARKOUR)
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "sprint_civi" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 850
-0812: AS_actor -1 perform_animation "round_backflip720" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "roll" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
+0812: AS_actor -1 perform_animation "front-roll-front" IFP "parkour_3" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
 0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1600
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
@@ -704,14 +2642,66 @@ jf @EVT_AFTER_HUD
 00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
-:RUN_SET_6
-// pk_gainer_cork (PARKOUR)
+:RUN_SET_3
+// pk_btwist_chain (PARKOUR)
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.0 0.0
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "run_civi" IFP "PED" framedelta 4.0 loopA 1 lockX 1 lockY 1 lockF 0 time 800
-0812: AS_actor -1 perform_animation "start_gainerflips" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "gainer360" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "finish_flyroll" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
-0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1300
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1100
+0812: AS_actor -1 perform_animation "start_b-twist" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "b-twist" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "finish_b-twist" IFP "parkour" framedelta 6.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 900
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 2
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_4
+// pk_round_blansh (PARKOUR)
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset 0.0 2.4 0.0
+0615: define_AS_pack_begin 9@
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 6 time 1200
+0812: AS_actor -1 perform_animation "round_blansh" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_5
+// pk_backflip_place (PARKOUR)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 600
+0812: AS_actor -1 perform_animation "backflip_on_place" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 900
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVPK' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_6
+// pk_handstand (PARKOUR)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "IDLE_stance" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 600
+0812: AS_actor -1 perform_animation "handstand" IFP "parkour" framedelta 4.0 loopA 0 lockX 1 lockY 1 lockF 0 time -1
+0812: AS_actor -1 perform_animation "IDLE_tired" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1200
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
@@ -723,61 +2713,43 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_7
-// dance_street_groove (DANCE)
+// smoke_full (SMOKE)
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1100
-0812: AS_actor -1 perform_animation "dnce_M_a" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2400
-0812: AS_actor -1 perform_animation "dnce_M_b" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2400
-0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1200
+0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "M_smk_drag" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "M_smk_tap" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "M_smk_out" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
-0006: 1@ = 1
+0006: 1@ = 0
 if
     0039: 29@ == 1
 jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVDN' time 1800 flag 1
+00BC: show_text_highpriority GXT 'ALVSM' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_8
-// dance_freestyle (DANCE)
+// smoke_quick (SMOKE)
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "DAN_Loop_A" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1500
-0812: AS_actor -1 perform_animation "DAN_Left_A" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0812: AS_actor -1 perform_animation "DAN_Right_A" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0812: AS_actor -1 perform_animation "DAN_Up_A" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1400
-0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1100
+0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "M_smk_loop" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "M_smk_out" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
-0006: 1@ = 1
+0006: 1@ = 0
 if
     0039: 29@ == 1
 jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVDN' time 1800 flag 1
+00BC: show_text_highpriority GXT 'ALVSM' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_9
-// gym_shadowbox_pro (GYM)
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "FIGHTIDLE" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 800
-0812: AS_actor -1 perform_animation "GYMshadowbox" IFP "GYMNASIUM" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3400
-0812: AS_actor -1 perform_animation "gym_tread_tired" IFP "GYMNASIUM" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1600
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 2
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVGM' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
-
-:RUN_SET_10
-// phone_quick_call (PHONE)
+// phone_call (PHONE)
 0615: define_AS_pack_begin 9@
 0812: AS_actor -1 perform_animation "phone_in" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "phone_talk" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3800
+0812: AS_actor -1 perform_animation "phone_talk" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 4500
 0812: AS_actor -1 perform_animation "phone_out" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
@@ -789,13 +2761,10 @@ jf @EVT_AFTER_HUD
 00BC: show_text_highpriority GXT 'ALVPH' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
-:RUN_SET_11
-// street_chill_vibe (STREET)
+:RUN_SET_10
+// chill_stretch (CHILL)
 0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "gum_eat" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1600
-0812: AS_actor -1 perform_animation "roadcross" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 1500
-0812: AS_actor -1 perform_animation "Idle_Gang1" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2400
-0812: AS_actor -1 perform_animation "endchat_01" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "stretch" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
@@ -803,373 +2772,206 @@ jf @EVT_AFTER_HUD
 if
     0039: 29@ == 1
 jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVST' time 1800 flag 1
+00BC: show_text_highpriority GXT 'ALVCH' time 1800 flag 1
 0002: jump @EVT_AFTER_HUD
 
-:CHECK_PARKOUR_LIST
-0006: 8@ = 0
-if
-    0019: 24@ > 0
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M0"
-jf @PKL_1
-if
-    003B: 7@ == 31@
-jf @PKL_1
-0006: 8@ = 1
-0051: return
-:PKL_1
-if
-    0019: 24@ > 1
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M1"
-jf @PKL_2
-if
-    003B: 7@ == 31@
-jf @PKL_2
-0006: 8@ = 1
-0051: return
-:PKL_2
-if
-    0019: 24@ > 2
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M2"
-jf @PKL_3
-if
-    003B: 7@ == 31@
-jf @PKL_3
-0006: 8@ = 1
-0051: return
-:PKL_3
-if
-    0019: 24@ > 3
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M3"
-jf @PKL_4
-if
-    003B: 7@ == 31@
-jf @PKL_4
-0006: 8@ = 1
-0051: return
-:PKL_4
-if
-    0019: 24@ > 4
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M4"
-jf @PKL_5
-if
-    003B: 7@ == 31@
-jf @PKL_5
-0006: 8@ = 1
-0051: return
-:PKL_5
-if
-    0019: 24@ > 5
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M5"
-jf @PKL_6
-if
-    003B: 7@ == 31@
-jf @PKL_6
-0006: 8@ = 1
-0051: return
-:PKL_6
-if
-    0019: 24@ > 6
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M6"
-jf @PKL_7
-if
-    003B: 7@ == 31@
-jf @PKL_7
-0006: 8@ = 1
-0051: return
-:PKL_7
-if
-    0019: 24@ > 7
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M7"
-jf @PKL_8
-if
-    003B: 7@ == 31@
-jf @PKL_8
-0006: 8@ = 1
-0051: return
-:PKL_8
-if
-    0019: 24@ > 8
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M8"
-jf @PKL_9
-if
-    003B: 7@ == 31@
-jf @PKL_9
-0006: 8@ = 1
-0051: return
-:PKL_9
-if
-    0019: 24@ > 9
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M9"
-jf @PKL_10
-if
-    003B: 7@ == 31@
-jf @PKL_10
-0006: 8@ = 1
-0051: return
-:PKL_10
-if
-    0019: 24@ > 10
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M10"
-jf @PKL_11
-if
-    003B: 7@ == 31@
-jf @PKL_11
-0006: 8@ = 1
-0051: return
-:PKL_11
-if
-    0019: 24@ > 11
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M11"
-jf @PKL_12
-if
-    003B: 7@ == 31@
-jf @PKL_12
-0006: 8@ = 1
-0051: return
-:PKL_12
-if
-    0019: 24@ > 12
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M12"
-jf @PKL_13
-if
-    003B: 7@ == 31@
-jf @PKL_13
-0006: 8@ = 1
-0051: return
-:PKL_13
-if
-    0019: 24@ > 13
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M13"
-jf @PKL_14
-if
-    003B: 7@ == 31@
-jf @PKL_14
-0006: 8@ = 1
-0051: return
-:PKL_14
-if
-    0019: 24@ > 14
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M14"
-jf @PKL_15
-if
-    003B: 7@ == 31@
-jf @PKL_15
-0006: 8@ = 1
-0051: return
-:PKL_15
-if
-    0019: 24@ > 15
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M15"
-jf @PKL_16
-if
-    003B: 7@ == 31@
-jf @PKL_16
-0006: 8@ = 1
-0051: return
-:PKL_16
-if
-    0019: 24@ > 16
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M16"
-jf @PKL_17
-if
-    003B: 7@ == 31@
-jf @PKL_17
-0006: 8@ = 1
-0051: return
-:PKL_17
-if
-    0019: 24@ > 17
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M17"
-jf @PKL_18
-if
-    003B: 7@ == 31@
-jf @PKL_18
-0006: 8@ = 1
-0051: return
-:PKL_18
-if
-    0019: 24@ > 18
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M18"
-jf @PKL_19
-if
-    003B: 7@ == 31@
-jf @PKL_19
-0006: 8@ = 1
-0051: return
-:PKL_19
-if
-    0019: 24@ > 19
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M19"
-jf @PKL_20
-if
-    003B: 7@ == 31@
-jf @PKL_20
-0006: 8@ = 1
-0051: return
-:PKL_20
-if
-    0019: 24@ > 20
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M20"
-jf @PKL_21
-if
-    003B: 7@ == 31@
-jf @PKL_21
-0006: 8@ = 1
-0051: return
-:PKL_21
-if
-    0019: 24@ > 21
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M21"
-jf @PKL_22
-if
-    003B: 7@ == 31@
-jf @PKL_22
-0006: 8@ = 1
-0051: return
-:PKL_22
-if
-    0019: 24@ > 22
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M22"
-jf @PKL_23
-if
-    003B: 7@ == 31@
-jf @PKL_23
-0006: 8@ = 1
-0051: return
-:PKL_23
-if
-    0019: 24@ > 23
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M23"
-jf @PKL_24
-if
-    003B: 7@ == 31@
-jf @PKL_24
-0006: 8@ = 1
-0051: return
-:PKL_24
-if
-    0019: 24@ > 24
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M24"
-jf @PKL_25
-if
-    003B: 7@ == 31@
-jf @PKL_25
-0006: 8@ = 1
-0051: return
-:PKL_25
-if
-    0019: 24@ > 25
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M25"
-jf @PKL_26
-if
-    003B: 7@ == 31@
-jf @PKL_26
-0006: 8@ = 1
-0051: return
-:PKL_26
-if
-    0019: 24@ > 26
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M26"
-jf @PKL_27
-if
-    003B: 7@ == 31@
-jf @PKL_27
-0006: 8@ = 1
-0051: return
-:PKL_27
-if
-    0019: 24@ > 27
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M27"
-jf @PKL_28
-if
-    003B: 7@ == 31@
-jf @PKL_28
-0006: 8@ = 1
-0051: return
-:PKL_28
-if
-    0019: 24@ > 28
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M28"
-jf @PKL_29
-if
-    003B: 7@ == 31@
-jf @PKL_29
-0006: 8@ = 1
-0051: return
-:PKL_29
-if
-    0019: 24@ > 29
-jf @PKL_END
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "M29"
-jf @PKL_30
-if
-    003B: 7@ == 31@
-jf @PKL_30
-0006: 8@ = 1
-0051: return
-:PKL_30
-:PKL_END
-0051: return
+:RUN_SET_11
+// chill_strleg (CHILL)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "strleg" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVCH' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_12
+// chill_watch (CHILL)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "time" IFP "PLAYIDLES" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVCH' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_13
+// chill_lookaround (CHILL)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "lkaround_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "lkaround_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "lkaround_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVCH' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_14
+// dance_groove (DANCE)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "dnce_M_a" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dnce_M_b" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dnce_M_c" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dnce_M_d" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVDN' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_15
+// dance_freestyle (DANCE)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "DAN_Loop_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "DAN_Left_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "DAN_Right_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "DAN_Up_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVDN' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_16
+// rap_flow_a (RAP)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "RAP_A_IN" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_A_Loop" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_A_Loop" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_A_OUT" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVRP' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_17
+// rap_flow_b (RAP)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "RAP_B_IN" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_B_Loop" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_B_Loop" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "RAP_B_OUT" IFP "RAPPING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 1
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVRP' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_18
+// gang_chill (GANG)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "DEALER_IDLE" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "DEALER_IDLE_01" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVGN' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_19
+// gang_hood (GANG)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Invite_Yes" IFP "GANGS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "DEALER_IDLE_02" IFP "DEALER" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVGN' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_20
+// taichi_flow (TAICHI)
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 0@
+0812: AS_actor -1 perform_animation "Tai_Chi_in" IFP "PARK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Tai_Chi_Loop" IFP "PARK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Tai_Chi_Out" IFP "PARK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 2
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVTC' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_21
+// cop_patrol_watch (COP)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Coplook_in" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Coplook_watch" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Coplook_think" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Coplook_out" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVCP' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
+
+:RUN_SET_22
+// cop_patrol_nod (COP)
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Coplook_in" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Coplook_nod" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Coplook_out" IFP "COP_AMBIENT" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 1@ = 0
+if
+    0039: 29@ == 1
+jf @EVT_AFTER_HUD
+00BC: show_text_highpriority GXT 'ALVCP' time 1800 flag 1
+0002: jump @EVT_AFTER_HUD
 
 :LOAD_CONFIG
 if
@@ -1177,15 +2979,13 @@ if
 jf @CFG_FAIL
 0085: 10@ = 31@
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
-
 if
     0AF2: 15@ = get_float_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Radius"
 jf @CFG_CH
 if
     0023: 5.0 > 15@
 jf @CFG_CH
-0007: 15@ = 20.0
-
+0007: 15@ = 22.0
 :CFG_CH
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Chance"
@@ -1194,7 +2994,6 @@ if
     0019: 31@ > 0
 jf @CFG_CD
 0085: 16@ = 31@
-
 :CFG_CD
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "CooldownMs"
@@ -1203,50 +3002,26 @@ if
     0029: 31@ >= 500
 jf @CFG_PCD
 0085: 17@ = 31@
-
 :CFG_PCD
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "PedCooldownMs"
-jf @CFG_ALL
+jf @CFG_RM
 if
     0029: 31@ >= 2000
-jf @CFG_ALL
+jf @CFG_RM
 0085: 18@ = 31@
-
-:CFG_ALL
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "AllPedsParkour"
-jf @CFG_RMAX
-0085: 20@ = 31@
-
-:CFG_RMAX
+:CFG_RM
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "ReactMax"
-jf @CFG_DBG
+jf @CFG_DB
 0085: 22@ = 31@
-
-:CFG_DBG
+:CFG_DB
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "DebugMsg"
-jf @CFG_CNT
+jf @CFG_DN
 0085: 29@ = 31@
-
-:CFG_CNT
-if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "PARKOUR_LIST" key "Count"
-jf @CFG_FALLBACK
-if
-    0019: 31@ > 0
-jf @CFG_FALLBACK
-0085: 24@ = 31@
-0AF1: write_int 24@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Count"
+:CFG_DN
 0051: return
-
-:CFG_FALLBACK
-0006: 20@ = 1
-0051: return
-
 :CFG_FAIL
 0006: 10@ = 1
-0006: 20@ = 1
 0051: return
