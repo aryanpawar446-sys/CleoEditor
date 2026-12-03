@@ -253,7 +253,7 @@ jf @EVT_LOG
 // SAFE COUPLE PROPOSAL & BEACH ROMANCE (Max 2 AS sequences)
 // ==========================================================
 // ==========================================================
-// v16 FULL COUPLE STORIES + REAL PROPS + CAMERA BYSTANDER
+// v16.1 LIVE COUPLE STORIES (Bridges + Exact Flower + Beach Fix)
 // ==========================================================
 :TRY_COUPLE
 if
@@ -374,8 +374,7 @@ if
     0039: 31@ == 1
 jf @TC_NXTF
 
-// Determine Story Type in 8@ (0=Prop+Dance+Kiss, 1=BeachFull, 2=Dance+Prop+Kiss, 3=Argue+Sorry+Kiss)
-0006: 8@ = 0
+// Check Beach Pair FIRST while 8@ still holds Female Model ID!
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
 jf @PICK_ST_VAR
@@ -405,7 +404,7 @@ jf @PV_2
 :PV_2
 0006: 8@ = 3
 
-// --- APPROACH (NO TELEPORT, SMOOTH WALK + WAVE) ---
+// --- APPROACH (SMOOTH WALK + WAVE, ZERO TELEPORT) ---
 :CPL_APPROACH
 0006: 20@ = -1
 0687: clear_actor 5@ task
@@ -452,13 +451,17 @@ jf @CPL_STORY_GO
 :CPL_STORY_GO
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 
 if
     0039: 8@ == 1
 jf @CHK_ST2
-// === STORY 1: BEACH FULL ROMANCE ===
-0050: gosub @DO_FLIRT_CHAT
+// === STORY 1: BEACH FULL ROMANCE (WITH NATURAL BRIDGES) ===
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -466,8 +469,20 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 0050: gosub @DO_KISS_01
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -477,8 +492,12 @@ jf @CPL_ABORT
 if
     0039: 8@ == 2
 jf @CHK_ST3
-// === STORY 2: COUPLE DANCE -> FLOWER PROPOSAL -> KISS ===
+// === STORY 2: COUPLE DANCE -> BRIDGE -> PROPOSAL -> BRIDGE -> KISS ===
 0050: gosub @DO_COUPLE_DANCE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -486,8 +505,20 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 0050: gosub @DO_KISS_03
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -497,7 +528,7 @@ jf @CPL_ABORT
 if
     0039: 8@ == 3
 jf @ST_CLASSIC
-// === STORY 3: LOVERS ARGUE -> SORRY FLOWERS -> MAKEUP KISS ===
+// === STORY 3: LOVERS ARGUE -> BRIDGE -> SORRY FLOWERS -> MAKEUP KISS ===
 if
     0039: 29@ == 1
 jf @ST3_A
@@ -506,12 +537,20 @@ jf @ST3_A
 0050: gosub @LOCK_PAIR_FACE
 0605: actor 5@ perform_animation "GF_StreetArgue_01" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "GF_StreetArgue_02" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 4400
+0006: 25@ = 4500
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -520,15 +559,23 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 0002: jump @CPL_END_STORY
 
 :ST_CLASSIC
-// === STORY 0: CHAT -> PROPOSAL -> COUPLE DANCE -> KISS ===
-0050: gosub @DO_FLIRT_CHAT
+// === STORY 0: CHAT -> PROPOSAL -> BRIDGE -> COUPLE DANCE -> BRIDGE -> KISS ===
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -537,23 +584,57 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 0050: gosub @DO_KISS_02
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 0002: jump @CPL_END_STORY
 
-// --- REUSABLE STORY BEATS ---
-:DO_FLIRT_CHAT
+// --- NATURAL BRIDGES (IDLE PAUSE & CHITCHAT) ---
+:DO_BRIDGE_IDLE
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "IDLE_chat" IFP "PED" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "IDLE_chat" IFP "PED" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 3200
+0605: actor 5@ perform_animation "IDLE_stance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
+0006: 25@ = 1200
 0050: gosub @SAFE_WAIT_PAIR
 0051: return
 
+:DO_BRIDGE_CHAT
+0050: gosub @LOCK_PAIR_FACE
+0209: 31@ = random_int_in_ranges 0 2
+if
+    0039: 31@ == 0
+jf @DBC_B
+0605: actor 5@ perform_animation "IDLE_chat" IFP "PED" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "endchat_01" IFP "PED" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @DBC_W
+:DBC_B
+0605: actor 5@ perform_animation "endchat_02" IFP "PED" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "IDLE_chat" IFP "PED" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+:DBC_W
+0006: 25@ = 2600
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @DBC_RET
+0605: actor 5@ perform_animation "IDLE_stance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 900
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 900
+0006: 25@ = 800
+0050: gosub @SAFE_WAIT_PAIR
+:DBC_RET
+0051: return
+
+// --- EXACT SYNCED FLOWER PROPOSAL (3500ms HAND CONTACT) ---
 :DO_PROPOSAL_HANDOFF
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_SOFT
 if
     0248: model 325 available
 jf @PRH_NOFLW
@@ -567,12 +648,12 @@ if
 jf @PRH_W1
 00BC: show_text_highpriority GXT 'ALVPR' time 2600 flag 1
 :PRH_W1
-0006: 25@ = 2600
+// Wait until 3500ms (Female hands reach forward & meet Male hands!)
+0006: 25@ = 3500
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @PRH_RET
-// Exact Mid-Animation Flower Handoff: Male -> Female!
 01B9: set_actor 5@ armed_weapon_to 0
 if
     0248: model 325 available
@@ -580,16 +661,17 @@ jf @PRH_W2
 01B2: give_actor 6@ weapon 14 ammo 1
 01B9: set_actor 6@ armed_weapon_to 14
 :PRH_W2
-0006: 25@ = 2700
+// Remaining 1900ms: Female pulls bouquet in & finishes gift_get
+0006: 25@ = 1900
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @PRH_RET
-// Happy Reaction while Female holds the bouquet!
+// Natural happy reaction while Female keeps holding flowers
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "bd_clap" IFP "DANCING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "bd_clap1" IFP "DANCING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 2200
+0605: actor 5@ perform_animation "bd_clap" IFP "DANCING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "bd_clap1" IFP "DANCING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 1600
 0050: gosub @SAFE_WAIT_PAIR
 :PRH_RET
 0051: return
@@ -617,7 +699,7 @@ jf @DCD_RET
 0051: return
 
 :DO_KISS_01
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_SOFT
 0605: actor 5@ perform_animation "Playa_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -630,7 +712,7 @@ jf @DK1_W
 0051: return
 
 :DO_KISS_02
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_SOFT
 0605: actor 5@ perform_animation "Playa_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -643,7 +725,7 @@ jf @DK2_W
 0051: return
 
 :DO_KISS_03
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_SOFT
 0605: actor 5@ perform_animation "Playa_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -659,7 +741,7 @@ jf @DK3_W
 0006: 19@ = 0
 :HSPOT_LOOP
 if
-    001D: 4 > 19@
+    002B: 3 >= 19@
 jf @HSPOT_FB
 if
     0039: 19@ == 0
@@ -767,7 +849,11 @@ jf @HWALK_LOOP
 :CPL_SEX_START
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
-0050: gosub @ALIGN_PAIR_1M
+0050: gosub @ALIGN_PAIR_EXACT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 if
     0039: 29@ == 1
 jf @CPL_CW
@@ -776,15 +862,6 @@ jf @CPL_CW
 0006: 20@ = -1
 0006: 1@ = 2
 0050: gosub @DO_SPECTATORS
-
-// Soft warm-up before romance (1.2s)
-0605: actor 5@ perform_animation "IDLE_stance" IFP "PED" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 0 time 1200
-0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 0 time 1200
-0006: 25@ = 1000
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
 
 // Phase 1: SEX_1 at 0.28x (6.2s)
 0605: actor 5@ perform_animation "SEX_1_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6800
@@ -870,12 +947,16 @@ jf @CPL_POST_SEX
 01B9: set_actor 20@ armed_weapon_to 0
 0006: 20@ = -1
 
-// Soft breather + close couple walk (6m) -> Final Kiss -> Ending
+// Soft breather + chitchat bridge -> Close walk -> Bridge -> Final Kiss
 :CPL_POST_SEX
-0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
-0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
-0006: 25@ = 1400
+0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
+0006: 25@ = 2000
 0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -893,9 +974,17 @@ jf @CPL_FIN_KISS
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
 
 :CPL_FIN_KISS
 0050: gosub @DO_KISS_03
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -905,7 +994,6 @@ jf @CPL_ABORT
 if
     0039: 19@ == 0
 jf @CPL_END_SEP
-// 50%: Walk away TOGETHER shoulder-to-shoulder
 04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.28 18.0 0.0
 04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.28 18.0 0.0
 05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 10000
@@ -913,7 +1001,6 @@ jf @CPL_END_SEP
 0002: jump @CPL_DONE
 
 :CPL_END_SEP
-// 50%: Goodbye wave & separate ways
 0050: gosub @LOCK_PAIR_FACE
 0605: actor 5@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
@@ -966,7 +1053,7 @@ jf @CPL_DONE
 0006: 31@ = 0
 0051: return
 
-// --- HELPERS: EXACT 1.0M ALIGN + FACE LOCK + 100MS SPEED LOCK ---
+// --- HELPERS: FACE LOCK, SOFT ALIGN (NO POP) & EXACT ALIGN ---
 :LOCK_PAIR_FACE
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 00A0: store_actor 6@ position_to 9@ 26@ 31@
@@ -983,7 +1070,24 @@ jf @LPF_OK
 0173: set_actor 6@ Z_angle_to 26@
 0051: return
 
-:ALIGN_PAIR_1M
+:ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+00A0: store_actor 6@ position_to 9@ 26@ 31@
+0509: 31@ = distance_between_XY 2@ 3@ and 9@ 26@
+if
+    0023: 0.80 > 31@
+jf @APS_HI
+0002: jump @ALIGN_PAIR_EXACT
+:APS_HI
+if
+    0021: 31@ >= 1.25
+jf @APS_RET
+0002: jump @ALIGN_PAIR_EXACT
+:APS_RET
+0051: return
+
+:ALIGN_PAIR_EXACT
 0050: gosub @LOCK_PAIR_FACE
 04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.0 0.0
 02CE: 4@ = ground_z_at 2@ 3@ 4@
@@ -1031,7 +1135,6 @@ jf @SWP_BAD
 :SWP_OK
 0051: return
 
-// Continuous 100ms Speed Lock (0393) + Live Camera Photographer Snap
 :SEX_SYNC_TICK
 0006: 31@ = 1
 0006: 1@ = 0
@@ -1184,9 +1287,6 @@ jf @SST_LOOP
 :SST_OK
 0051: return
 
-// ==========================================================
-// SPECTATORS + CAMERA PHOTOGRAPHER (0 Sequence Slots)
-// ==========================================================
 :DO_SPECTATORS
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 0006: 25@ = 0
@@ -1205,7 +1305,7 @@ if
     0039: 1@ == 2
 jf @SPEC_C1
 if
-    001D: 3 > 8@
+    002B: 2 >= 8@
 jf @SPEC_RET
 0002: jump @SPEC_FND
 :SPEC_C1
@@ -1277,7 +1377,6 @@ jf @SPEC_BEACH_CHK
 0002: jump @SPEC_INC
 
 :SPEC_BEACH_CHK
-// First beach bystander becomes Camera Photographer!
 if
     0039: 1@ == 2
 jf @SPEC_SURP
@@ -1315,9 +1414,6 @@ jf @SPEC_S2
 :SPEC_RET
 0051: return
 
-// ==========================================================
-// REAL PROPS: PHONE CALL (330) + SMOKING CIGAR (1485) & SMOKE
-// ==========================================================
 :DO_REAL_PHONE
 0687: clear_actor 5@ task
 if
@@ -1387,7 +1483,6 @@ jf @RS_CLEAN
 if
     0039: 31@ == 1
 jf @RS_CLEAN
-// Real Exhale Smoke Cloud at mouth!
 0669: 24@ = attach_particle "exhale" to_actor 5@ offset 0.0 0.14 0.62 flag 1
 064C: make_particle 24@ visible
 0006: 25@ = 2000
