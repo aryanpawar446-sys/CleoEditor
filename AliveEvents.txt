@@ -20,6 +20,9 @@
 0006: 30@ = 0
 0001: wait 2500
 0247: load_model 325
+0247: load_model 330
+0247: load_model 367
+0247: load_model 1485
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
@@ -250,7 +253,7 @@ jf @EVT_LOG
 // SAFE COUPLE PROPOSAL & BEACH ROMANCE (Max 2 AS sequences)
 // ==========================================================
 // ==========================================================
-// v15 LIVE COUPLE STORY (Zero Teleport, 0 Sequence Slots)
+// v16 FULL COUPLE STORIES + REAL PROPS + CAMERA BYSTANDER
 // ==========================================================
 :TRY_COUPLE
 if
@@ -264,6 +267,9 @@ if
 jf @CPL_FAIL
 if
     04EE: animation "ON_LOOKERS" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "CAMERA" loaded
 jf @CPL_FAIL
 
 0006: 20@ = 0
@@ -368,39 +374,48 @@ if
     0039: 31@ == 1
 jf @TC_NXTF
 
-0006: 20@ = 1
+// Determine Story Type in 8@ (0=Prop+Dance+Kiss, 1=BeachFull, 2=Dance+Prop+Kiss, 3=Argue+Sorry+Kiss)
+0006: 8@ = 0
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
-jf @CPL_RUN
+jf @PICK_ST_VAR
 if
     0039: 31@ == 1
-jf @CPL_RUN
+jf @PICK_ST_VAR
 0050: gosub @CHK_BEACH_BOTH
 if
     0039: 31@ == 1
-jf @CPL_RUN
-0006: 20@ = 2
+jf @PICK_ST_VAR
+0006: 8@ = 1
+0002: jump @CPL_APPROACH
 
-// --- STAGE 1: SMOOTH APPROACH (NO TELEPORT) ---
-:CPL_RUN
+:PICK_ST_VAR
+0209: 31@ = random_int_in_ranges 0 3
 if
-    0248: model 325 available
-jf @CPL_LDM
-01B2: give_actor 5@ weapon 14 ammo 1
-01B9: set_actor 5@ armed_weapon_to 14
-0002: jump @CPL_ACT
-:CPL_LDM
-0247: load_model 325
+    0039: 31@ == 0
+jf @PV_1
+0006: 8@ = 0
+0002: jump @CPL_APPROACH
+:PV_1
+if
+    0039: 31@ == 1
+jf @PV_2
+0006: 8@ = 2
+0002: jump @CPL_APPROACH
+:PV_2
+0006: 8@ = 3
 
-:CPL_ACT
+// --- APPROACH (NO TELEPORT, SMOOTH WALK + WAVE) ---
+:CPL_APPROACH
+0006: 20@ = -1
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 4000
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.10 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 3800
+0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 4200
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.05 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 4000
 
-0006: 25@ = 3800
+0006: 25@ = 4000
 :WAPP_LOOP
 if
     0019: 25@ > 0
@@ -426,79 +441,221 @@ jf @CPL_ABORT
 00A0: store_actor 6@ position_to 9@ 26@ 31@
 0509: 19@ = distance_between_XY 2@ 3@ and 9@ 26@
 if
-    0023: 1.38 > 19@
+    0023: 1.30 > 19@
 jf @WAPP_LOOP
 :WAPP_DONE
 if
     0021: 19@ >= 2.2
-jf @CPL_PROP
+jf @CPL_STORY_GO
 0002: jump @CPL_ABORT
 
-// --- STAGE 2: LONGER NATURAL PROPOSAL ---
-:CPL_PROP
+:CPL_STORY_GO
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
-0050: gosub @LOCK_PAIR_FACE
+0050: gosub @ALIGN_PAIR_1M
 
-// Beat A: Casual flirt/chat (2.8s)
-0605: actor 5@ perform_animation "IDLE_chat" IFP "PED" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "IDLE_chat" IFP "PED" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 2800
-0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 8@ == 1
+jf @CHK_ST2
+// === STORY 1: BEACH FULL ROMANCE ===
+0050: gosub @DO_FLIRT_CHAT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-
-// Beat B: Exact synced Flower Proposal (5.3s)
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "gift_give" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "gift_get" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-if
-    0039: 29@ == 1
-jf @CPL_W1
-00BC: show_text_highpriority GXT 'ALVPR' time 2500 flag 1
-:CPL_W1
-0006: 25@ = 5200
-0050: gosub @SAFE_WAIT_PAIR
+0050: gosub @DO_PROPOSAL_HANDOFF
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-01B9: set_actor 5@ armed_weapon_to 0
-
-// Beat C: Happy reaction
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 6@ perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 1000
-0050: gosub @SAFE_WAIT_PAIR
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_KISS_01
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0002: jump @CPL_BEACH_HIDE
 
-// Street couple -> Kiss_02 then Dual Ending; Beach couple -> Stage 3
+:CHK_ST2
 if
-    0039: 20@ == 2
-jf @CPL_KISS_ST
-0002: jump @CPL_BEACH_PRE
-
-:CPL_KISS_ST
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "Playa_Kiss_02" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "Grlfrd_Kiss_02" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+    0039: 8@ == 2
+jf @CHK_ST3
+// === STORY 2: COUPLE DANCE -> FLOWER PROPOSAL -> KISS ===
+0050: gosub @DO_COUPLE_DANCE
 if
-    0039: 29@ == 1
-jf @CPL_KW
-00BC: show_text_highpriority GXT 'ALVKS' time 2200 flag 1
-:CPL_KW
-0006: 25@ = 5600
-0050: gosub @SAFE_WAIT_PAIR
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_KISS_03
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 0002: jump @CPL_END_STORY
 
-// --- STAGE 3: WALK TO PRIVATE/COVERED SPOT ON BEACH ---
-:CPL_BEACH_PRE
-0006: 24@ = 0
+:CHK_ST3
+if
+    0039: 8@ == 3
+jf @ST_CLASSIC
+// === STORY 3: LOVERS ARGUE -> SORRY FLOWERS -> MAKEUP KISS ===
+if
+    0039: 29@ == 1
+jf @ST3_A
+00BC: show_text_highpriority GXT 'ALVAG' time 2200 flag 1
+:ST3_A
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "GF_StreetArgue_01" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "GF_StreetArgue_02" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4400
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_KISS_02
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+:ST_CLASSIC
+// === STORY 0: CHAT -> PROPOSAL -> COUPLE DANCE -> KISS ===
+0050: gosub @DO_FLIRT_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_COUPLE_DANCE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_KISS_02
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+// --- REUSABLE STORY BEATS ---
+:DO_FLIRT_CHAT
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "IDLE_chat" IFP "PED" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "IDLE_chat" IFP "PED" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 3200
+0050: gosub @SAFE_WAIT_PAIR
+0051: return
+
+:DO_PROPOSAL_HANDOFF
+0050: gosub @ALIGN_PAIR_1M
+if
+    0248: model 325 available
+jf @PRH_NOFLW
+01B2: give_actor 5@ weapon 14 ammo 1
+01B9: set_actor 5@ armed_weapon_to 14
+:PRH_NOFLW
+0605: actor 5@ perform_animation "gift_give" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "gift_get" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+if
+    0039: 29@ == 1
+jf @PRH_W1
+00BC: show_text_highpriority GXT 'ALVPR' time 2600 flag 1
+:PRH_W1
+0006: 25@ = 2600
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @PRH_RET
+// Exact Mid-Animation Flower Handoff: Male -> Female!
+01B9: set_actor 5@ armed_weapon_to 0
+if
+    0248: model 325 available
+jf @PRH_W2
+01B2: give_actor 6@ weapon 14 ammo 1
+01B9: set_actor 6@ armed_weapon_to 14
+:PRH_W2
+0006: 25@ = 2700
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @PRH_RET
+// Happy Reaction while Female holds the bouquet!
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "bd_clap" IFP "DANCING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "bd_clap1" IFP "DANCING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
+0050: gosub @SAFE_WAIT_PAIR
+:PRH_RET
+0051: return
+
+:DO_COUPLE_DANCE
+if
+    0039: 29@ == 1
+jf @DCD_GO
+00BC: show_text_highpriority GXT 'ALVCD' time 2400 flag 1
+:DCD_GO
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "dnce_M_a" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
+0605: actor 6@ perform_animation "dnce_M_b" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
+0006: 25@ = 3000
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @DCD_RET
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "dnce_M_c" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
+0605: actor 6@ perform_animation "dnce_M_d" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
+0006: 25@ = 3000
+0050: gosub @SAFE_WAIT_PAIR
+:DCD_RET
+0051: return
+
+:DO_KISS_01
+0050: gosub @ALIGN_PAIR_1M
+0605: actor 5@ perform_animation "Playa_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Grlfrd_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+if
+    0039: 29@ == 1
+jf @DK1_W
+00BC: show_text_highpriority GXT 'ALVKS' time 2200 flag 1
+:DK1_W
+0006: 25@ = 4600
+0050: gosub @SAFE_WAIT_PAIR
+0051: return
+
+:DO_KISS_02
+0050: gosub @ALIGN_PAIR_1M
+0605: actor 5@ perform_animation "Playa_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Grlfrd_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+if
+    0039: 29@ == 1
+jf @DK2_W
+00BC: show_text_highpriority GXT 'ALVKS' time 2200 flag 1
+:DK2_W
+0006: 25@ = 5500
+0050: gosub @SAFE_WAIT_PAIR
+0051: return
+
+:DO_KISS_03
+0050: gosub @ALIGN_PAIR_1M
+0605: actor 5@ perform_animation "Playa_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Grlfrd_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+if
+    0039: 29@ == 1
+jf @DK3_W
+00BC: show_text_highpriority GXT 'ALVKS' time 2400 flag 1
+:DK3_W
+0006: 25@ = 6700
+0050: gosub @SAFE_WAIT_PAIR
+0051: return
+// --- BEACH HIDDEN SPOT WALK ---
+:CPL_BEACH_HIDE
 0006: 19@ = 0
 :HSPOT_LOOP
 if
@@ -507,26 +664,26 @@ jf @HSPOT_FB
 if
     0039: 19@ == 0
 jf @HS_D1
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 4.5 0.0 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 8.5 0.0 0.6
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 5.0 0.0 0.6
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 9.0 0.0 0.6
 0002: jump @HS_CHK
 :HS_D1
 if
     0039: 19@ == 1
 jf @HS_D2
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset -4.5 0.0 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset -8.5 0.0 0.6
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset -5.0 0.0 0.6
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset -9.0 0.0 0.6
 0002: jump @HS_CHK
 :HS_D2
 if
     0039: 19@ == 2
 jf @HS_D3
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 4.5 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 8.5 0.6
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 5.0 0.6
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 9.0 0.6
 0002: jump @HS_CHK
 :HS_D3
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 -4.5 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 -8.5 0.6
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 -5.0 0.6
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 -9.0 0.6
 :HS_CHK
 02CE: 4@ = ground_z_at 2@ 3@ 4@
 if
@@ -544,14 +701,13 @@ jf @HSPOT_FOUND
 0002: jump @HS_NXT
 :HSPOT_FOUND
 000F: 4@ -= 0.6
-0006: 24@ = 1
 0002: jump @HSPOT_GO
 :HS_NXT
 000A: 19@ += 1
 0002: jump @HSPOT_LOOP
 
 :HSPOT_FB
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 3.2 2.2 0.6
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 3.5 3.5 0.6
 02CE: 4@ = ground_z_at 2@ 3@ 4@
 if
     0021: 4@ >= 1.2
@@ -567,19 +723,18 @@ jf @CPL_SEX_START
 if
     0039: 29@ == 1
 jf @HSPOT_W
-00BC: show_text_highpriority GXT 'ALVHD' time 2200 flag 1
+00BC: show_text_highpriority GXT 'ALVHD' time 2400 flag 1
 :HSPOT_W
 0087: 9@ = 2@
-000B: 9@ += 0.95
+000B: 9@ += 0.90
 0087: 26@ = 3@
-05D3: AS_actor 6@ goto_point 2@ 3@ 4@ mode 4 time 4500
-05D3: AS_actor 5@ goto_point 9@ 26@ 4@ mode 4 time 4500
-
-0006: 25@ = 4400
+05D3: AS_actor 6@ goto_point 2@ 3@ 4@ mode 4 time 5200
+05D3: AS_actor 5@ goto_point 9@ 26@ 4@ mode 4 time 5200
+0006: 25@ = 5000
 :HWALK_LOOP
 if
     0019: 25@ > 0
-jf @HWALK_ARR
+jf @CPL_SEX_START
 0001: wait 200
 000E: 25@ -= 200
 if
@@ -600,198 +755,147 @@ jf @CPL_ABORT
 00A0: store_actor 6@ position_to 1@ 19@ 31@
 0509: 31@ = distance_between_XY 1@ 19@ and 2@ 3@
 if
-    0023: 1.25 > 31@
+    0023: 1.2 > 31@
 jf @HWALK_LOOP
 00A0: store_actor 5@ position_to 1@ 19@ 31@
 0509: 31@ = distance_between_XY 1@ 19@ and 9@ 26@
 if
-    0023: 1.35 > 31@
+    0023: 1.3 > 31@
 jf @HWALK_LOOP
 
-:HWALK_ARR
-00A0: store_actor 5@ position_to 2@ 3@ 4@
-00A0: store_actor 6@ position_to 9@ 26@ 31@
-0509: 19@ = distance_between_XY 2@ 3@ and 9@ 26@
-if
-    0021: 19@ >= 1.20
-jf @CPL_SEX_START
-0050: gosub @LOCK_PAIR_FACE
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 0.95 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 1600
-0006: 25@ = 1600
-:HCL_LOOP
-if
-    0019: 25@ > 0
-jf @HCL_DONE
-0001: wait 200
-000E: 25@ -= 200
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-00A0: store_actor 5@ position_to 2@ 3@ 4@
-00A0: store_actor 6@ position_to 9@ 26@ 31@
-0509: 19@ = distance_between_XY 2@ 3@ and 9@ 26@
-if
-    0023: 1.15 > 19@
-jf @HCL_LOOP
-:HCL_DONE
-if
-    0021: 19@ >= 2.0
-jf @CPL_SEX_START
-0002: jump @CPL_ABORT
-// --- STAGE 4: SLOW SMOOTH BEACH ROMANCE (0393 Speed Control) ---
+// --- ULTRA-SLOW SMOOTH BEACH ROMANCE + CAMERA PHOTOGRAPHER ---
 :CPL_SEX_START
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
-0050: gosub @LOCK_PAIR_FACE
+0050: gosub @ALIGN_PAIR_1M
 if
     0039: 29@ == 1
 jf @CPL_CW
-00BC: show_text_highpriority GXT 'ALVBH' time 2500 flag 1
+00BC: show_text_highpriority GXT 'ALVBH' time 2600 flag 1
 :CPL_CW
+0006: 20@ = -1
 0006: 1@ = 2
 0050: gosub @DO_SPECTATORS
 
-// Pose 1 (Slow 0.45x, 5.0s)
-0605: actor 5@ perform_animation "SEX_1_P" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 5600
-0605: actor 6@ perform_animation "SEX_1_W" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 5600
-0001: wait 50
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_1_P" at 0.45 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_1_W" at 0.45 times_normal_rate
-0006: 25@ = 5000
+// Soft warm-up before romance (1.2s)
+0605: actor 5@ perform_animation "IDLE_stance" IFP "PED" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 0 time 1200
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 0 time 1200
+0006: 25@ = 1000
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 
-// Transition 1 -> 2 (0.75x)
-0605: actor 5@ perform_animation "SEX_1to2_P" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_1to2_W" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0001: wait 50
+// Phase 1: SEX_1 at 0.28x (6.2s)
+0605: actor 5@ perform_animation "SEX_1_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6800
+0605: actor 6@ perform_animation "SEX_1_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6800
+0006: 19@ = 1
+0006: 25@ = 6200
+0050: gosub @SEX_SYNC_TICK
 if
-    056D: actor 5@ defined
+    0039: 31@ == 1
 jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_1to2_P" at 0.75 times_normal_rate
+
+// Phase 2: 1to2 at 0.55x (1.8s)
+0605: actor 5@ perform_animation "SEX_1to2_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_1to2_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 2
+0006: 25@ = 1800
+0050: gosub @SEX_SYNC_TICK
 if
-    056D: actor 6@ defined
+    0039: 31@ == 1
 jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_1to2_W" at 0.75 times_normal_rate
-0006: 25@ = 1250
+
+// Phase 3: SEX_2 at 0.30x (6.6s)
+0605: actor 5@ perform_animation "SEX_2_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
+0605: actor 6@ perform_animation "SEX_2_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
+0006: 19@ = 3
+0006: 25@ = 6600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+// Phase 4: 2to3 at 0.55x (2.6s)
+0605: actor 5@ perform_animation "SEX_2to3_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_2to3_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 4
+0006: 25@ = 2600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+// Phase 5: SEX_3 at 0.32x (6.6s)
+0605: actor 5@ perform_animation "SEX_3_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
+0605: actor 6@ perform_animation "SEX_3_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
+0006: 19@ = 5
+0006: 25@ = 6600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+// Phase 6: 3to1 smooth return at 0.55x (1.8s)
+0605: actor 5@ perform_animation "SEX_3to1_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_3to1_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 6
+0006: 25@ = 1800
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+// Phase 7: Slow Finish at 0.65x (9.6s)
+0605: actor 5@ perform_animation "SEX_1_Cum_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "SEX_1_Cum_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 19@ = 7
+0006: 25@ = 9600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+// Release Photographer cleanly
+if
+    8039: not 20@ == -1
+jf @CPL_POST_SEX
+if
+    056D: actor 20@ defined
+jf @CPL_POST_SEX
+if
+    8118: not actor 20@ dead
+jf @CPL_POST_SEX
+0605: actor 20@ perform_animation "picstnd_out" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+01B9: set_actor 20@ armed_weapon_to 0
+0006: 20@ = -1
+
+// Soft breather + close couple walk (6m) -> Final Kiss -> Ending
+:CPL_POST_SEX
+0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 1400
+0006: 25@ = 1400
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 
-// Pose 2 (Slow 0.48x, 5.4s)
-0605: actor 5@ perform_animation "SEX_2_P" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 6000
-0605: actor 6@ perform_animation "SEX_2_W" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 6000
-0001: wait 50
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.26 6.0 0.0
+04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.26 6.0 0.0
+02CE: 4@ = ground_z_at 2@ 3@ 4@
 if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_2_P" at 0.48 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_2_W" at 0.48 times_normal_rate
-0006: 25@ = 5400
+    0021: 4@ >= 1.2
+jf @CPL_FIN_KISS
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 4200
+05D3: AS_actor 6@ goto_point 9@ 26@ 4@ mode 4 time 4200
+0006: 25@ = 4000
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 
-// Transition 2 -> 3 (0.75x)
-0605: actor 5@ perform_animation "SEX_2to3_P" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_2to3_W" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0001: wait 50
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_2to3_P" at 0.75 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_2to3_W" at 0.75 times_normal_rate
-0006: 25@ = 1900
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Pose 3 (Slow 0.50x, 5.4s)
-0605: actor 5@ perform_animation "SEX_3_P" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 6000
-0605: actor 6@ perform_animation "SEX_3_W" IFP "SEX" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 1 time 6000
-0001: wait 50
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_3_P" at 0.50 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_3_W" at 0.50 times_normal_rate
-0006: 25@ = 5400
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Smooth return 3 -> 1 (Zero Pose Jump!)
-0605: actor 5@ perform_animation "SEX_3to1_P" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_3to1_W" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0001: wait 50
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_3to1_P" at 0.75 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_3to1_W" at 0.75 times_normal_rate
-0006: 25@ = 1250
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Smooth Finish (0.85x)
-0605: actor 5@ perform_animation "SEX_1_Cum_P" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "SEX_1_Cum_W" IFP "SEX" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0001: wait 50
-if
-    056D: actor 5@ defined
-jf @CPL_ABORT
-0393: actor 5@ perform_animation "SEX_1_Cum_P" at 0.85 times_normal_rate
-if
-    056D: actor 6@ defined
-jf @CPL_ABORT
-0393: actor 6@ perform_animation "SEX_1_Cum_W" at 0.85 times_normal_rate
-0006: 25@ = 7200
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// --- STAGE 5: FINAL KISS (7.0s) + DUAL ENDING ---
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "Playa_Kiss_03" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "Grlfrd_Kiss_03" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-if
-    0039: 29@ == 1
-jf @CPL_FKW
-00BC: show_text_highpriority GXT 'ALVKS' time 2500 flag 1
-:CPL_FKW
-0006: 25@ = 6800
-0050: gosub @SAFE_WAIT_PAIR
+:CPL_FIN_KISS
+0050: gosub @DO_KISS_03
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -801,27 +905,27 @@ jf @CPL_ABORT
 if
     0039: 19@ == 0
 jf @CPL_END_SEP
-// 50%: Walk away TOGETHER close side-by-side
-04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.32 16.0 0.0
-04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.32 16.0 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 9000
-05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 9000
+// 50%: Walk away TOGETHER shoulder-to-shoulder
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.28 18.0 0.0
+04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.28 18.0 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 10000
+05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 10000
 0002: jump @CPL_DONE
 
 :CPL_END_SEP
-// 50%: Wave goodbye & walk separate ways
+// 50%: Goodbye wave & separate ways
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "gfwave2" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 1800
+0605: actor 5@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -8.0 10.0 0.0
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 8.0 10.0 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 7000
-05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 7000
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -9.0 10.0 0.0
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 9.0 10.0 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 8000
+05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 8000
 0002: jump @CPL_DONE
 
 :CPL_ABORT
@@ -833,8 +937,19 @@ jf @CPL_AB6
 :CPL_AB6
 if
     056D: actor 6@ defined
-jf @CPL_DONE
+jf @CPL_ABPH
+01B9: set_actor 6@ armed_weapon_to 0
 0687: clear_actor 6@ task
+:CPL_ABPH
+if
+    8039: not 20@ == -1
+jf @CPL_DONE
+if
+    056D: actor 20@ defined
+jf @CPL_DONE
+01B9: set_actor 20@ armed_weapon_to 0
+0687: clear_actor 20@ task
+0006: 20@ = -1
 
 :CPL_DONE
 0085: 14@ = 12@
@@ -851,7 +966,7 @@ jf @CPL_DONE
 0006: 31@ = 0
 0051: return
 
-// --- HELPERS: EXACT FACE LOCK & SAFE 200ms MONITOR ---
+// --- HELPERS: EXACT 1.0M ALIGN + FACE LOCK + 100MS SPEED LOCK ---
 :LOCK_PAIR_FACE
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 00A0: store_actor 6@ position_to 9@ 26@ 31@
@@ -866,6 +981,14 @@ jf @LPF_OK
 000F: 26@ -= 360.0
 :LPF_OK
 0173: set_actor 6@ Z_angle_to 26@
+0051: return
+
+:ALIGN_PAIR_1M
+0050: gosub @LOCK_PAIR_FACE
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.0 0.0
+02CE: 4@ = ground_z_at 2@ 3@ 4@
+00A1: put_actor 5@ at 2@ 3@ 4@
+0050: gosub @LOCK_PAIR_FACE
 0051: return
 
 :SAFE_WAIT_PAIR
@@ -908,8 +1031,161 @@ jf @SWP_BAD
 :SWP_OK
 0051: return
 
+// Continuous 100ms Speed Lock (0393) + Live Camera Photographer Snap
+:SEX_SYNC_TICK
+0006: 31@ = 1
+0006: 1@ = 0
+:SST_LOOP
+if
+    0019: 25@ > 0
+jf @SST_OK
+0001: wait 100
+000E: 25@ -= 100
+000A: 1@ += 1
+if
+    0256: player 0 defined
+jf @SST_BAD
+if
+    810F: not player 0 wanted_level > 0
+jf @SST_BAD
+if
+    056D: actor 5@ defined
+jf @SST_BAD
+if
+    056D: actor 6@ defined
+jf @SST_BAD
+if
+    8118: not actor 5@ dead
+jf @SST_BAD
+if
+    8118: not actor 6@ dead
+jf @SST_BAD
+0226: 9@ = actor 5@ health
+if
+    0029: 9@ >= 85
+jf @SST_BAD
+0226: 9@ = actor 6@ health
+if
+    0029: 9@ >= 85
+jf @SST_BAD
+
+if
+    0039: 19@ == 1
+jf @SST_2
+if
+    0611: actor 5@ performing_animation "SEX_1_P"
+jf @SST_1W
+0393: actor 5@ perform_animation "SEX_1_P" at 0.28 times_normal_rate
+:SST_1W
+if
+    0611: actor 6@ performing_animation "SEX_1_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_1_W" at 0.28 times_normal_rate
+0002: jump @SST_PH
+:SST_2
+if
+    0039: 19@ == 2
+jf @SST_3
+if
+    0611: actor 5@ performing_animation "SEX_1to2_P"
+jf @SST_2W
+0393: actor 5@ perform_animation "SEX_1to2_P" at 0.55 times_normal_rate
+:SST_2W
+if
+    0611: actor 6@ performing_animation "SEX_1to2_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_1to2_W" at 0.55 times_normal_rate
+0002: jump @SST_PH
+:SST_3
+if
+    0039: 19@ == 3
+jf @SST_4
+if
+    0611: actor 5@ performing_animation "SEX_2_P"
+jf @SST_3W
+0393: actor 5@ perform_animation "SEX_2_P" at 0.30 times_normal_rate
+:SST_3W
+if
+    0611: actor 6@ performing_animation "SEX_2_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_2_W" at 0.30 times_normal_rate
+0002: jump @SST_PH
+:SST_4
+if
+    0039: 19@ == 4
+jf @SST_5
+if
+    0611: actor 5@ performing_animation "SEX_2to3_P"
+jf @SST_4W
+0393: actor 5@ perform_animation "SEX_2to3_P" at 0.55 times_normal_rate
+:SST_4W
+if
+    0611: actor 6@ performing_animation "SEX_2to3_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_2to3_W" at 0.55 times_normal_rate
+0002: jump @SST_PH
+:SST_5
+if
+    0039: 19@ == 5
+jf @SST_6
+if
+    0611: actor 5@ performing_animation "SEX_3_P"
+jf @SST_5W
+0393: actor 5@ perform_animation "SEX_3_P" at 0.32 times_normal_rate
+:SST_5W
+if
+    0611: actor 6@ performing_animation "SEX_3_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_3_W" at 0.32 times_normal_rate
+0002: jump @SST_PH
+:SST_6
+if
+    0039: 19@ == 6
+jf @SST_7
+if
+    0611: actor 5@ performing_animation "SEX_3to1_P"
+jf @SST_6W
+0393: actor 5@ perform_animation "SEX_3to1_P" at 0.55 times_normal_rate
+:SST_6W
+if
+    0611: actor 6@ performing_animation "SEX_3to1_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_3to1_W" at 0.55 times_normal_rate
+0002: jump @SST_PH
+:SST_7
+if
+    0611: actor 5@ performing_animation "SEX_1_Cum_P"
+jf @SST_7W
+0393: actor 5@ perform_animation "SEX_1_Cum_P" at 0.65 times_normal_rate
+:SST_7W
+if
+    0611: actor 6@ performing_animation "SEX_1_Cum_W"
+jf @SST_PH
+0393: actor 6@ perform_animation "SEX_1_Cum_W" at 0.65 times_normal_rate
+
+:SST_PH
+if
+    0029: 1@ >= 26
+jf @SST_LOOP
+0006: 1@ = 0
+if
+    8039: not 20@ == -1
+jf @SST_LOOP
+if
+    056D: actor 20@ defined
+jf @SST_LOOP
+if
+    8118: not actor 20@ dead
+jf @SST_LOOP
+0605: actor 20@ perform_animation "picstnd_take" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SST_LOOP
+:SST_BAD
+0006: 31@ = 0
+:SST_OK
+0051: return
+
 // ==========================================================
-// ZERO-SEQUENCE-SLOT SPECTATORS (Preserves 6@, 19@, 20@)
+// SPECTATORS + CAMERA PHOTOGRAPHER (0 Sequence Slots)
 // ==========================================================
 :DO_SPECTATORS
 00A0: store_actor 5@ position_to 2@ 3@ 4@
@@ -917,7 +1193,7 @@ jf @SWP_BAD
 0006: 8@ = 0
 0006: 24@ = -1
 if
-    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 0 pass_deads 1
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 13.0 find_next 0 pass_deads 1
 jf @SPEC_RET
 0002: jump @SPEC_CHK
 :SPEC_NEXT
@@ -939,7 +1215,7 @@ jf @SPEC_RET
 :SPEC_FND
 0006: 24@ = -1
 if
-    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 1 pass_deads 1
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 13.0 find_next 1 pass_deads 1
 jf @SPEC_RET
 :SPEC_CHK
 if
@@ -996,28 +1272,188 @@ jf @SPEC_NEXT
 
 if
     0039: 1@ == 1
-jf @SPEC_SURP
+jf @SPEC_BEACH_CHK
 0605: actor 24@ perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0002: jump @SPEC_INC
+
+:SPEC_BEACH_CHK
+// First beach bystander becomes Camera Photographer!
+if
+    0039: 1@ == 2
+jf @SPEC_SURP
+if
+    0039: 20@ == -1
+jf @SPEC_SURP
+if
+    0248: model 367 available
+jf @SPEC_SURP
+0085: 20@ = 24@
+0687: clear_actor 20@ task
+01B2: give_actor 20@ weapon 43 ammo 10
+01B9: set_actor 20@ armed_weapon_to 43
+0605: actor 20@ perform_animation "picstnd_in" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @SPEC_INC
+
 :SPEC_SURP
 0209: 31@ = random_int_in_ranges 0 3
 if
     0039: 31@ == 0
 jf @SPEC_S1
-0605: actor 24@ perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
+0605: actor 24@ perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 14000
 0002: jump @SPEC_INC
 :SPEC_S1
 if
     0039: 31@ == 1
 jf @SPEC_S2
-0605: actor 24@ perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 10000
+0605: actor 24@ perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
 0002: jump @SPEC_INC
 :SPEC_S2
-0605: actor 24@ perform_animation "lkup_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
+0605: actor 24@ perform_animation "lkup_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 14000
 :SPEC_INC
 000A: 8@ += 1
 0002: jump @SPEC_NEXT
 :SPEC_RET
+0051: return
+
+// ==========================================================
+// REAL PROPS: PHONE CALL (330) + SMOKING CIGAR (1485) & SMOKE
+// ==========================================================
+:DO_REAL_PHONE
+0687: clear_actor 5@ task
+if
+    0039: 29@ == 1
+jf @RP_GO
+00BC: show_text_highpriority GXT 'ALVPH' time 1800 flag 1
+:RP_GO
+0729: AS_actor 5@ hold_cellphone 1
+0006: 25@ = 6000
+:RP_W
+if
+    0019: 25@ > 0
+jf @RP_END
+0001: wait 250
+000E: 25@ -= 250
+if
+    056D: actor 5@ defined
+jf @RP_EXIT
+if
+    8118: not actor 5@ dead
+jf @RP_EXIT
+if
+    810F: not player 0 wanted_level > 0
+jf @RP_END
+0226: 9@ = actor 5@ health
+if
+    0029: 9@ >= 90
+jf @RP_END
+0002: jump @RP_W
+:RP_END
+if
+    056D: actor 5@ defined
+jf @RP_EXIT
+if
+    8118: not actor 5@ dead
+jf @RP_EXIT
+0729: AS_actor 5@ hold_cellphone 0
+:RP_EXIT
+0006: 1@ = 0
+0002: jump @EVT_AFTER_HUD
+
+:DO_REAL_SMOKE
+0687: clear_actor 5@ task
+0006: 20@ = -1
+0006: 24@ = -1
+if
+    0039: 29@ == 1
+jf @RS_PROP
+00BC: show_text_highpriority GXT 'ALVSM' time 1800 flag 1
+:RS_PROP
+if
+    0248: model 1485 available
+jf @RS_IN
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0107: 20@ = create_object 1485 at 2@ 3@ 4@
+070A: AS_actor 5@ attach_to_object 20@ offset 0.04 0.04 0.0 on_bone 6 16 perform_animation "NULL" IFP_file "NULL" time -1
+:RS_IN
+0605: actor 5@ perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 5000
+0050: gosub @SAFE_WAIT_SOLO
+if
+    0039: 31@ == 1
+jf @RS_CLEAN
+0605: actor 5@ perform_animation "M_smk_drag" IFP "SMOKING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 1600
+0050: gosub @SAFE_WAIT_SOLO
+if
+    0039: 31@ == 1
+jf @RS_CLEAN
+// Real Exhale Smoke Cloud at mouth!
+0669: 24@ = attach_particle "exhale" to_actor 5@ offset 0.0 0.14 0.62 flag 1
+064C: make_particle 24@ visible
+0006: 25@ = 2000
+0050: gosub @SAFE_WAIT_SOLO
+if
+    8039: not 24@ == -1
+jf @RS_CHK2
+0650: destroy_particle 24@
+0006: 24@ = -1
+:RS_CHK2
+if
+    0039: 31@ == 1
+jf @RS_CLEAN
+0605: actor 5@ perform_animation "M_smk_tap" IFP "SMOKING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2600
+0050: gosub @SAFE_WAIT_SOLO
+if
+    0039: 31@ == 1
+jf @RS_CLEAN
+0605: actor 5@ perform_animation "M_smk_out" IFP "SMOKING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
+0050: gosub @SAFE_WAIT_SOLO
+:RS_CLEAN
+if
+    8039: not 24@ == -1
+jf @RS_CLOBJ
+0650: destroy_particle 24@
+0006: 24@ = -1
+:RS_CLOBJ
+if
+    8039: not 20@ == -1
+jf @RS_END
+if
+    03CA: object 20@ exists
+jf @RS_END
+0108: destroy_object 20@
+0006: 20@ = -1
+:RS_END
+0006: 1@ = 0
+0002: jump @EVT_AFTER_HUD
+
+:SAFE_WAIT_SOLO
+0006: 31@ = 1
+:SWS_L
+if
+    0019: 25@ > 0
+jf @SWS_OK
+0001: wait 200
+000E: 25@ -= 200
+if
+    056D: actor 5@ defined
+jf @SWS_BAD
+if
+    8118: not actor 5@ dead
+jf @SWS_BAD
+if
+    810F: not player 0 wanted_level > 0
+jf @SWS_BAD
+0226: 9@ = actor 5@ health
+if
+    0029: 9@ >= 90
+jf @SWS_BAD
+0002: jump @SWS_L
+:SWS_BAD
+0006: 31@ = 0
+:SWS_OK
 0051: return
 
 :HAS_SOLO_TAG
@@ -3534,109 +3970,117 @@ jf @TAG_CHK_TAICHI_9
 :ENSURE_IFPS
 0006: 30@ = 1
 if
-    04EE: animation "COP_AMBIENT" loaded
+    04EE: animation "CAMERA" loaded
 jf @LD_IFP_0
 0002: jump @OK_IFP_0
 :LD_IFP_0
-04ED: load_animation "COP_AMBIENT"
+04ED: load_animation "CAMERA"
 0006: 30@ = 0
 :OK_IFP_0
 if
-    04EE: animation "DANCING" loaded
+    04EE: animation "COP_AMBIENT" loaded
 jf @LD_IFP_1
 0002: jump @OK_IFP_1
 :LD_IFP_1
-04ED: load_animation "DANCING"
+04ED: load_animation "COP_AMBIENT"
 0006: 30@ = 0
 :OK_IFP_1
 if
-    04EE: animation "DEALER" loaded
+    04EE: animation "DANCING" loaded
 jf @LD_IFP_2
 0002: jump @OK_IFP_2
 :LD_IFP_2
-04ED: load_animation "DEALER"
+04ED: load_animation "DANCING"
 0006: 30@ = 0
 :OK_IFP_2
 if
-    04EE: animation "GANGS" loaded
+    04EE: animation "DEALER" loaded
 jf @LD_IFP_3
 0002: jump @OK_IFP_3
 :LD_IFP_3
-04ED: load_animation "GANGS"
+04ED: load_animation "DEALER"
 0006: 30@ = 0
 :OK_IFP_3
 if
-    04EE: animation "KISSING" loaded
+    04EE: animation "GANGS" loaded
 jf @LD_IFP_4
 0002: jump @OK_IFP_4
 :LD_IFP_4
-04ED: load_animation "KISSING"
+04ED: load_animation "GANGS"
 0006: 30@ = 0
 :OK_IFP_4
 if
-    04EE: animation "ON_LOOKERS" loaded
+    04EE: animation "KISSING" loaded
 jf @LD_IFP_5
 0002: jump @OK_IFP_5
 :LD_IFP_5
-04ED: load_animation "ON_LOOKERS"
+04ED: load_animation "KISSING"
 0006: 30@ = 0
 :OK_IFP_5
 if
-    04EE: animation "PARK" loaded
+    04EE: animation "ON_LOOKERS" loaded
 jf @LD_IFP_6
 0002: jump @OK_IFP_6
 :LD_IFP_6
-04ED: load_animation "PARK"
+04ED: load_animation "ON_LOOKERS"
 0006: 30@ = 0
 :OK_IFP_6
 if
-    04EE: animation "PLAYIDLES" loaded
+    04EE: animation "PARK" loaded
 jf @LD_IFP_7
 0002: jump @OK_IFP_7
 :LD_IFP_7
-04ED: load_animation "PLAYIDLES"
+04ED: load_animation "PARK"
 0006: 30@ = 0
 :OK_IFP_7
 if
-    04EE: animation "RAPPING" loaded
+    04EE: animation "PLAYIDLES" loaded
 jf @LD_IFP_8
 0002: jump @OK_IFP_8
 :LD_IFP_8
-04ED: load_animation "RAPPING"
+04ED: load_animation "PLAYIDLES"
 0006: 30@ = 0
 :OK_IFP_8
 if
-    04EE: animation "SEX" loaded
+    04EE: animation "RAPPING" loaded
 jf @LD_IFP_9
 0002: jump @OK_IFP_9
 :LD_IFP_9
-04ED: load_animation "SEX"
+04ED: load_animation "RAPPING"
 0006: 30@ = 0
 :OK_IFP_9
 if
-    04EE: animation "SMOKING" loaded
+    04EE: animation "SEX" loaded
 jf @LD_IFP_10
 0002: jump @OK_IFP_10
 :LD_IFP_10
-04ED: load_animation "SMOKING"
+04ED: load_animation "SEX"
 0006: 30@ = 0
 :OK_IFP_10
 if
-    04EE: animation "parkour" loaded
+    04EE: animation "SMOKING" loaded
 jf @LD_IFP_11
 0002: jump @OK_IFP_11
 :LD_IFP_11
-04ED: load_animation "parkour"
+04ED: load_animation "SMOKING"
 0006: 30@ = 0
 :OK_IFP_11
 if
-    04EE: animation "parkour_3" loaded
+    04EE: animation "parkour" loaded
 jf @LD_IFP_12
 0002: jump @OK_IFP_12
 :LD_IFP_12
-04ED: load_animation "parkour_3"
+04ED: load_animation "parkour"
 0006: 30@ = 0
 :OK_IFP_12
+if
+    04EE: animation "parkour_3" loaded
+jf @LD_IFP_13
+0002: jump @OK_IFP_13
+:LD_IFP_13
+04ED: load_animation "parkour_3"
+0006: 30@ = 0
+:OK_IFP_13
 if
     0039: 30@ == 1
 jf @IFP_RET
@@ -4321,50 +4765,13 @@ jf @EVT_AFTER_HUD
 0002: jump @EVT_AFTER_HUD
 
 :RUN_SET_7
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "M_smk_drag" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "M_smk_tap" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "M_smk_out" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 0
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVSM' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
+0002: jump @DO_REAL_SMOKE
 
 :RUN_SET_8
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "M_smk_in" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "M_smk_loop" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "M_smk_out" IFP "SMOKING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 0
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVSM' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
+0002: jump @DO_REAL_SMOKE
 
 :RUN_SET_9
-0615: define_AS_pack_begin 9@
-0812: AS_actor -1 perform_animation "phone_in" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "phone_talk" IFP "PED" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 4500
-0812: AS_actor -1 perform_animation "phone_out" IFP "PED" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0616: define_AS_pack_end 9@
-0618: assign_actor 5@ to_AS_pack 9@
-061B: remove_references_to_AS_pack 9@
-0006: 1@ = 0
-if
-    0039: 29@ == 1
-jf @EVT_AFTER_HUD
-00BC: show_text_highpriority GXT 'ALVPH' time 1800 flag 1
-0002: jump @EVT_AFTER_HUD
+0002: jump @DO_REAL_PHONE
 
 :RUN_SET_10
 0615: define_AS_pack_begin 9@
