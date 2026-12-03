@@ -22,6 +22,7 @@
 0247: load_model 325
 0247: load_model 330
 0247: load_model 367
+0247: load_model 365
 0247: load_model 1485
 0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
 0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
@@ -86,6 +87,12 @@ jf @MAIN_LOOP
 if
     001D: 16@ > 19@
 jf @MAIN_LOOP
+0050: gosub @TRY_GRAFFITI
+if
+    0039: 31@ == 1
+jf @SCAN_START
+0002: jump @MAIN_LOOP
+:SCAN_START
 
 00A0: store_actor 0@ position_to 2@ 3@ 4@
 0006: 25@ = 0
@@ -253,7 +260,7 @@ jf @EVT_LOG
 // SAFE COUPLE PROPOSAL & BEACH ROMANCE (Max 2 AS sequences)
 // ==========================================================
 // ==========================================================
-// v16.2 LIVE COUPLE STORIES (Zero-Crash Actor Guards)
+// v17 COUPLE ENGINE (7 Random Stories, Zero Teleport, Smooth Blend)
 // ==========================================================
 :TRY_COUPLE
 if
@@ -263,13 +270,31 @@ if
     04EE: animation "SEX" loaded
 jf @CPL_FAIL
 if
-    04EE: animation "DANCING" loaded
+    04EE: animation "GFUNK" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "WOP" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "CAMERA" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "CLOTHES" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "SUNBATHE" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "PAULNMAC" loaded
 jf @CPL_FAIL
 if
     04EE: animation "ON_LOOKERS" loaded
 jf @CPL_FAIL
 if
-    04EE: animation "CAMERA" loaded
+    04EE: animation "RAPPING" loaded
+jf @CPL_FAIL
+if
+    04EE: animation "GANGS" loaded
 jf @CPL_FAIL
 
 0006: 20@ = 0
@@ -311,7 +336,7 @@ jf @TC_SCANF
 0006: 26@ = 0
 0006: 6@ = -1
 if
-    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 8.5 find_next 0 pass_deads 1
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 8.0 find_next 0 pass_deads 1
 jf @CPL_FAIL
 0002: jump @TC_CHKF
 :TC_NXTF
@@ -322,7 +347,7 @@ jf @CPL_FAIL
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 0006: 6@ = -1
 if
-    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 8.5 find_next 1 pass_deads 1
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 8.0 find_next 1 pass_deads 1
 jf @CPL_FAIL
 :TC_CHKF
 if
@@ -364,6 +389,17 @@ if
     0029: 31@ >= 95
 jf @TC_NXTF
 
+// Flat ground check (|z5 - z6| <= 0.35m) to prevent clipping/floating
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+00A0: store_actor 6@ position_to 9@ 19@ 31@
+0063: 4@ -= 31@
+if
+    0023: 0.35 > 4@
+jf @TC_NXTF
+if
+    0021: 4@ >= -0.35
+jf @TC_NXTF
+
 0665: get_actor 6@ model_to 8@
 0050: gosub @CHK_CPL_F
 if
@@ -374,35 +410,83 @@ if
     0039: 31@ == 1
 jf @TC_NXTF
 
+// Detect Beach Pair while 8@ still holds Female Model ID
+0006: 1@ = 0
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
-jf @PICK_ST_VAR
+jf @PICK_STORY
 if
     0039: 31@ == 1
-jf @PICK_ST_VAR
+jf @PICK_STORY
 0050: gosub @CHK_BEACH_BOTH
 if
     0039: 31@ == 1
-jf @PICK_ST_VAR
-0006: 8@ = 1
-0002: jump @CPL_APPROACH
+jf @PICK_STORY
+0006: 1@ = 1
 
-:PICK_ST_VAR
-0209: 31@ = random_int_in_ranges 0 3
+:PICK_STORY
+0006: 24@ = -1
 if
-    0039: 31@ == 0
-jf @PV_1
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_status.ini" section "STATUS" key "LastCpl"
+jf @PS_ROLL
+0085: 24@ = 31@
+:PS_ROLL
+if
+    0039: 1@ == 1
+jf @PS_STREET
+// Beach Variety Pool: 40% Romance(6), 20% SitChill(5), 20% Proposal(0), 10% Dance(1), 10% Photo(3)
+0209: 31@ = random_int_in_ranges 0 10
+if
+    002B: 3 >= 31@
+jf @PS_B1
+0006: 8@ = 6
+0002: jump @PS_B_AR
+:PS_B1
+if
+    002B: 5 >= 31@
+jf @PS_B2
+0006: 8@ = 5
+0002: jump @PS_B_AR
+:PS_B2
+if
+    002B: 7 >= 31@
+jf @PS_B3
 0006: 8@ = 0
-0002: jump @CPL_APPROACH
-:PV_1
+0002: jump @PS_B_AR
+:PS_B3
 if
-    0039: 31@ == 1
-jf @PV_2
-0006: 8@ = 2
-0002: jump @CPL_APPROACH
-:PV_2
+    0039: 31@ == 8
+jf @PS_B4
+0006: 8@ = 1
+0002: jump @PS_B_AR
+:PS_B4
 0006: 8@ = 3
+:PS_B_AR
+if
+    003B: 8@ == 24@
+jf @CPL_APPROACH
+if
+    0039: 8@ == 6
+jf @PS_B_TO6
+0006: 8@ = 5
+0002: jump @CPL_APPROACH
+:PS_B_TO6
+0006: 8@ = 6
+0002: jump @CPL_APPROACH
 
+:PS_STREET
+// Street Variety Pool: 0=Proposal, 1=CoupleDance, 2=Argue(MakeUp/Breakup), 3=Photoshoot, 4=FlirtLaugh
+0209: 8@ = random_int_in_ranges 0 5
+if
+    003B: 8@ == 24@
+jf @CPL_APPROACH
+000A: 8@ += 1
+if
+    0029: 8@ >= 5
+jf @CPL_APPROACH
+0006: 8@ = 0
+
+// --- SMOOTH NATURAL APPROACH (ZERO TELEPORT!) ---
 :CPL_APPROACH
 0006: 20@ = -1
 0050: gosub @CHK_PAIR_ALIVE
@@ -412,11 +496,11 @@ jf @CPL_ABORT
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 4200
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.05 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 4000
+0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 0.95 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 3800
 
-0006: 25@ = 4000
+0006: 25@ = 3800
 :WAPP_LOOP
 if
     0019: 25@ > 0
@@ -434,30 +518,69 @@ jf @CPL_ABORT
 00A0: store_actor 6@ position_to 9@ 26@ 31@
 0509: 19@ = distance_between_XY 2@ 3@ and 9@ 26@
 if
-    0023: 1.30 > 19@
+    0023: 1.18 > 19@
 jf @WAPP_LOOP
-:WAPP_DONE
-if
-    0021: 19@ >= 2.2
-jf @CPL_STORY_GO
-0002: jump @CPL_ABORT
 
-:CPL_STORY_GO
+:WAPP_DONE
+// Strict distance check: if blocked or too far, abort cleanly instead of teleporting!
+if
+    0023: 1.45 > 19@
+jf @CPL_ABORT
+if
+    0021: 19@ >= 0.65
+jf @CPL_ABORT
+
 0050: gosub @CHK_PAIR_ALIVE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 0687: clear_actor 5@ task
 0687: clear_actor 6@ task
-0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
+0AF1: write_int 8@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastCpl"
+
+// Soft eye-contact beat before story begins
 0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
 
+// --- DISPATCH 7 COUPLE STORIES ---
+if
+    0039: 8@ == 6
+jf @DSP_C5
+0002: jump @STORY_BEACH_ROMANCE
+:DSP_C5
+if
+    0039: 8@ == 5
+jf @DSP_C4
+0002: jump @STORY_BEACH_CHILL
+:DSP_C4
+if
+    0039: 8@ == 4
+jf @DSP_C3
+0002: jump @STORY_FLIRT_LAUGH
+:DSP_C3
+if
+    0039: 8@ == 3
+jf @DSP_C2
+if
+    0248: model 367 available
+jf @STORY_PROPOSAL
+0002: jump @STORY_PHOTOSHOOT
+:DSP_C2
+if
+    0039: 8@ == 2
+jf @DSP_C1
+0002: jump @STORY_ARGUE_DRAMA
+:DSP_C1
 if
     0039: 8@ == 1
-jf @CHK_ST2
+jf @STORY_PROPOSAL
+0002: jump @STORY_COUPLE_DANCE
+
+// === STORY 0: SWEET FLOWER PROPOSAL & KISS ===
+:STORY_PROPOSAL
 0050: gosub @DO_BRIDGE_CHAT
 if
     0039: 31@ == 1
@@ -467,6 +590,231 @@ if
     0039: 31@ == 1
 jf @CPL_ABORT
 0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_KISS_02
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+// === STORY 1: SYNCED GFUNK / WOP COUPLE DANCE ===
+:STORY_COUPLE_DANCE
+0050: gosub @DO_COUPLE_DANCE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_KISS_01
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+// === STORY 2: LOVERS ARGUE -> 60% MAKEUP / 40% BREAKUP WALKOFF ===
+:STORY_ARGUE_DRAMA
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+if
+    0039: 29@ == 1
+jf @SAD_A
+00BC: show_text_highpriority GXT 'ALVAG' time 2200 flag 1
+:SAD_A
+0050: gosub @LOCK_PAIR_FACE
+0209: 31@ = random_int_in_ranges 0 2
+if
+    0039: 31@ == 0
+jf @SAD_PNM
+0605: actor 5@ perform_animation "GF_StreetArgue_01" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "GF_StreetArgue_02" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4600
+0002: jump @SAD_W
+:SAD_PNM
+0605: actor 5@ perform_animation "PnM_Argue1_A" IFP "PAULNMAC" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "PnM_Argue1_B" IFP "PAULNMAC" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4200
+:SAD_W
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0209: 31@ = random_int_in_ranges 0 5
+if
+    002B: 2 >= 31@
+jf @SAD_BREAKUP
+// 60% Make-up with apology flowers + Kiss
+0050: gosub @DO_PROPOSAL_HANDOFF
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 6@ armed_weapon_to 0
+0050: gosub @DO_KISS_02
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_TOG
+
+:SAD_BREAKUP
+// 40% Real Breakup: Female rejects & walks off!
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 6@ perform_animation "Invite_No" IFP "GANGS" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 2800
+0006: 25@ = 2800
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_WALK_SEP
+
+// === STORY 3: COUPLE PHOTOSHOOT (CAMERA + CLOTHES POSE) ===
+:STORY_PHOTOSHOOT
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+if
+    0039: 29@ == 1
+jf @SPH_GO
+00BC: show_text_highpriority GXT 'ALVPT' time 2400 flag 1
+:SPH_GO
+0050: gosub @LOCK_PAIR_FACE
+01B2: give_actor 5@ weapon 43 ammo 8
+01B9: set_actor 5@ armed_weapon_to 43
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "picstnd_in" IFP "CAMERA" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "camstnd_cmon" IFP "CAMERA" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "picstnd_take" IFP "CAMERA" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "picstnd_take" IFP "CAMERA" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "picstnd_out" IFP "CAMERA" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "CLO_Pose_In" IFP "CLOTHES" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "CLO_Pose_Loop" IFP "CLOTHES" framedelta 3.0 loopA 1 lockX 0 lockY 0 lockF 0 time 2800
+0812: AS_actor -1 perform_animation "CLO_Pose_Out" IFP "CLOTHES" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0006: 25@ = 7400
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+01B9: set_actor 5@ armed_weapon_to 0
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_KISS_01
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+// === STORY 4: QUICK FLIRT & LAUGH ===
+:STORY_FLIRT_LAUGH
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "Laugh_01" IFP "RAPPING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Invite_Yes" IFP "GANGS" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4200
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_KISS_01
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+
+// === STORY 5: BEACH SIT & CHILL TOGETHER ===
+:STORY_BEACH_CHILL
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+if
+    0039: 29@ == 1
+jf @SBC_GO
+00BC: show_text_highpriority GXT 'ALVBC' time 2400 flag 1
+:SBC_GO
+0050: gosub @LOCK_PAIR_FACE
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "ParkSit_M_in" IFP "SUNBATHE" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "ParkSit_M_IdleA" IFP "SUNBATHE" framedelta 3.0 loopA 1 lockX 0 lockY 0 lockF 0 time 4200
+0812: AS_actor -1 perform_animation "ParkSit_M_out" IFP "SUNBATHE" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "ParkSit_W_in" IFP "SUNBATHE" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "ParkSit_W_idleA" IFP "SUNBATHE" framedelta 3.0 loopA 1 lockX 0 lockY 0 lockF 0 time 3200
+0812: AS_actor -1 perform_animation "ParkSit_W_out" IFP "SUNBATHE" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+
+0006: 25@ = 9600
+0050: gosub @SAFE_WAIT_PAIR
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_BRIDGE_IDLE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0002: jump @CPL_END_STORY
+// === STORY 6: BEACH SLOW ROMANCE (ZERO TELEPORT + CAMERA BYSTANDER) ===
+:STORY_BEACH_ROMANCE
+0050: gosub @DO_BRIDGE_CHAT
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0050: gosub @DO_PROPOSAL_HANDOFF
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -483,38 +831,142 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
+0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-0002: jump @CPL_BEACH_HIDE
 
-:CHK_ST2
-if
-    0039: 8@ == 2
-jf @CHK_ST3
-0050: gosub @DO_COUPLE_DANCE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_PROPOSAL_HANDOFF
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
 0050: gosub @CHK_PAIR_ALIVE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-01B9: set_actor 6@ armed_weapon_to 0
-0050: gosub @DO_BRIDGE_IDLE
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+if
+    0021: 4@ >= 1.2
+jf @CPL_END_STORY
+0050: gosub @LOCK_PAIR_FACE
+if
+    0039: 29@ == 1
+jf @SBR_CW
+00BC: show_text_highpriority GXT 'ALVBH' time 2600 flag 1
+:SBR_CW
+0006: 20@ = -1
+0006: 1@ = 2
+0050: gosub @DO_SPECTATORS
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_1_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6400
+0605: actor 6@ perform_animation "SEX_1_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6400
+0006: 19@ = 1
+0006: 25@ = 5800
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_1to2_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_1to2_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 2
+0006: 25@ = 1600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_2_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6600
+0605: actor 6@ perform_animation "SEX_2_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6600
+0006: 19@ = 3
+0006: 25@ = 6000
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_2to3_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_2to3_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 4
+0006: 25@ = 2400
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_3_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6600
+0605: actor 6@ perform_animation "SEX_3_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6600
+0006: 19@ = 5
+0006: 25@ = 6000
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_3to1_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0605: actor 6@ perform_animation "SEX_3to1_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+0006: 19@ = 6
+0006: 25@ = 1600
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "SEX_1_Cum_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "SEX_1_Cum_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 19@ = 7
+0006: 25@ = 8800
+0050: gosub @SEX_SYNC_TICK
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+
+if
+    8039: not 20@ == -1
+jf @SBR_POST
+if
+    056D: actor 20@ defined
+jf @SBR_POST
+if
+    8118: not actor 20@ dead
+jf @SBR_POST
+0605: actor 20@ perform_animation "picstnd_out" IFP "CAMERA" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+01B9: set_actor 20@ armed_weapon_to 0
+0006: 20@ = -1
+
+:SBR_POST
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
+0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
+0006: 25@ = 2000
+0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
@@ -526,93 +978,47 @@ jf @CPL_ABORT
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-0002: jump @CPL_END_STORY
 
-:CHK_ST3
-if
-    0039: 8@ == 3
-jf @ST_CLASSIC
+:CPL_END_STORY
 0050: gosub @CHK_PAIR_ALIVE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
+0209: 19@ = random_int_in_ranges 0 2
 if
-    0039: 29@ == 1
-jf @ST3_A
-00BC: show_text_highpriority GXT 'ALVAG' time 2200 flag 1
-:ST3_A
+    0039: 19@ == 0
+jf @CPL_END_WAVE
+:CPL_END_TOG
+0050: gosub @CHK_PAIR_ALIVE
+if
+    0039: 31@ == 1
+jf @CPL_ABORT
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.35 12.0 0.0
+04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.35 12.0 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 8000
+05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 8000
+0002: jump @CPL_DONE
+
+:CPL_END_WAVE
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "GF_StreetArgue_01" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "GF_StreetArgue_02" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 4500
+0605: actor 5@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
 0050: gosub @SAFE_WAIT_PAIR
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_PROPOSAL_HANDOFF
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
+:CPL_END_WALK_SEP
 0050: gosub @CHK_PAIR_ALIVE
 if
     0039: 31@ == 1
 jf @CPL_ABORT
-01B9: set_actor 6@ armed_weapon_to 0
-0050: gosub @DO_KISS_02
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0002: jump @CPL_END_STORY
+04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -8.0 8.0 0.0
+04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 8.0 8.0 0.0
+05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 7000
+05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 7000
+0002: jump @CPL_DONE
 
-:ST_CLASSIC
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_PROPOSAL_HANDOFF
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-01B9: set_actor 6@ armed_weapon_to 0
-0050: gosub @DO_COUPLE_DANCE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_KISS_02
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0002: jump @CPL_END_STORY
-
-// --- GUARDED BRIDGES & STORY BEATS ---
 :DO_BRIDGE_IDLE
 0050: gosub @CHK_PAIR_ALIVE
 if
@@ -645,13 +1051,6 @@ jf @DBC_B
 :DBC_W
 0006: 25@ = 2600
 0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @DBC_RET
-0605: actor 5@ perform_animation "IDLE_stance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 900
-0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 900
-0006: 25@ = 800
-0050: gosub @SAFE_WAIT_PAIR
 :DBC_RET
 0051: return
 
@@ -660,7 +1059,7 @@ jf @DBC_RET
 if
     0039: 31@ == 1
 jf @PRH_RET
-0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
 if
     0248: model 325 available
 jf @PRH_NOFLW
@@ -692,13 +1091,12 @@ if
     0039: 31@ == 1
 jf @PRH_RET
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "bd_clap" IFP "DANCING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "bd_clap1" IFP "DANCING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 1600
+0605: actor 5@ perform_animation "Invite_Yes" IFP "GANGS" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Laugh_01" IFP "RAPPING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
 0050: gosub @SAFE_WAIT_PAIR
 :PRH_RET
 0051: return
-
 :DO_COUPLE_DANCE
 0050: gosub @CHK_PAIR_ALIVE
 if
@@ -710,17 +1108,51 @@ jf @DCD_GO
 00BC: show_text_highpriority GXT 'ALVCD' time 2400 flag 1
 :DCD_GO
 0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "dnce_M_a" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
-0605: actor 6@ perform_animation "dnce_M_b" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
-0006: 25@ = 3000
-0050: gosub @SAFE_WAIT_PAIR
+0209: 31@ = random_int_in_ranges 0 2
 if
-    0039: 31@ == 1
-jf @DCD_RET
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "dnce_M_c" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
-0605: actor 6@ perform_animation "dnce_M_d" IFP "DANCING" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 3200
-0006: 25@ = 3000
+    0039: 31@ == 0
+jf @DCD_WOP
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Dance_B1" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B4" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B7" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B10" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dance_loop" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Dance_G1" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G4" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G7" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G10" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dance_loop" IFP "GFUNK" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 25@ = 6200
+0002: jump @DCD_WAIT
+:DCD_WOP
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Dance_B2" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B5" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B8" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B11" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dance_loop" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "Dance_G2" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G5" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G8" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_G11" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dance_loop" IFP "WOP" framedelta 3.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0006: 25@ = 5800
+:DCD_WAIT
 0050: gosub @SAFE_WAIT_PAIR
 :DCD_RET
 0051: return
@@ -730,7 +1162,7 @@ jf @DCD_RET
 if
     0039: 31@ == 1
 jf @DK1_RET
-0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
 0605: actor 5@ perform_animation "Playa_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_01" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -748,7 +1180,7 @@ jf @DK1_W
 if
     0039: 31@ == 1
 jf @DK2_RET
-0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
 0605: actor 5@ perform_animation "Playa_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_02" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -766,7 +1198,7 @@ jf @DK2_W
 if
     0039: 31@ == 1
 jf @DK3_RET
-0050: gosub @ALIGN_PAIR_SOFT
+0050: gosub @LOCK_PAIR_FACE
 0605: actor 5@ perform_animation "Playa_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0605: actor 6@ perform_animation "Grlfrd_Kiss_03" IFP "KISSING" framedelta 2.5 loop 0 lockX 0 lockY 0 lockF 0 time -1
 if
@@ -778,323 +1210,6 @@ jf @DK3_W
 0050: gosub @SAFE_WAIT_PAIR
 :DK3_RET
 0051: return
-// --- BEACH HIDDEN SPOT WALK (3.2m safe range) ---
-:CPL_BEACH_HIDE
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0006: 19@ = 0
-:HSPOT_LOOP
-if
-    002B: 3 >= 19@
-jf @HSPOT_FB
-if
-    0039: 19@ == 0
-jf @HS_D1
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 3.2 0.0 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 5.8 0.0 0.6
-0002: jump @HS_CHK
-:HS_D1
-if
-    0039: 19@ == 1
-jf @HS_D2
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset -3.2 0.0 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset -5.8 0.0 0.6
-0002: jump @HS_CHK
-:HS_D2
-if
-    0039: 19@ == 2
-jf @HS_D3
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 3.2 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 5.8 0.6
-0002: jump @HS_CHK
-:HS_D3
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 -3.2 0.6
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 0.0 -5.8 0.6
-:HS_CHK
-02CE: 4@ = ground_z_at 2@ 3@ 4@
-if
-    0021: 4@ >= 1.2
-jf @HS_NXT
-04C4: store_coords_to 1@ 25@ 31@ from_actor 6@ with_offset 0.0 0.0 0.6
-000B: 4@ += 0.6
-if
-    06BD: no_obstacles_between 1@ 25@ 31@ and 2@ 3@ 4@ solid 1 car 1 actor 0 object 1 particle 0
-jf @HS_NXT
-0087: 31@ = 4@
-if
-    06BD: no_obstacles_between 2@ 3@ 4@ and 9@ 26@ 31@ solid 1 car 0 actor 0 object 1 particle 0
-jf @HSPOT_FOUND
-0002: jump @HS_NXT
-:HSPOT_FOUND
-000F: 4@ -= 0.6
-0002: jump @HSPOT_GO
-:HS_NXT
-000A: 19@ += 1
-0002: jump @HSPOT_LOOP
-
-:HSPOT_FB
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 2.4 2.4 0.6
-02CE: 4@ = ground_z_at 2@ 3@ 4@
-if
-    0021: 4@ >= 1.2
-jf @CPL_SEX_START
-04C4: store_coords_to 1@ 25@ 31@ from_actor 6@ with_offset 0.0 0.0 0.6
-000B: 4@ += 0.6
-if
-    06BD: no_obstacles_between 1@ 25@ 31@ and 2@ 3@ 4@ solid 1 car 1 actor 0 object 1 particle 0
-jf @CPL_SEX_START
-000F: 4@ -= 0.6
-
-:HSPOT_GO
-if
-    0039: 29@ == 1
-jf @HSPOT_W
-00BC: show_text_highpriority GXT 'ALVHD' time 2400 flag 1
-:HSPOT_W
-0087: 9@ = 2@
-000B: 9@ += 0.90
-0087: 26@ = 3@
-05D3: AS_actor 6@ goto_point 2@ 3@ 4@ mode 4 time 3600
-05D3: AS_actor 5@ goto_point 9@ 26@ 4@ mode 4 time 3600
-0006: 25@ = 3400
-:HWALK_LOOP
-if
-    0019: 25@ > 0
-jf @CPL_SEX_START
-0001: wait 200
-000E: 25@ -= 200
-if
-    810F: not player 0 wanted_level > 0
-jf @CPL_ABORT
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-00A0: store_actor 6@ position_to 1@ 19@ 31@
-0509: 31@ = distance_between_XY 1@ 19@ and 2@ 3@
-if
-    0023: 1.2 > 31@
-jf @HWALK_LOOP
-00A0: store_actor 5@ position_to 1@ 19@ 31@
-0509: 31@ = distance_between_XY 1@ 19@ and 9@ 26@
-if
-    0023: 1.3 > 31@
-jf @HWALK_LOOP
-
-// --- ULTRA-SLOW SMOOTH BEACH ROMANCE + CAMERA PHOTOGRAPHER ---
-:CPL_SEX_START
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0687: clear_actor 5@ task
-0687: clear_actor 6@ task
-0050: gosub @ALIGN_PAIR_EXACT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-if
-    0039: 29@ == 1
-jf @CPL_CW
-00BC: show_text_highpriority GXT 'ALVBH' time 2600 flag 1
-:CPL_CW
-0006: 20@ = -1
-0006: 1@ = 2
-0050: gosub @DO_SPECTATORS
-
-// Phase 1: SEX_1 at 0.28x (6.2s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_1_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6800
-0605: actor 6@ perform_animation "SEX_1_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 6800
-0006: 19@ = 1
-0006: 25@ = 6200
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 2: 1to2 at 0.55x (1.8s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_1to2_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_1to2_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0006: 19@ = 2
-0006: 25@ = 1800
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 3: SEX_2 at 0.30x (6.6s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_2_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
-0605: actor 6@ perform_animation "SEX_2_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
-0006: 19@ = 3
-0006: 25@ = 6600
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 4: 2to3 at 0.55x (2.6s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_2to3_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_2to3_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0006: 19@ = 4
-0006: 25@ = 2600
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 5: SEX_3 at 0.32x (6.6s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_3_P" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
-0605: actor 6@ perform_animation "SEX_3_W" IFP "SEX" framedelta 2.0 loop 1 lockX 0 lockY 0 lockF 1 time 7200
-0006: 19@ = 5
-0006: 25@ = 6600
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 6: 3to1 smooth return at 0.55x (1.8s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_3to1_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0605: actor 6@ perform_animation "SEX_3to1_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
-0006: 19@ = 6
-0006: 25@ = 1800
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Phase 7: Slow Finish at 0.65x (9.6s)
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "SEX_1_Cum_P" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "SEX_1_Cum_W" IFP "SEX" framedelta 2.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 19@ = 7
-0006: 25@ = 9600
-0050: gosub @SEX_SYNC_TICK
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-// Release Photographer cleanly
-if
-    8039: not 20@ == -1
-jf @CPL_POST_SEX
-if
-    056D: actor 20@ defined
-jf @CPL_POST_SEX
-if
-    8118: not actor 20@ dead
-jf @CPL_POST_SEX
-0605: actor 20@ perform_animation "picstnd_out" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-01B9: set_actor 20@ armed_weapon_to 0
-0006: 20@ = -1
-
-:CPL_POST_SEX
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0605: actor 5@ perform_animation "IDLE_tired" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
-0605: actor 6@ perform_animation "woman_idlestance" IFP "PED" framedelta 2.5 loop 1 lockX 0 lockY 0 lockF 0 time 2000
-0006: 25@ = 2000
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_CHAT
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.26 6.0 0.0
-04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.26 6.0 0.0
-02CE: 4@ = ground_z_at 2@ 3@ 4@
-if
-    0021: 4@ >= 1.2
-jf @CPL_FIN_KISS
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 4200
-05D3: AS_actor 6@ goto_point 9@ 26@ 4@ mode 4 time 4200
-0006: 25@ = 4000
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-:CPL_FIN_KISS
-0050: gosub @DO_KISS_03
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0050: gosub @DO_BRIDGE_IDLE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-
-:CPL_END_STORY
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-0209: 19@ = random_int_in_ranges 0 2
-if
-    0039: 19@ == 0
-jf @CPL_END_SEP
-04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -0.28 18.0 0.0
-04C4: store_coords_to 9@ 26@ 31@ from_actor 5@ with_offset 0.28 18.0 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 10000
-05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 10000
-0002: jump @CPL_DONE
-
-:CPL_END_SEP
-0050: gosub @LOCK_PAIR_FACE
-0605: actor 5@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0605: actor 6@ perform_animation "gfwave2" IFP "KISSING" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
-0006: 25@ = 2200
-0050: gosub @SAFE_WAIT_PAIR
-if
-    0039: 31@ == 1
-jf @CPL_ABORT
-04C4: store_coords_to 2@ 3@ 4@ from_actor 5@ with_offset -9.0 10.0 0.0
-04C4: store_coords_to 9@ 26@ 31@ from_actor 6@ with_offset 9.0 10.0 0.0
-05D3: AS_actor 5@ goto_point 2@ 3@ 4@ mode 4 time 8000
-05D3: AS_actor 6@ goto_point 9@ 26@ 31@ mode 4 time 8000
-0002: jump @CPL_DONE
 
 :CPL_ABORT
 if
@@ -1142,8 +1257,6 @@ jf @CPL_DONE
 :CPL_FAIL
 0006: 31@ = 0
 0051: return
-
-// --- HELPERS: PAIR ALIVE GUARD, FACE LOCK, SOFT ALIGN ---
 :CHK_PAIR_ALIVE
 0006: 31@ = 0
 if
@@ -1191,40 +1304,6 @@ jf @LPF_OK
 :LPF_RET
 0051: return
 
-:ALIGN_PAIR_SOFT
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @APS_RET
-0050: gosub @LOCK_PAIR_FACE
-00A0: store_actor 5@ position_to 2@ 3@ 4@
-00A0: store_actor 6@ position_to 9@ 26@ 31@
-0509: 31@ = distance_between_XY 2@ 3@ and 9@ 26@
-if
-    0023: 0.80 > 31@
-jf @APS_HI
-0002: jump @ALIGN_PAIR_EXACT
-:APS_HI
-if
-    0021: 31@ >= 1.25
-jf @APS_RET
-0002: jump @ALIGN_PAIR_EXACT
-:APS_RET
-0051: return
-
-:ALIGN_PAIR_EXACT
-0050: gosub @CHK_PAIR_ALIVE
-if
-    0039: 31@ == 1
-jf @APE_RET
-0050: gosub @LOCK_PAIR_FACE
-04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.0 0.0
-02CE: 4@ = ground_z_at 2@ 3@ 4@
-00A1: put_actor 5@ at 2@ 3@ 4@
-0050: gosub @LOCK_PAIR_FACE
-:APE_RET
-0051: return
-
 :SAFE_WAIT_PAIR
 0006: 31@ = 1
 :SWP_LOOP
@@ -1269,19 +1348,18 @@ jf @SST_BAD
 if
     0039: 31@ == 1
 jf @SST_BAD
-
 if
     0039: 19@ == 1
 jf @SST_2
 if
     0611: actor 5@ performing_animation "SEX_1_P"
 jf @SST_1W
-0393: actor 5@ perform_animation "SEX_1_P" at 0.28 times_normal_rate
+0393: actor 5@ perform_animation "SEX_1_P" at 0.30 times_normal_rate
 :SST_1W
 if
     0611: actor 6@ performing_animation "SEX_1_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_1_W" at 0.28 times_normal_rate
+0393: actor 6@ perform_animation "SEX_1_W" at 0.30 times_normal_rate
 0002: jump @SST_PH
 :SST_2
 if
@@ -1290,12 +1368,12 @@ jf @SST_3
 if
     0611: actor 5@ performing_animation "SEX_1to2_P"
 jf @SST_2W
-0393: actor 5@ perform_animation "SEX_1to2_P" at 0.55 times_normal_rate
+0393: actor 5@ perform_animation "SEX_1to2_P" at 0.60 times_normal_rate
 :SST_2W
 if
     0611: actor 6@ performing_animation "SEX_1to2_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_1to2_W" at 0.55 times_normal_rate
+0393: actor 6@ perform_animation "SEX_1to2_W" at 0.60 times_normal_rate
 0002: jump @SST_PH
 :SST_3
 if
@@ -1304,12 +1382,12 @@ jf @SST_4
 if
     0611: actor 5@ performing_animation "SEX_2_P"
 jf @SST_3W
-0393: actor 5@ perform_animation "SEX_2_P" at 0.30 times_normal_rate
+0393: actor 5@ perform_animation "SEX_2_P" at 0.32 times_normal_rate
 :SST_3W
 if
     0611: actor 6@ performing_animation "SEX_2_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_2_W" at 0.30 times_normal_rate
+0393: actor 6@ perform_animation "SEX_2_W" at 0.32 times_normal_rate
 0002: jump @SST_PH
 :SST_4
 if
@@ -1318,12 +1396,12 @@ jf @SST_5
 if
     0611: actor 5@ performing_animation "SEX_2to3_P"
 jf @SST_4W
-0393: actor 5@ perform_animation "SEX_2to3_P" at 0.55 times_normal_rate
+0393: actor 5@ perform_animation "SEX_2to3_P" at 0.60 times_normal_rate
 :SST_4W
 if
     0611: actor 6@ performing_animation "SEX_2to3_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_2to3_W" at 0.55 times_normal_rate
+0393: actor 6@ perform_animation "SEX_2to3_W" at 0.60 times_normal_rate
 0002: jump @SST_PH
 :SST_5
 if
@@ -1332,12 +1410,12 @@ jf @SST_6
 if
     0611: actor 5@ performing_animation "SEX_3_P"
 jf @SST_5W
-0393: actor 5@ perform_animation "SEX_3_P" at 0.32 times_normal_rate
+0393: actor 5@ perform_animation "SEX_3_P" at 0.34 times_normal_rate
 :SST_5W
 if
     0611: actor 6@ performing_animation "SEX_3_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_3_W" at 0.32 times_normal_rate
+0393: actor 6@ perform_animation "SEX_3_W" at 0.34 times_normal_rate
 0002: jump @SST_PH
 :SST_6
 if
@@ -1346,27 +1424,26 @@ jf @SST_7
 if
     0611: actor 5@ performing_animation "SEX_3to1_P"
 jf @SST_6W
-0393: actor 5@ perform_animation "SEX_3to1_P" at 0.55 times_normal_rate
+0393: actor 5@ perform_animation "SEX_3to1_P" at 0.60 times_normal_rate
 :SST_6W
 if
     0611: actor 6@ performing_animation "SEX_3to1_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_3to1_W" at 0.55 times_normal_rate
+0393: actor 6@ perform_animation "SEX_3to1_W" at 0.60 times_normal_rate
 0002: jump @SST_PH
 :SST_7
 if
     0611: actor 5@ performing_animation "SEX_1_Cum_P"
 jf @SST_7W
-0393: actor 5@ perform_animation "SEX_1_Cum_P" at 0.65 times_normal_rate
+0393: actor 5@ perform_animation "SEX_1_Cum_P" at 0.70 times_normal_rate
 :SST_7W
 if
     0611: actor 6@ performing_animation "SEX_1_Cum_W"
 jf @SST_PH
-0393: actor 6@ perform_animation "SEX_1_Cum_W" at 0.65 times_normal_rate
-
+0393: actor 6@ perform_animation "SEX_1_Cum_W" at 0.70 times_normal_rate
 :SST_PH
 if
-    0029: 1@ >= 26
+    0029: 1@ >= 24
 jf @SST_LOOP
 0006: 1@ = 0
 if
@@ -1378,7 +1455,7 @@ jf @SST_LOOP
 if
     8118: not actor 20@ dead
 jf @SST_LOOP
-0605: actor 20@ perform_animation "picstnd_take" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 20@ perform_animation "picstnd_take" IFP "CAMERA" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0002: jump @SST_LOOP
 :SST_BAD
 0006: 31@ = 0
@@ -1386,7 +1463,8 @@ jf @SST_LOOP
 0051: return
 
 :DO_SPECTATORS
-056D: actor 5@ defined
+if
+    056D: actor 5@ defined
 jf @SPEC_RET
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 0006: 25@ = 0
@@ -1462,20 +1540,17 @@ jf @SPEC_NEXT
 if
     002B: 264 >= 31@
 jf @SPEC_NEXT
-
 00A0: store_actor 5@ position_to 2@ 3@ 4@
 00A0: store_actor 24@ position_to 9@ 26@ 31@
 0063: 2@ -= 9@
 0063: 3@ -= 26@
 0604: get_Z_angle_for_point 2@ 3@ store_to 26@
 0173: set_actor 24@ Z_angle_to 26@
-
 if
     0039: 1@ == 1
 jf @SPEC_BEACH_CHK
-0605: actor 24@ perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 24@ perform_animation "Invite_Yes" IFP "GANGS" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0002: jump @SPEC_INC
-
 :SPEC_BEACH_CHK
 if
     0039: 1@ == 2
@@ -1490,24 +1565,23 @@ jf @SPEC_SURP
 0687: clear_actor 20@ task
 01B2: give_actor 20@ weapon 43 ammo 10
 01B9: set_actor 20@ armed_weapon_to 43
-0605: actor 20@ perform_animation "picstnd_in" IFP "CAMERA" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 20@ perform_animation "picstnd_in" IFP "CAMERA" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
 0002: jump @SPEC_INC
-
 :SPEC_SURP
 0209: 31@ = random_int_in_ranges 0 3
 if
     0039: 31@ == 0
 jf @SPEC_S1
-0605: actor 24@ perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 14000
+0605: actor 24@ perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
 0002: jump @SPEC_INC
 :SPEC_S1
 if
     0039: 31@ == 1
 jf @SPEC_S2
-0605: actor 24@ perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
+0605: actor 24@ perform_animation "shout_loop" IFP "ON_LOOKERS" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 10000
 0002: jump @SPEC_INC
 :SPEC_S2
-0605: actor 24@ perform_animation "lkup_loop" IFP "ON_LOOKERS" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time 14000
+0605: actor 24@ perform_animation "lkup_loop" IFP "ON_LOOKERS" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 12000
 :SPEC_INC
 000A: 8@ += 1
 0002: jump @SPEC_NEXT
@@ -1655,6 +1729,2089 @@ jf @SWS_BAD
 :SWS_BAD
 0006: 31@ = 0
 :SWS_OK
+0051: return
+// ==========================================================
+// v17 STREET GRAFFITI + ON-FOOT UNARMED COP CHASE
+// ==========================================================
+:TRY_GRAFFITI
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "GRAFFITI"
+jf @GRF_FAIL
+if
+    0039: 31@ == 1
+jf @GRF_FAIL
+if
+    04EE: animation "GRAFFITI" loaded
+jf @GRF_FAIL
+if
+    04EE: animation "SPRAYCAN" loaded
+jf @GRF_FAIL
+if
+    04EE: animation "COP_AMBIENT" loaded
+jf @GRF_FAIL
+
+// 50% roll so solo/couple events also stay active near LS walls
+0209: 31@ = random_int_in_ranges 0 2
+if
+    0039: 31@ == 0
+jf @GRF_FAIL
+
+// Find a street-level LS tag wall within 22m of player (stores in 20@, 24@, 26@)
+0050: gosub @FIND_NEARBY_TAG
+if
+    0039: 31@ == 1
+jf @GRF_FAIL
+
+// Keep at least 4.5m away from CJ
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+0509: 9@ = distance_between_XY 2@ 3@ and 20@ 24@
+if
+    0021: 9@ >= 4.5
+jf @GRF_FAIL
+
+// Scan nearby unarmed street/gang ped within 12m of tag wall
+0006: 25@ = 0
+0006: 5@ = -1
+if
+    0AE1: 5@ = random_actor_near_point 20@ 24@ 26@ in_radius 12.0 find_next 0 pass_deads 1
+jf @GRF_FAIL
+0002: jump @GRF_CHK_PED
+:GRF_NXT_PED
+000A: 25@ += 1
+if
+    002B: 10 >= 25@
+jf @GRF_FAIL
+0006: 5@ = -1
+if
+    0AE1: 5@ = random_actor_near_point 20@ 24@ 26@ in_radius 12.0 find_next 1 pass_deads 1
+jf @GRF_FAIL
+:GRF_CHK_PED
+if
+    056D: actor 5@ defined
+jf @GRF_NXT_PED
+if
+    803B: not 5@ == 0@
+jf @GRF_NXT_PED
+if
+    8118: not actor 5@ dead
+jf @GRF_NXT_PED
+if
+    803B: not 5@ == 11@
+jf @GRF_NXT_PED
+if
+    803B: not 5@ == 12@
+jf @GRF_NXT_PED
+if
+    803B: not 5@ == 13@
+jf @GRF_NXT_PED
+if
+    803B: not 5@ == 14@
+jf @GRF_NXT_PED
+if
+    80DF: not actor 5@ driving
+jf @GRF_NXT_PED
+if
+    84AD: not actor 5@ in_water
+jf @GRF_NXT_PED
+0470: 31@ = actor 5@ current_weapon
+if
+    0039: 31@ == 0
+jf @GRF_NXT_PED
+0226: 31@ = actor 5@ health
+if
+    0029: 31@ >= 95
+jf @GRF_NXT_PED
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0063: 4@ -= 26@
+if
+    0023: 2.5 > 4@
+jf @GRF_NXT_PED
+if
+    0021: 4@ >= -2.5
+jf @GRF_NXT_PED
+
+// Eligible sprayers: GANG, RAP, or PARKOUR youth peds (never cops)
+0665: get_actor 5@ model_to 7@
+0050: gosub @TAG_CHK_GANG
+if
+    0039: 31@ == 1
+jf @GRF_CHK_RP
+0002: jump @GRF_WALK_WALL
+:GRF_CHK_RP
+0050: gosub @TAG_CHK_RAP
+if
+    0039: 31@ == 1
+jf @GRF_CHK_PK
+0002: jump @GRF_WALK_WALL
+:GRF_CHK_PK
+0050: gosub @TAG_CHK_PARKOUR
+if
+    0039: 31@ == 1
+jf @GRF_NXT_PED
+
+// Walk smoothly up to the tag wall (no teleport)
+:GRF_WALK_WALL
+0006: 6@ = -1
+0687: clear_actor 5@ task
+05D3: AS_actor 5@ goto_point 20@ 24@ 26@ mode 4 time 4600
+0006: 25@ = 4400
+:GRF_WLK_L
+if
+    0019: 25@ > 0
+jf @GRF_WLK_END
+0001: wait 200
+000E: 25@ -= 200
+if
+    810F: not player 0 wanted_level > 0
+jf @GRF_ABORT
+if
+    056D: actor 5@ defined
+jf @GRF_ABORT
+if
+    8118: not actor 5@ dead
+jf @GRF_ABORT
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0509: 9@ = distance_between_XY 2@ 3@ and 20@ 24@
+if
+    0023: 1.50 > 9@
+jf @GRF_WLK_L
+:GRF_WLK_END
+if
+    0023: 1.90 > 9@
+jf @GRF_ABORT
+
+// Face the exact tag wall
+0687: clear_actor 5@ task
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0087: 9@ = 20@
+0063: 9@ -= 2@
+0087: 19@ = 24@
+0063: 19@ -= 3@
+0604: get_Z_angle_for_point 9@ 19@ store_to 9@
+0173: set_actor 5@ Z_angle_to 9@
+
+if
+    0039: 29@ == 1
+jf @GRF_CHKOUT
+00BC: show_text_highpriority GXT 'ALVGR' time 2200 flag 1
+
+// Step 1: Nervous look-around check before spraying
+:GRF_CHKOUT
+0605: actor 5@ perform_animation "graffiti_Chkout" IFP "GRAFFITI" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 3600
+0050: gosub @GRF_WAIT_WATCH_COP
+if
+    0039: 31@ == 2
+jf @GRF_CHK1
+0002: jump @GRF_COP_CHASE
+:GRF_CHK1
+if
+    0039: 31@ == 1
+jf @GRF_ABORT
+
+// Step 2: Equip Real Spraycan (365 / weapon 41) & Spray Wall
+if
+    0248: model 365 available
+jf @GRF_SPRAY1
+01B2: give_actor 5@ weapon 41 ammo 40
+01B9: set_actor 5@ armed_weapon_to 41
+:GRF_SPRAY1
+0605: actor 5@ perform_animation "spraycan_full" IFP "SPRAYCAN" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4200
+0050: gosub @GRF_WAIT_WATCH_COP
+if
+    0039: 31@ == 2
+jf @GRF_CHK2
+0002: jump @GRF_COP_CHASE
+:GRF_CHK2
+if
+    0039: 31@ == 1
+jf @GRF_ABORT
+
+0605: actor 5@ perform_animation "spraycan_full" IFP "SPRAYCAN" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 4000
+0050: gosub @GRF_WAIT_WATCH_COP
+if
+    0039: 31@ == 2
+jf @GRF_CHK3
+0002: jump @GRF_COP_CHASE
+:GRF_CHK3
+if
+    0039: 31@ == 1
+jf @GRF_ABORT
+
+// No cop spotted: holster spraycan, admire work & leave
+01B9: set_actor 5@ armed_weapon_to 0
+0605: actor 5@ perform_animation "graffiti_Chkout" IFP "GRAFFITI" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2200
+0050: gosub @SAFE_WAIT_SOLO
+0002: jump @GRF_DONE
+
+// === ON-FOOT UNARMED COP CHASE (NO GUNS, FOOT COPS ONLY!) ===
+:GRF_COP_CHASE
+if
+    056D: actor 5@ defined
+jf @GRF_ABORT
+if
+    056D: actor 6@ defined
+jf @GRF_ABORT
+if
+    0039: 29@ == 1
+jf @GCC_START
+00BC: show_text_highpriority GXT 'ALVGC' time 2500 flag 1
+:GCC_START
+01B9: set_actor 5@ armed_weapon_to 0
+01B9: set_actor 6@ armed_weapon_to 0
+0687: clear_actor 5@ task
+0687: clear_actor 6@ task
+05DB: AS_actor 5@ flee_from_actor 6@ from_origin_radius 55.0 timelimit 11000
+
+0006: 25@ = 9800
+:GCC_LOOP
+if
+    0019: 25@ > 0
+jf @GRF_DONE
+0001: wait 350
+000E: 25@ -= 350
+if
+    810F: not player 0 wanted_level > 0
+jf @GRF_ABORT
+if
+    056D: actor 5@ defined
+jf @GRF_DONE
+if
+    056D: actor 6@ defined
+jf @GRF_DONE
+if
+    8118: not actor 5@ dead
+jf @GRF_DONE
+if
+    8118: not actor 6@ dead
+jf @GRF_DONE
+if
+    80DF: not actor 6@ driving
+jf @GRF_DONE
+
+// Force unarmed sprint chase (zero gun usage!)
+01B9: set_actor 6@ armed_weapon_to 0
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+00A0: store_actor 6@ position_to 9@ 19@ 31@
+0509: 8@ = distance_between_XY 2@ 3@ and 9@ 19@
+if
+    0023: 1.80 > 8@
+jf @GCC_ESC
+// Caught! Mini surrender & cop warning
+0687: clear_actor 5@ task
+0687: clear_actor 6@ task
+0050: gosub @LOCK_PAIR_FACE
+0605: actor 5@ perform_animation "handsup" IFP "PED" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0605: actor 6@ perform_animation "Coplook_watch" IFP "COP_AMBIENT" framedelta 3.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+0006: 25@ = 2800
+0050: gosub @SAFE_WAIT_PAIR
+0002: jump @GRF_DONE
+
+:GCC_ESC
+if
+    0021: 8@ >= 28.0
+jf @GCC_SPRINT
+// Escaped! Cop catches breath
+0605: actor 6@ perform_animation "IDLE_tired" IFP "PED" framedelta 3.0 loop 1 lockX 0 lockY 0 lockF 0 time 1800
+0002: jump @GRF_DONE
+
+:GCC_SPRINT
+05D3: AS_actor 6@ goto_point 2@ 3@ 4@ mode 7 time 1200
+0002: jump @GCC_LOOP
+
+// --- GRAFFITI WAIT + LIVE ON-FOOT COP SCANNER ---
+:GRF_WAIT_WATCH_COP
+0006: 31@ = 1
+:GWC_L
+if
+    0019: 25@ > 0
+jf @GWC_OK
+0001: wait 200
+000E: 25@ -= 200
+if
+    056D: actor 5@ defined
+jf @GWC_BAD
+if
+    8118: not actor 5@ dead
+jf @GWC_BAD
+if
+    810F: not player 0 wanted_level > 0
+jf @GWC_BAD
+0226: 9@ = actor 5@ health
+if
+    0029: 9@ >= 90
+jf @GWC_BAD
+0050: gosub @SCAN_FOOT_COP
+if
+    0039: 31@ == 1
+jf @GWC_L
+0006: 31@ = 2
+0051: return
+:GWC_BAD
+0006: 31@ = 0
+:GWC_OK
+0051: return
+
+:SCAN_FOOT_COP
+0006: 31@ = 0
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 8@ = 0
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 22.0 find_next 0 pass_deads 1
+jf @SFC_RET
+0002: jump @SFC_CHK
+:SFC_NXT
+000A: 8@ += 1
+if
+    002B: 12 >= 8@
+jf @SFC_RET
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 22.0 find_next 1 pass_deads 1
+jf @SFC_RET
+:SFC_CHK
+if
+    056D: actor 6@ defined
+jf @SFC_NXT
+if
+    803B: not 6@ == 0@
+jf @SFC_NXT
+if
+    803B: not 6@ == 5@
+jf @SFC_NXT
+if
+    8118: not actor 6@ dead
+jf @SFC_NXT
+if
+    80DF: not actor 6@ driving
+jf @SFC_NXT
+if
+    84AD: not actor 6@ in_water
+jf @SFC_NXT
+0665: get_actor 6@ model_to 9@
+if
+    0039: 9@ == 280
+jf @SFC_M1
+0006: 31@ = 1
+0051: return
+:SFC_M1
+if
+    0039: 9@ == 281
+jf @SFC_M2
+0006: 31@ = 1
+0051: return
+:SFC_M2
+if
+    0039: 9@ == 282
+jf @SFC_M3
+0006: 31@ = 1
+0051: return
+:SFC_M3
+if
+    0039: 9@ == 283
+jf @SFC_M4
+0006: 31@ = 1
+0051: return
+:SFC_M4
+if
+    0039: 9@ == 284
+jf @SFC_M5
+0006: 31@ = 1
+0051: return
+:SFC_M5
+if
+    0039: 9@ == 288
+jf @SFC_NXT
+0006: 31@ = 1
+:SFC_RET
+0051: return
+
+:GRF_ABORT
+if
+    056D: actor 5@ defined
+jf @GRF_DONE
+if
+    8118: not actor 5@ dead
+jf @GRF_DONE
+01B9: set_actor 5@ armed_weapon_to 0
+0687: clear_actor 5@ task
+:GRF_DONE
+0085: 14@ = 13@
+0085: 13@ = 12@
+0085: 12@ = 11@
+0085: 11@ = 5@
+000A: 27@ += 1
+0006: 21@ = 0
+0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
+0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
+0006: 31@ = 1
+0051: return
+:GRF_FAIL
+0006: 31@ = 0
+0051: return
+:FIND_NEARBY_TAG
+0006: 31@ = 0
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+0509: 9@ = distance_between_XY 2@ 3@ and 1295.18 -1465.22
+if
+    0023: 22.0 > 9@
+jf @TAGN_0
+0087: 9@ = 4@
+000F: 9@ -= 10.28
+if
+    0023: 3.5 > 9@
+jf @TAGN_0
+if
+    0021: 9@ >= -3.5
+jf @TAGN_0
+0007: 20@ = 1295.18
+0007: 24@ = -1465.22
+0007: 26@ = 10.28
+0006: 31@ = 1
+0051: return
+:TAGN_0
+0509: 9@ = distance_between_XY 2@ 3@ and 1271.48 -1662.32
+if
+    0023: 22.0 > 9@
+jf @TAGN_1
+0087: 9@ = 4@
+000F: 9@ -= 20.25
+if
+    0023: 3.5 > 9@
+jf @TAGN_1
+if
+    0021: 9@ >= -3.5
+jf @TAGN_1
+0007: 20@ = 1271.48
+0007: 24@ = -1662.32
+0007: 26@ = 20.25
+0006: 31@ = 1
+0051: return
+:TAGN_1
+0509: 9@ = distance_between_XY 2@ 3@ and 810.57 -1797.57
+if
+    0023: 22.0 > 9@
+jf @TAGN_2
+0087: 9@ = 4@
+000F: 9@ -= 13.62
+if
+    0023: 3.5 > 9@
+jf @TAGN_2
+if
+    0021: 9@ >= -3.5
+jf @TAGN_2
+0007: 20@ = 810.57
+0007: 24@ = -1797.57
+0007: 26@ = 13.62
+0006: 31@ = 1
+0051: return
+:TAGN_2
+0509: 9@ = distance_between_XY 2@ 3@ and 730.45 -1482.01
+if
+    0023: 22.0 > 9@
+jf @TAGN_3
+0087: 9@ = 4@
+000F: 9@ -= 2.25
+if
+    0023: 3.5 > 9@
+jf @TAGN_3
+if
+    0021: 9@ >= -3.5
+jf @TAGN_3
+0007: 20@ = 730.45
+0007: 24@ = -1482.01
+0007: 26@ = 2.25
+0006: 31@ = 1
+0051: return
+:TAGN_3
+0509: 9@ = distance_between_XY 2@ 3@ and 947.48 -1466.72
+if
+    0023: 22.0 > 9@
+jf @TAGN_4
+0087: 9@ = 4@
+000F: 9@ -= 17.24
+if
+    0023: 3.5 > 9@
+jf @TAGN_4
+if
+    0021: 9@ >= -3.5
+jf @TAGN_4
+0007: 20@ = 947.48
+0007: 24@ = -1466.72
+0007: 26@ = 17.24
+0006: 31@ = 1
+0051: return
+:TAGN_4
+0509: 9@ = distance_between_XY 2@ 3@ and 944.27 -985.82
+if
+    0023: 22.0 > 9@
+jf @TAGN_5
+0087: 9@ = 4@
+000F: 9@ -= 39.30
+if
+    0023: 3.5 > 9@
+jf @TAGN_5
+if
+    0021: 9@ >= -3.5
+jf @TAGN_5
+0007: 20@ = 944.27
+0007: 24@ = -985.82
+0007: 26@ = 39.30
+0006: 31@ = 1
+0051: return
+:TAGN_5
+0509: 9@ = distance_between_XY 2@ 3@ and 1072.91 -1012.80
+if
+    0023: 22.0 > 9@
+jf @TAGN_6
+0087: 9@ = 4@
+000F: 9@ -= 35.52
+if
+    0023: 3.5 > 9@
+jf @TAGN_6
+if
+    0021: 9@ >= -3.5
+jf @TAGN_6
+0007: 20@ = 1072.91
+0007: 24@ = -1012.80
+0007: 26@ = 35.52
+0006: 31@ = 1
+0051: return
+:TAGN_6
+0509: 9@ = distance_between_XY 2@ 3@ and 1206.25 -1162.00
+if
+    0023: 22.0 > 9@
+jf @TAGN_7
+0087: 9@ = 4@
+000F: 9@ -= 23.88
+if
+    0023: 3.5 > 9@
+jf @TAGN_7
+if
+    0021: 9@ >= -3.5
+jf @TAGN_7
+0007: 20@ = 1206.25
+0007: 24@ = -1162.00
+0007: 26@ = 23.88
+0006: 31@ = 1
+0051: return
+:TAGN_7
+0509: 9@ = distance_between_XY 2@ 3@ and 1098.81 -1292.55
+if
+    0023: 22.0 > 9@
+jf @TAGN_8
+0087: 9@ = 4@
+000F: 9@ -= 17.14
+if
+    0023: 3.5 > 9@
+jf @TAGN_8
+if
+    0021: 9@ >= -3.5
+jf @TAGN_8
+0007: 20@ = 1098.81
+0007: 24@ = -1292.55
+0007: 26@ = 17.14
+0006: 31@ = 1
+0051: return
+:TAGN_8
+0509: 9@ = distance_between_XY 2@ 3@ and 482.62 -1761.59
+if
+    0023: 22.0 > 9@
+jf @TAGN_9
+0087: 9@ = 4@
+000F: 9@ -= 5.91
+if
+    0023: 3.5 > 9@
+jf @TAGN_9
+if
+    0021: 9@ >= -3.5
+jf @TAGN_9
+0007: 20@ = 482.62
+0007: 24@ = -1761.59
+0007: 26@ = 5.91
+0006: 31@ = 1
+0051: return
+:TAGN_9
+0509: 9@ = distance_between_XY 2@ 3@ and 399.01 -2066.88
+if
+    0023: 22.0 > 9@
+jf @TAGN_10
+0087: 9@ = 4@
+000F: 9@ -= 11.23
+if
+    0023: 3.5 > 9@
+jf @TAGN_10
+if
+    0021: 9@ >= -3.5
+jf @TAGN_10
+0007: 20@ = 399.01
+0007: 24@ = -2066.88
+0007: 26@ = 11.23
+0006: 31@ = 1
+0051: return
+:TAGN_10
+0509: 9@ = distance_between_XY 2@ 3@ and 466.98 -1283.02
+if
+    0023: 22.0 > 9@
+jf @TAGN_11
+0087: 9@ = 4@
+000F: 9@ -= 16.32
+if
+    0023: 3.5 > 9@
+jf @TAGN_11
+if
+    0021: 9@ >= -3.5
+jf @TAGN_11
+0007: 20@ = 466.98
+0007: 24@ = -1283.02
+0007: 26@ = 16.32
+0006: 31@ = 1
+0051: return
+:TAGN_11
+0509: 9@ = distance_between_XY 2@ 3@ and 583.46 -1502.11
+if
+    0023: 22.0 > 9@
+jf @TAGN_12
+0087: 9@ = 4@
+000F: 9@ -= 16.00
+if
+    0023: 3.5 > 9@
+jf @TAGN_12
+if
+    0021: 9@ >= -3.5
+jf @TAGN_12
+0007: 20@ = 583.46
+0007: 24@ = -1502.11
+0007: 26@ = 16.00
+0006: 31@ = 1
+0051: return
+:TAGN_12
+0509: 9@ = distance_between_XY 2@ 3@ and 1498.63 -1207.35
+if
+    0023: 22.0 > 9@
+jf @TAGN_13
+0087: 9@ = 4@
+000F: 9@ -= 24.68
+if
+    0023: 3.5 > 9@
+jf @TAGN_13
+if
+    0021: 9@ >= -3.5
+jf @TAGN_13
+0007: 20@ = 1498.63
+0007: 24@ = -1207.35
+0007: 26@ = 24.68
+0006: 31@ = 1
+0051: return
+:TAGN_13
+0509: 9@ = distance_between_XY 2@ 3@ and 1746.75 -1359.77
+if
+    0023: 22.0 > 9@
+jf @TAGN_14
+0087: 9@ = 4@
+000F: 9@ -= 16.21
+if
+    0023: 3.5 > 9@
+jf @TAGN_14
+if
+    0021: 9@ >= -3.5
+jf @TAGN_14
+0007: 20@ = 1746.75
+0007: 24@ = -1359.77
+0007: 26@ = 16.21
+0006: 31@ = 1
+0051: return
+:TAGN_14
+0509: 9@ = distance_between_XY 2@ 3@ and 1519.42 -1010.95
+if
+    0023: 22.0 > 9@
+jf @TAGN_15
+0087: 9@ = 4@
+000F: 9@ -= 24.61
+if
+    0023: 3.5 > 9@
+jf @TAGN_15
+if
+    0021: 9@ >= -3.5
+jf @TAGN_15
+0007: 20@ = 1519.42
+0007: 24@ = -1010.95
+0007: 26@ = 24.61
+0006: 31@ = 1
+0051: return
+:TAGN_15
+0509: 9@ = distance_between_XY 2@ 3@ and 1687.23 -1239.12
+if
+    0023: 22.0 > 9@
+jf @TAGN_16
+0087: 9@ = 4@
+000F: 9@ -= 15.81
+if
+    0023: 3.5 > 9@
+jf @TAGN_16
+if
+    0021: 9@ >= -3.5
+jf @TAGN_16
+0007: 20@ = 1687.23
+0007: 24@ = -1239.12
+0007: 26@ = 15.81
+0006: 31@ = 1
+0051: return
+:TAGN_16
+0509: 9@ = distance_between_XY 2@ 3@ and 2046.41 -1635.84
+if
+    0023: 22.0 > 9@
+jf @TAGN_17
+0087: 9@ = 4@
+000F: 9@ -= 13.59
+if
+    0023: 3.5 > 9@
+jf @TAGN_17
+if
+    0021: 9@ >= -3.5
+jf @TAGN_17
+0007: 20@ = 2046.41
+0007: 24@ = -1635.84
+0007: 26@ = 13.59
+0006: 31@ = 1
+0051: return
+:TAGN_17
+0509: 9@ = distance_between_XY 2@ 3@ and 2066.43 -1652.48
+if
+    0023: 22.0 > 9@
+jf @TAGN_18
+0087: 9@ = 4@
+000F: 9@ -= 14.28
+if
+    0023: 3.5 > 9@
+jf @TAGN_18
+if
+    0021: 9@ >= -3.5
+jf @TAGN_18
+0007: 20@ = 2066.43
+0007: 24@ = -1652.48
+0007: 26@ = 14.28
+0006: 31@ = 1
+0051: return
+:TAGN_18
+0509: 9@ = distance_between_XY 2@ 3@ and 2102.20 -1648.76
+if
+    0023: 22.0 > 9@
+jf @TAGN_19
+0087: 9@ = 4@
+000F: 9@ -= 13.59
+if
+    0023: 3.5 > 9@
+jf @TAGN_19
+if
+    0021: 9@ >= -3.5
+jf @TAGN_19
+0007: 20@ = 2102.20
+0007: 24@ = -1648.76
+0007: 26@ = 13.59
+0006: 31@ = 1
+0051: return
+:TAGN_19
+0509: 9@ = distance_between_XY 2@ 3@ and 2162.78 -1786.07
+if
+    0023: 22.0 > 9@
+jf @TAGN_20
+0087: 9@ = 4@
+000F: 9@ -= 14.19
+if
+    0023: 3.5 > 9@
+jf @TAGN_20
+if
+    0021: 9@ >= -3.5
+jf @TAGN_20
+0007: 20@ = 2162.78
+0007: 24@ = -1786.07
+0007: 26@ = 14.19
+0006: 31@ = 1
+0051: return
+:TAGN_20
+0509: 9@ = distance_between_XY 2@ 3@ and 2034.40 -1801.67
+if
+    0023: 22.0 > 9@
+jf @TAGN_21
+0087: 9@ = 4@
+000F: 9@ -= 14.55
+if
+    0023: 3.5 > 9@
+jf @TAGN_21
+if
+    0021: 9@ >= -3.5
+jf @TAGN_21
+0007: 20@ = 2034.40
+0007: 24@ = -1801.67
+0007: 26@ = 14.55
+0006: 31@ = 1
+0051: return
+:TAGN_21
+0509: 9@ = distance_between_XY 2@ 3@ and 1910.16 -1779.66
+if
+    0023: 22.0 > 9@
+jf @TAGN_22
+0087: 9@ = 4@
+000F: 9@ -= 18.75
+if
+    0023: 3.5 > 9@
+jf @TAGN_22
+if
+    0021: 9@ >= -3.5
+jf @TAGN_22
+0007: 20@ = 1910.16
+0007: 24@ = -1779.66
+0007: 26@ = 18.75
+0006: 31@ = 1
+0051: return
+:TAGN_22
+0509: 9@ = distance_between_XY 2@ 3@ and 1837.20 -1814.19
+if
+    0023: 22.0 > 9@
+jf @TAGN_23
+0087: 9@ = 4@
+000F: 9@ -= 4.34
+if
+    0023: 3.5 > 9@
+jf @TAGN_23
+if
+    0021: 9@ >= -3.5
+jf @TAGN_23
+0007: 20@ = 1837.20
+0007: 24@ = -1814.19
+0007: 26@ = 4.34
+0006: 31@ = 1
+0051: return
+:TAGN_23
+0509: 9@ = distance_between_XY 2@ 3@ and 1837.66 -1640.38
+if
+    0023: 22.0 > 9@
+jf @TAGN_24
+0087: 9@ = 4@
+000F: 9@ -= 13.76
+if
+    0023: 3.5 > 9@
+jf @TAGN_24
+if
+    0021: 9@ >= -3.5
+jf @TAGN_24
+0007: 20@ = 1837.66
+0007: 24@ = -1640.38
+0007: 26@ = 13.76
+0006: 31@ = 1
+0051: return
+:TAGN_24
+0509: 9@ = distance_between_XY 2@ 3@ and 1959.40 -1577.76
+if
+    0023: 22.0 > 9@
+jf @TAGN_25
+0087: 9@ = 4@
+000F: 9@ -= 13.76
+if
+    0023: 3.5 > 9@
+jf @TAGN_25
+if
+    0021: 9@ >= -3.5
+jf @TAGN_25
+0007: 20@ = 1959.40
+0007: 24@ = -1577.76
+0007: 26@ = 13.76
+0006: 31@ = 1
+0051: return
+:TAGN_25
+0509: 9@ = distance_between_XY 2@ 3@ and 2074.18 -1579.15
+if
+    0023: 22.0 > 9@
+jf @TAGN_26
+0087: 9@ = 4@
+000F: 9@ -= 14.03
+if
+    0023: 3.5 > 9@
+jf @TAGN_26
+if
+    0021: 9@ >= -3.5
+jf @TAGN_26
+0007: 20@ = 2074.18
+0007: 24@ = -1579.15
+0007: 26@ = 14.03
+0006: 31@ = 1
+0051: return
+:TAGN_26
+0509: 9@ = distance_between_XY 2@ 3@ and 2182.23 -1467.90
+if
+    0023: 22.0 > 9@
+jf @TAGN_27
+0087: 9@ = 4@
+000F: 9@ -= 25.55
+if
+    0023: 3.5 > 9@
+jf @TAGN_27
+if
+    0021: 9@ >= -3.5
+jf @TAGN_27
+0007: 20@ = 2182.23
+0007: 24@ = -1467.90
+0007: 26@ = 25.55
+0006: 31@ = 1
+0051: return
+:TAGN_27
+0509: 9@ = distance_between_XY 2@ 3@ and 2132.23 -1258.09
+if
+    0023: 22.0 > 9@
+jf @TAGN_28
+0087: 9@ = 4@
+000F: 9@ -= 24.05
+if
+    0023: 3.5 > 9@
+jf @TAGN_28
+if
+    0021: 9@ >= -3.5
+jf @TAGN_28
+0007: 20@ = 2132.23
+0007: 24@ = -1258.09
+0007: 26@ = 24.05
+0006: 31@ = 1
+0051: return
+:TAGN_28
+0509: 9@ = distance_between_XY 2@ 3@ and 2233.95 -1367.62
+if
+    0023: 22.0 > 9@
+jf @TAGN_29
+0087: 9@ = 4@
+000F: 9@ -= 24.53
+if
+    0023: 3.5 > 9@
+jf @TAGN_29
+if
+    0021: 9@ >= -3.5
+jf @TAGN_29
+0007: 20@ = 2233.95
+0007: 24@ = -1367.62
+0007: 26@ = 24.53
+0006: 31@ = 1
+0051: return
+:TAGN_29
+0509: 9@ = distance_between_XY 2@ 3@ and 2224.77 -1193.06
+if
+    0023: 22.0 > 9@
+jf @TAGN_30
+0087: 9@ = 4@
+000F: 9@ -= 25.84
+if
+    0023: 3.5 > 9@
+jf @TAGN_30
+if
+    0021: 9@ >= -3.5
+jf @TAGN_30
+0007: 20@ = 2224.77
+0007: 24@ = -1193.06
+0007: 26@ = 25.84
+0006: 31@ = 1
+0051: return
+:TAGN_30
+0509: 9@ = distance_between_XY 2@ 3@ and 2119.20 -1196.62
+if
+    0023: 22.0 > 9@
+jf @TAGN_31
+0087: 9@ = 4@
+000F: 9@ -= 24.63
+if
+    0023: 3.5 > 9@
+jf @TAGN_31
+if
+    0021: 9@ >= -3.5
+jf @TAGN_31
+0007: 20@ = 2119.20
+0007: 24@ = -1196.62
+0007: 26@ = 24.63
+0006: 31@ = 1
+0051: return
+:TAGN_31
+0509: 9@ = distance_between_XY 2@ 3@ and 1974.09 -1351.16
+if
+    0023: 22.0 > 9@
+jf @TAGN_32
+0087: 9@ = 4@
+000F: 9@ -= 24.56
+if
+    0023: 3.5 > 9@
+jf @TAGN_32
+if
+    0021: 9@ >= -3.5
+jf @TAGN_32
+0007: 20@ = 1974.09
+0007: 24@ = -1351.16
+0007: 26@ = 24.56
+0006: 31@ = 1
+0051: return
+:TAGN_32
+0509: 9@ = distance_between_XY 2@ 3@ and 2093.76 -1413.45
+if
+    0023: 22.0 > 9@
+jf @TAGN_33
+0087: 9@ = 4@
+000F: 9@ -= 24.12
+if
+    0023: 3.5 > 9@
+jf @TAGN_33
+if
+    0021: 9@ >= -3.5
+jf @TAGN_33
+0007: 20@ = 2093.76
+0007: 24@ = -1413.45
+0007: 26@ = 24.12
+0006: 31@ = 1
+0051: return
+:TAGN_33
+0509: 9@ = distance_between_XY 2@ 3@ and 1969.59 -1289.70
+if
+    0023: 22.0 > 9@
+jf @TAGN_34
+0087: 9@ = 4@
+000F: 9@ -= 24.56
+if
+    0023: 3.5 > 9@
+jf @TAGN_34
+if
+    0021: 9@ >= -3.5
+jf @TAGN_34
+0007: 20@ = 1969.59
+0007: 24@ = -1289.70
+0007: 26@ = 24.56
+0006: 31@ = 1
+0051: return
+:TAGN_34
+0509: 9@ = distance_between_XY 2@ 3@ and 1966.95 -1174.73
+if
+    0023: 22.0 > 9@
+jf @TAGN_35
+0087: 9@ = 4@
+000F: 9@ -= 20.04
+if
+    0023: 3.5 > 9@
+jf @TAGN_35
+if
+    0021: 9@ >= -3.5
+jf @TAGN_35
+0007: 20@ = 1966.95
+0007: 24@ = -1174.73
+0007: 26@ = 20.04
+0006: 31@ = 1
+0051: return
+:TAGN_35
+0509: 9@ = distance_between_XY 2@ 3@ and 1911.87 -1064.40
+if
+    0023: 22.0 > 9@
+jf @TAGN_36
+0087: 9@ = 4@
+000F: 9@ -= 25.19
+if
+    0023: 3.5 > 9@
+jf @TAGN_36
+if
+    0021: 9@ >= -3.5
+jf @TAGN_36
+0007: 20@ = 1911.87
+0007: 24@ = -1064.40
+0007: 26@ = 25.19
+0006: 31@ = 1
+0051: return
+:TAGN_36
+0509: 9@ = distance_between_XY 2@ 3@ and 2281.46 -1118.96
+if
+    0023: 22.0 > 9@
+jf @TAGN_37
+0087: 9@ = 4@
+000F: 9@ -= 27.01
+if
+    0023: 3.5 > 9@
+jf @TAGN_37
+if
+    0021: 9@ >= -3.5
+jf @TAGN_37
+0007: 20@ = 2281.46
+0007: 24@ = -1118.96
+0007: 26@ = 27.01
+0006: 31@ = 1
+0051: return
+:TAGN_37
+0509: 9@ = distance_between_XY 2@ 3@ and 2122.69 -1060.90
+if
+    0023: 22.0 > 9@
+jf @TAGN_38
+0087: 9@ = 4@
+000F: 9@ -= 25.39
+if
+    0023: 3.5 > 9@
+jf @TAGN_38
+if
+    0021: 9@ >= -3.5
+jf @TAGN_38
+0007: 20@ = 2122.69
+0007: 24@ = -1060.90
+0007: 26@ = 25.39
+0006: 31@ = 1
+0051: return
+:TAGN_38
+0509: 9@ = distance_between_XY 2@ 3@ and 2076.73 -1071.13
+if
+    0023: 22.0 > 9@
+jf @TAGN_39
+0087: 9@ = 4@
+000F: 9@ -= 27.61
+if
+    0023: 3.5 > 9@
+jf @TAGN_39
+if
+    0021: 9@ >= -3.5
+jf @TAGN_39
+0007: 20@ = 2076.73
+0007: 24@ = -1071.13
+0007: 26@ = 27.61
+0006: 31@ = 1
+0051: return
+:TAGN_39
+0509: 9@ = distance_between_XY 2@ 3@ and 1549.89 -1714.52
+if
+    0023: 22.0 > 9@
+jf @TAGN_40
+0087: 9@ = 4@
+000F: 9@ -= 15.10
+if
+    0023: 3.5 > 9@
+jf @TAGN_40
+if
+    0021: 9@ >= -3.5
+jf @TAGN_40
+0007: 20@ = 1549.89
+0007: 24@ = -1714.52
+0007: 26@ = 15.10
+0006: 31@ = 1
+0051: return
+:TAGN_40
+0509: 9@ = distance_between_XY 2@ 3@ and 1448.23 -1755.90
+if
+    0023: 22.0 > 9@
+jf @TAGN_41
+0087: 9@ = 4@
+000F: 9@ -= 14.52
+if
+    0023: 3.5 > 9@
+jf @TAGN_41
+if
+    0021: 9@ >= -3.5
+jf @TAGN_41
+0007: 20@ = 1448.23
+0007: 24@ = -1755.90
+0007: 26@ = 14.52
+0006: 31@ = 1
+0051: return
+:TAGN_41
+0509: 9@ = distance_between_XY 2@ 3@ and 1332.13 -1722.30
+if
+    0023: 22.0 > 9@
+jf @TAGN_42
+0087: 9@ = 4@
+000F: 9@ -= 14.19
+if
+    0023: 3.5 > 9@
+jf @TAGN_42
+if
+    0021: 9@ >= -3.5
+jf @TAGN_42
+0007: 20@ = 1332.13
+0007: 24@ = -1722.30
+0007: 26@ = 14.19
+0006: 31@ = 1
+0051: return
+:TAGN_42
+0509: 9@ = distance_between_XY 2@ 3@ and 1724.73 -1741.50
+if
+    0023: 22.0 > 9@
+jf @TAGN_43
+0087: 9@ = 4@
+000F: 9@ -= 14.10
+if
+    0023: 3.5 > 9@
+jf @TAGN_43
+if
+    0021: 9@ >= -3.5
+jf @TAGN_43
+0007: 20@ = 1724.73
+0007: 24@ = -1741.50
+0007: 26@ = 14.10
+0006: 31@ = 1
+0051: return
+:TAGN_43
+0509: 9@ = distance_between_XY 2@ 3@ and 1767.21 -1617.54
+if
+    0023: 22.0 > 9@
+jf @TAGN_44
+0087: 9@ = 4@
+000F: 9@ -= 15.04
+if
+    0023: 3.5 > 9@
+jf @TAGN_44
+if
+    0021: 9@ >= -3.5
+jf @TAGN_44
+0007: 20@ = 1767.21
+0007: 24@ = -1617.54
+0007: 26@ = 15.04
+0006: 31@ = 1
+0051: return
+:TAGN_44
+0509: 9@ = distance_between_XY 2@ 3@ and 1799.13 -1708.77
+if
+    0023: 22.0 > 9@
+jf @TAGN_45
+0087: 9@ = 4@
+000F: 9@ -= 14.10
+if
+    0023: 3.5 > 9@
+jf @TAGN_45
+if
+    0021: 9@ >= -3.5
+jf @TAGN_45
+0007: 20@ = 1799.13
+0007: 24@ = -1708.77
+0007: 26@ = 14.10
+0006: 31@ = 1
+0051: return
+:TAGN_45
+0509: 9@ = distance_between_XY 2@ 3@ and 1783.97 -2156.54
+if
+    0023: 22.0 > 9@
+jf @TAGN_46
+0087: 9@ = 4@
+000F: 9@ -= 14.31
+if
+    0023: 3.5 > 9@
+jf @TAGN_46
+if
+    0021: 9@ >= -3.5
+jf @TAGN_46
+0007: 20@ = 1783.97
+0007: 24@ = -2156.54
+0007: 26@ = 14.31
+0006: 31@ = 1
+0051: return
+:TAGN_46
+0509: 9@ = distance_between_XY 2@ 3@ and 1574.71 -2691.88
+if
+    0023: 22.0 > 9@
+jf @TAGN_47
+0087: 9@ = 4@
+000F: 9@ -= 13.60
+if
+    0023: 3.5 > 9@
+jf @TAGN_47
+if
+    0021: 9@ >= -3.5
+jf @TAGN_47
+0007: 20@ = 1574.71
+0007: 24@ = -2691.88
+0007: 26@ = 13.60
+0006: 31@ = 1
+0051: return
+:TAGN_47
+0509: 9@ = distance_between_XY 2@ 3@ and 1850.01 -1876.84
+if
+    0023: 22.0 > 9@
+jf @TAGN_48
+0087: 9@ = 4@
+000F: 9@ -= 14.36
+if
+    0023: 3.5 > 9@
+jf @TAGN_48
+if
+    0021: 9@ >= -3.5
+jf @TAGN_48
+0007: 20@ = 1850.01
+0007: 24@ = -1876.84
+0007: 26@ = 14.36
+0006: 31@ = 1
+0051: return
+:TAGN_48
+0509: 9@ = distance_between_XY 2@ 3@ and 1889.24 -1982.51
+if
+    0023: 22.0 > 9@
+jf @TAGN_49
+0087: 9@ = 4@
+000F: 9@ -= 15.76
+if
+    0023: 3.5 > 9@
+jf @TAGN_49
+if
+    0021: 9@ >= -3.5
+jf @TAGN_49
+0007: 20@ = 1889.24
+0007: 24@ = -1982.51
+0007: 26@ = 15.76
+0006: 31@ = 1
+0051: return
+:TAGN_49
+0509: 9@ = distance_between_XY 2@ 3@ and 1950.62 -2034.40
+if
+    0023: 22.0 > 9@
+jf @TAGN_50
+0087: 9@ = 4@
+000F: 9@ -= 14.09
+if
+    0023: 3.5 > 9@
+jf @TAGN_50
+if
+    0021: 9@ >= -3.5
+jf @TAGN_50
+0007: 20@ = 1950.62
+0007: 24@ = -2034.40
+0007: 26@ = 14.09
+0006: 31@ = 1
+0051: return
+:TAGN_50
+0509: 9@ = distance_between_XY 2@ 3@ and 1936.88 -2134.91
+if
+    0023: 22.0 > 9@
+jf @TAGN_51
+0087: 9@ = 4@
+000F: 9@ -= 14.22
+if
+    0023: 3.5 > 9@
+jf @TAGN_51
+if
+    0021: 9@ >= -3.5
+jf @TAGN_51
+0007: 20@ = 1936.88
+0007: 24@ = -2134.91
+0007: 26@ = 14.22
+0006: 31@ = 1
+0051: return
+:TAGN_51
+0509: 9@ = distance_between_XY 2@ 3@ and 1808.34 -2092.27
+if
+    0023: 22.0 > 9@
+jf @TAGN_52
+0087: 9@ = 4@
+000F: 9@ -= 14.22
+if
+    0023: 3.5 > 9@
+jf @TAGN_52
+if
+    0021: 9@ >= -3.5
+jf @TAGN_52
+0007: 20@ = 1808.34
+0007: 24@ = -2092.27
+0007: 26@ = 14.22
+0006: 31@ = 1
+0051: return
+:TAGN_52
+0509: 9@ = distance_between_XY 2@ 3@ and 1624.62 -2296.24
+if
+    0023: 22.0 > 9@
+jf @TAGN_53
+0087: 9@ = 4@
+000F: 9@ -= 14.31
+if
+    0023: 3.5 > 9@
+jf @TAGN_53
+if
+    0021: 9@ >= -3.5
+jf @TAGN_53
+0007: 20@ = 1624.62
+0007: 24@ = -2296.24
+0007: 26@ = 14.31
+0006: 31@ = 1
+0051: return
+:TAGN_53
+0509: 9@ = distance_between_XY 2@ 3@ and 1071.14 -1863.79
+if
+    0023: 22.0 > 9@
+jf @TAGN_54
+0087: 9@ = 4@
+000F: 9@ -= 14.09
+if
+    0023: 3.5 > 9@
+jf @TAGN_54
+if
+    0021: 9@ >= -3.5
+jf @TAGN_54
+0007: 20@ = 1071.14
+0007: 24@ = -1863.79
+0007: 26@ = 14.09
+0006: 31@ = 1
+0051: return
+:TAGN_54
+0509: 9@ = distance_between_XY 2@ 3@ and 2065.44 -1897.23
+if
+    0023: 22.0 > 9@
+jf @TAGN_55
+0087: 9@ = 4@
+000F: 9@ -= 13.61
+if
+    0023: 3.5 > 9@
+jf @TAGN_55
+if
+    0021: 9@ >= -3.5
+jf @TAGN_55
+0007: 20@ = 2065.44
+0007: 24@ = -1897.23
+0007: 26@ = 13.61
+0006: 31@ = 1
+0051: return
+:TAGN_55
+0509: 9@ = distance_between_XY 2@ 3@ and 2763.00 -2012.11
+if
+    0023: 22.0 > 9@
+jf @TAGN_56
+0087: 9@ = 4@
+000F: 9@ -= 14.13
+if
+    0023: 3.5 > 9@
+jf @TAGN_56
+if
+    0021: 9@ >= -3.5
+jf @TAGN_56
+0007: 20@ = 2763.00
+0007: 24@ = -2012.11
+0007: 26@ = 14.13
+0006: 31@ = 1
+0051: return
+:TAGN_56
+0509: 9@ = distance_between_XY 2@ 3@ and 2379.32 -2166.22
+if
+    0023: 22.0 > 9@
+jf @TAGN_57
+0087: 9@ = 4@
+000F: 9@ -= 24.95
+if
+    0023: 3.5 > 9@
+jf @TAGN_57
+if
+    0021: 9@ >= -3.5
+jf @TAGN_57
+0007: 20@ = 2379.32
+0007: 24@ = -2166.22
+0007: 26@ = 24.95
+0006: 31@ = 1
+0051: return
+:TAGN_57
+0509: 9@ = distance_between_XY 2@ 3@ and 2134.33 -2011.20
+if
+    0023: 22.0 > 9@
+jf @TAGN_58
+0087: 9@ = 4@
+000F: 9@ -= 10.52
+if
+    0023: 3.5 > 9@
+jf @TAGN_58
+if
+    0021: 9@ >= -3.5
+jf @TAGN_58
+0007: 20@ = 2134.33
+0007: 24@ = -2011.20
+0007: 26@ = 10.52
+0006: 31@ = 1
+0051: return
+:TAGN_58
+0509: 9@ = distance_between_XY 2@ 3@ and 2392.36 -1914.57
+if
+    0023: 22.0 > 9@
+jf @TAGN_59
+0087: 9@ = 4@
+000F: 9@ -= 14.74
+if
+    0023: 3.5 > 9@
+jf @TAGN_59
+if
+    0021: 9@ >= -3.5
+jf @TAGN_59
+0007: 20@ = 2392.36
+0007: 24@ = -1914.57
+0007: 26@ = 14.74
+0006: 31@ = 1
+0051: return
+:TAGN_59
+0509: 9@ = distance_between_XY 2@ 3@ and 2430.33 -1997.91
+if
+    0023: 22.0 > 9@
+jf @TAGN_60
+0087: 9@ = 4@
+000F: 9@ -= 14.74
+if
+    0023: 3.5 > 9@
+jf @TAGN_60
+if
+    0021: 9@ >= -3.5
+jf @TAGN_60
+0007: 20@ = 2430.33
+0007: 24@ = -1997.91
+0007: 26@ = 14.74
+0006: 31@ = 1
+0051: return
+:TAGN_60
+0509: 9@ = distance_between_XY 2@ 3@ and 2587.32 -2063.52
+if
+    0023: 22.0 > 9@
+jf @TAGN_61
+0087: 9@ = 4@
+000F: 9@ -= 4.61
+if
+    0023: 3.5 > 9@
+jf @TAGN_61
+if
+    0021: 9@ >= -3.5
+jf @TAGN_61
+0007: 20@ = 2587.32
+0007: 24@ = -2063.52
+0007: 26@ = 4.61
+0006: 31@ = 1
+0051: return
+:TAGN_61
+0509: 9@ = distance_between_XY 2@ 3@ and 2704.20 -1966.69
+if
+    0023: 22.0 > 9@
+jf @TAGN_62
+0087: 9@ = 4@
+000F: 9@ -= 13.76
+if
+    0023: 3.5 > 9@
+jf @TAGN_62
+if
+    0021: 9@ >= -3.5
+jf @TAGN_62
+0007: 20@ = 2704.20
+0007: 24@ = -1966.69
+0007: 26@ = 13.76
+0006: 31@ = 1
+0051: return
+:TAGN_62
+0509: 9@ = distance_between_XY 2@ 3@ and 2489.24 -1959.07
+if
+    0023: 22.0 > 9@
+jf @TAGN_63
+0087: 9@ = 4@
+000F: 9@ -= 13.76
+if
+    0023: 3.5 > 9@
+jf @TAGN_63
+if
+    0021: 9@ >= -3.5
+jf @TAGN_63
+0007: 20@ = 2489.24
+0007: 24@ = -1959.07
+0007: 26@ = 13.76
+0006: 31@ = 1
+0051: return
+:TAGN_63
+0509: 9@ = distance_between_XY 2@ 3@ and 2273.90 -2265.80
+if
+    0023: 22.0 > 9@
+jf @TAGN_64
+0087: 9@ = 4@
+000F: 9@ -= 14.56
+if
+    0023: 3.5 > 9@
+jf @TAGN_64
+if
+    0021: 9@ >= -3.5
+jf @TAGN_64
+0007: 20@ = 2273.90
+0007: 24@ = -2265.80
+0007: 26@ = 14.56
+0006: 31@ = 1
+0051: return
+:TAGN_64
+0509: 9@ = distance_between_XY 2@ 3@ and 2173.59 -2165.19
+if
+    0023: 22.0 > 9@
+jf @TAGN_65
+0087: 9@ = 4@
+000F: 9@ -= 15.30
+if
+    0023: 3.5 > 9@
+jf @TAGN_65
+if
+    0021: 9@ >= -3.5
+jf @TAGN_65
+0007: 20@ = 2173.59
+0007: 24@ = -2165.19
+0007: 26@ = 15.30
+0006: 31@ = 1
+0051: return
+:TAGN_65
+0509: 9@ = distance_between_XY 2@ 3@ and 2273.20 -2529.12
+if
+    0023: 22.0 > 9@
+jf @TAGN_66
+0087: 9@ = 4@
+000F: 9@ -= 8.52
+if
+    0023: 3.5 > 9@
+jf @TAGN_66
+if
+    0021: 9@ >= -3.5
+jf @TAGN_66
+0007: 20@ = 2273.20
+0007: 24@ = -2529.12
+0007: 26@ = 8.52
+0006: 31@ = 1
+0051: return
+:TAGN_66
+0509: 9@ = distance_between_XY 2@ 3@ and 2704.23 -2144.30
+if
+    0023: 22.0 > 9@
+jf @TAGN_67
+0087: 9@ = 4@
+000F: 9@ -= 11.82
+if
+    0023: 3.5 > 9@
+jf @TAGN_67
+if
+    0021: 9@ >= -3.5
+jf @TAGN_67
+0007: 20@ = 2704.23
+0007: 24@ = -2144.30
+0007: 26@ = 11.82
+0006: 31@ = 1
+0051: return
+:TAGN_67
+0509: 9@ = distance_between_XY 2@ 3@ and 2794.53 -1906.81
+if
+    0023: 22.0 > 9@
+jf @TAGN_68
+0087: 9@ = 4@
+000F: 9@ -= 14.67
+if
+    0023: 3.5 > 9@
+jf @TAGN_68
+if
+    0021: 9@ >= -3.5
+jf @TAGN_68
+0007: 20@ = 2794.53
+0007: 24@ = -1906.81
+0007: 26@ = 14.67
+0006: 31@ = 1
+0051: return
+:TAGN_68
+0509: 9@ = distance_between_XY 2@ 3@ and 2812.94 -1942.07
+if
+    0023: 22.0 > 9@
+jf @TAGN_69
+0087: 9@ = 4@
+000F: 9@ -= 11.06
+if
+    0023: 3.5 > 9@
+jf @TAGN_69
+if
+    0021: 9@ >= -3.5
+jf @TAGN_69
+0007: 20@ = 2812.94
+0007: 24@ = -1942.07
+0007: 26@ = 11.06
+0006: 31@ = 1
+0051: return
+:TAGN_69
+0509: 9@ = distance_between_XY 2@ 3@ and 2874.50 -1909.38
+if
+    0023: 22.0 > 9@
+jf @TAGN_70
+0087: 9@ = 4@
+000F: 9@ -= 8.39
+if
+    0023: 3.5 > 9@
+jf @TAGN_70
+if
+    0021: 9@ >= -3.5
+jf @TAGN_70
+0007: 20@ = 2874.50
+0007: 24@ = -1909.38
+0007: 26@ = 8.39
+0006: 31@ = 1
+0051: return
+:TAGN_70
+0509: 9@ = distance_between_XY 2@ 3@ and 2399.41 -1552.03
+if
+    0023: 22.0 > 9@
+jf @TAGN_71
+0087: 9@ = 4@
+000F: 9@ -= 28.75
+if
+    0023: 3.5 > 9@
+jf @TAGN_71
+if
+    0021: 9@ >= -3.5
+jf @TAGN_71
+0007: 20@ = 2399.41
+0007: 24@ = -1552.03
+0007: 26@ = 28.75
+0006: 31@ = 1
+0051: return
+:TAGN_71
+0509: 9@ = distance_between_XY 2@ 3@ and 2353.54 -1508.21
+if
+    0023: 22.0 > 9@
+jf @TAGN_72
+0087: 9@ = 4@
+000F: 9@ -= 24.75
+if
+    0023: 3.5 > 9@
+jf @TAGN_72
+if
+    0021: 9@ >= -3.5
+jf @TAGN_72
+0007: 20@ = 2353.54
+0007: 24@ = -1508.21
+0007: 26@ = 24.75
+0006: 31@ = 1
+0051: return
+:TAGN_72
+0509: 9@ = distance_between_XY 2@ 3@ and 2394.10 -1468.37
+if
+    0023: 22.0 > 9@
+jf @TAGN_73
+0087: 9@ = 4@
+000F: 9@ -= 24.78
+if
+    0023: 3.5 > 9@
+jf @TAGN_73
+if
+    0021: 9@ >= -3.5
+jf @TAGN_73
+0007: 20@ = 2394.10
+0007: 24@ = -1468.37
+0007: 26@ = 24.78
+0006: 31@ = 1
+0051: return
+:TAGN_73
+0509: 9@ = distance_between_XY 2@ 3@ and 2841.37 -1312.96
+if
+    0023: 22.0 > 9@
+jf @TAGN_74
+0087: 9@ = 4@
+000F: 9@ -= 18.82
+if
+    0023: 3.5 > 9@
+jf @TAGN_74
+if
+    0021: 9@ >= -3.5
+jf @TAGN_74
+0007: 20@ = 2841.37
+0007: 24@ = -1312.96
+0007: 26@ = 18.82
+0006: 31@ = 1
+0051: return
+:TAGN_74
+0509: 9@ = distance_between_XY 2@ 3@ and 2820.34 -1190.98
+if
+    0023: 22.0 > 9@
+jf @TAGN_75
+0087: 9@ = 4@
+000F: 9@ -= 25.67
+if
+    0023: 3.5 > 9@
+jf @TAGN_75
+if
+    0021: 9@ >= -3.5
+jf @TAGN_75
+0007: 20@ = 2820.34
+0007: 24@ = -1190.98
+0007: 26@ = 25.67
+0006: 31@ = 1
+0051: return
+:TAGN_75
+0509: 9@ = distance_between_XY 2@ 3@ and 2756.01 -1388.12
+if
+    0023: 22.0 > 9@
+jf @TAGN_76
+0087: 9@ = 4@
+000F: 9@ -= 39.46
+if
+    0023: 3.5 > 9@
+jf @TAGN_76
+if
+    0021: 9@ >= -3.5
+jf @TAGN_76
+0007: 20@ = 2756.01
+0007: 24@ = -1388.12
+0007: 26@ = 39.46
+0006: 31@ = 1
+0051: return
+:TAGN_76
+0509: 9@ = distance_between_XY 2@ 3@ and 2821.23 -1465.09
+if
+    0023: 22.0 > 9@
+jf @TAGN_77
+0087: 9@ = 4@
+000F: 9@ -= 16.54
+if
+    0023: 3.5 > 9@
+jf @TAGN_77
+if
+    0021: 9@ >= -3.5
+jf @TAGN_77
+0007: 20@ = 2821.23
+0007: 24@ = -1465.09
+0007: 26@ = 16.54
+0006: 31@ = 1
+0051: return
+:TAGN_77
+0509: 9@ = distance_between_XY 2@ 3@ and 2767.78 -1621.19
+if
+    0023: 22.0 > 9@
+jf @TAGN_78
+0087: 9@ = 4@
+000F: 9@ -= 11.23
+if
+    0023: 3.5 > 9@
+jf @TAGN_78
+if
+    0021: 9@ >= -3.5
+jf @TAGN_78
+0007: 20@ = 2767.78
+0007: 24@ = -1621.19
+0007: 26@ = 11.23
+0006: 31@ = 1
+0051: return
+:TAGN_78
+0509: 9@ = distance_between_XY 2@ 3@ and 2767.76 -1819.95
+if
+    0023: 22.0 > 9@
+jf @TAGN_79
+0087: 9@ = 4@
+000F: 9@ -= 12.23
+if
+    0023: 3.5 > 9@
+jf @TAGN_79
+if
+    0021: 9@ >= -3.5
+jf @TAGN_79
+0007: 20@ = 2767.76
+0007: 24@ = -1819.95
+0007: 26@ = 12.23
+0006: 31@ = 1
+0051: return
+:TAGN_79
+0509: 9@ = distance_between_XY 2@ 3@ and 2667.89 -1469.13
+if
+    0023: 22.0 > 9@
+jf @TAGN_80
+0087: 9@ = 4@
+000F: 9@ -= 31.68
+if
+    0023: 3.5 > 9@
+jf @TAGN_80
+if
+    0021: 9@ >= -3.5
+jf @TAGN_80
+0007: 20@ = 2667.89
+0007: 24@ = -1469.13
+0007: 26@ = 31.68
+0006: 31@ = 1
+0051: return
+:TAGN_80
+0509: 9@ = distance_between_XY 2@ 3@ and 2612.93 -1390.77
+if
+    0023: 22.0 > 9@
+jf @TAGN_81
+0087: 9@ = 4@
+000F: 9@ -= 35.43
+if
+    0023: 3.5 > 9@
+jf @TAGN_81
+if
+    0021: 9@ >= -3.5
+jf @TAGN_81
+0007: 20@ = 2612.93
+0007: 24@ = -1390.77
+0007: 26@ = 35.43
+0006: 31@ = 1
+0051: return
+:TAGN_81
+0509: 9@ = distance_between_XY 2@ 3@ and 2536.22 -1352.77
+if
+    0023: 22.0 > 9@
+jf @TAGN_82
+0087: 9@ = 4@
+000F: 9@ -= 31.09
+if
+    0023: 3.5 > 9@
+jf @TAGN_82
+if
+    0021: 9@ >= -3.5
+jf @TAGN_82
+0007: 20@ = 2536.22
+0007: 24@ = -1352.77
+0007: 26@ = 31.09
+0006: 31@ = 1
+0051: return
+:TAGN_82
+0509: 9@ = distance_between_XY 2@ 3@ and 2542.95 -1363.24
+if
+    0023: 22.0 > 9@
+jf @TAGN_83
+0087: 9@ = 4@
+000F: 9@ -= 31.77
+if
+    0023: 3.5 > 9@
+jf @TAGN_83
+if
+    0021: 9@ >= -3.5
+jf @TAGN_83
+0007: 20@ = 2542.95
+0007: 24@ = -1363.24
+0007: 26@ = 31.77
+0006: 31@ = 1
+0051: return
+:TAGN_83
+0509: 9@ = distance_between_XY 2@ 3@ and 2462.27 -1541.41
+if
+    0023: 22.0 > 9@
+jf @TAGN_84
+0087: 9@ = 4@
+000F: 9@ -= 25.42
+if
+    0023: 3.5 > 9@
+jf @TAGN_84
+if
+    0021: 9@ >= -3.5
+jf @TAGN_84
+0007: 20@ = 2462.27
+0007: 24@ = -1541.41
+0007: 26@ = 25.42
+0006: 31@ = 1
+0051: return
+:TAGN_84
+0509: 9@ = distance_between_XY 2@ 3@ and 2522.46 -1478.74
+if
+    0023: 22.0 > 9@
+jf @TAGN_85
+0087: 9@ = 4@
+000F: 9@ -= 24.16
+if
+    0023: 3.5 > 9@
+jf @TAGN_85
+if
+    0021: 9@ >= -3.5
+jf @TAGN_85
+0007: 20@ = 2522.46
+0007: 24@ = -1478.74
+0007: 26@ = 24.16
+0006: 31@ = 1
+0051: return
+:TAGN_85
+0509: 9@ = distance_between_XY 2@ 3@ and 2346.52 -1350.78
+if
+    0023: 22.0 > 9@
+jf @TAGN_86
+0087: 9@ = 4@
+000F: 9@ -= 24.28
+if
+    0023: 3.5 > 9@
+jf @TAGN_86
+if
+    0021: 9@ >= -3.5
+jf @TAGN_86
+0007: 20@ = 2346.52
+0007: 24@ = -1350.78
+0007: 26@ = 24.28
+0006: 31@ = 1
+0051: return
+:TAGN_86
+0509: 9@ = distance_between_XY 2@ 3@ and 2322.45 -1254.41
+if
+    0023: 22.0 > 9@
+jf @TAGN_87
+0087: 9@ = 4@
+000F: 9@ -= 22.92
+if
+    0023: 3.5 > 9@
+jf @TAGN_87
+if
+    0021: 9@ >= -3.5
+jf @TAGN_87
+0007: 20@ = 2322.45
+0007: 24@ = -1254.41
+0007: 26@ = 22.92
+0006: 31@ = 1
+0051: return
+:TAGN_87
+0509: 9@ = distance_between_XY 2@ 3@ and 2273.02 -1687.43
+if
+    0023: 22.0 > 9@
+jf @TAGN_88
+0087: 9@ = 4@
+000F: 9@ -= 14.97
+if
+    0023: 3.5 > 9@
+jf @TAGN_88
+if
+    0021: 9@ >= -3.5
+jf @TAGN_88
+0007: 20@ = 2273.02
+0007: 24@ = -1687.43
+0007: 26@ = 14.97
+0006: 31@ = 1
+0051: return
+:TAGN_88
+0509: 9@ = distance_between_XY 2@ 3@ and 2422.91 -1682.30
+if
+    0023: 22.0 > 9@
+jf @TAGN_89
+0087: 9@ = 4@
+000F: 9@ -= 13.99
+if
+    0023: 3.5 > 9@
+jf @TAGN_89
+if
+    0021: 9@ >= -3.5
+jf @TAGN_89
+0007: 20@ = 2422.91
+0007: 24@ = -1682.30
+0007: 26@ = 13.99
+0006: 31@ = 1
+0051: return
+:TAGN_89
+0509: 9@ = distance_between_XY 2@ 3@ and 2797.92 -1097.70
+if
+    0023: 22.0 > 9@
+jf @TAGN_90
+0087: 9@ = 4@
+000F: 9@ -= 31.06
+if
+    0023: 3.5 > 9@
+jf @TAGN_90
+if
+    0021: 9@ >= -3.5
+jf @TAGN_90
+0007: 20@ = 2797.92
+0007: 24@ = -1097.70
+0007: 26@ = 31.06
+0006: 31@ = 1
+0051: return
+:TAGN_90
+0509: 9@ = distance_between_XY 2@ 3@ and 2352.41 -1546.09
+if
+    0023: 22.0 > 9@
+jf @TAGN_91
+0087: 9@ = 4@
+000F: 9@ -= 25.24
+if
+    0023: 3.5 > 9@
+jf @TAGN_91
+if
+    0021: 9@ >= -3.5
+jf @TAGN_91
+0007: 20@ = 2352.41
+0007: 24@ = -1546.09
+0007: 26@ = 25.24
+0006: 31@ = 1
+0051: return
+:TAGN_91
 0051: return
 
 :HAS_SOLO_TAG
@@ -4179,109 +6336,165 @@ jf @LD_IFP_0
 0006: 30@ = 0
 :OK_IFP_0
 if
-    04EE: animation "COP_AMBIENT" loaded
+    04EE: animation "CLOTHES" loaded
 jf @LD_IFP_1
 0002: jump @OK_IFP_1
 :LD_IFP_1
-04ED: load_animation "COP_AMBIENT"
+04ED: load_animation "CLOTHES"
 0006: 30@ = 0
 :OK_IFP_1
 if
-    04EE: animation "DANCING" loaded
+    04EE: animation "COP_AMBIENT" loaded
 jf @LD_IFP_2
 0002: jump @OK_IFP_2
 :LD_IFP_2
-04ED: load_animation "DANCING"
+04ED: load_animation "COP_AMBIENT"
 0006: 30@ = 0
 :OK_IFP_2
 if
-    04EE: animation "DEALER" loaded
+    04EE: animation "DANCING" loaded
 jf @LD_IFP_3
 0002: jump @OK_IFP_3
 :LD_IFP_3
-04ED: load_animation "DEALER"
+04ED: load_animation "DANCING"
 0006: 30@ = 0
 :OK_IFP_3
 if
-    04EE: animation "GANGS" loaded
+    04EE: animation "DEALER" loaded
 jf @LD_IFP_4
 0002: jump @OK_IFP_4
 :LD_IFP_4
-04ED: load_animation "GANGS"
+04ED: load_animation "DEALER"
 0006: 30@ = 0
 :OK_IFP_4
 if
-    04EE: animation "KISSING" loaded
+    04EE: animation "GANGS" loaded
 jf @LD_IFP_5
 0002: jump @OK_IFP_5
 :LD_IFP_5
-04ED: load_animation "KISSING"
+04ED: load_animation "GANGS"
 0006: 30@ = 0
 :OK_IFP_5
 if
-    04EE: animation "ON_LOOKERS" loaded
+    04EE: animation "GFUNK" loaded
 jf @LD_IFP_6
 0002: jump @OK_IFP_6
 :LD_IFP_6
-04ED: load_animation "ON_LOOKERS"
+04ED: load_animation "GFUNK"
 0006: 30@ = 0
 :OK_IFP_6
 if
-    04EE: animation "PARK" loaded
+    04EE: animation "GRAFFITI" loaded
 jf @LD_IFP_7
 0002: jump @OK_IFP_7
 :LD_IFP_7
-04ED: load_animation "PARK"
+04ED: load_animation "GRAFFITI"
 0006: 30@ = 0
 :OK_IFP_7
 if
-    04EE: animation "PLAYIDLES" loaded
+    04EE: animation "KISSING" loaded
 jf @LD_IFP_8
 0002: jump @OK_IFP_8
 :LD_IFP_8
-04ED: load_animation "PLAYIDLES"
+04ED: load_animation "KISSING"
 0006: 30@ = 0
 :OK_IFP_8
 if
-    04EE: animation "RAPPING" loaded
+    04EE: animation "ON_LOOKERS" loaded
 jf @LD_IFP_9
 0002: jump @OK_IFP_9
 :LD_IFP_9
-04ED: load_animation "RAPPING"
+04ED: load_animation "ON_LOOKERS"
 0006: 30@ = 0
 :OK_IFP_9
 if
-    04EE: animation "SEX" loaded
+    04EE: animation "PARK" loaded
 jf @LD_IFP_10
 0002: jump @OK_IFP_10
 :LD_IFP_10
-04ED: load_animation "SEX"
+04ED: load_animation "PARK"
 0006: 30@ = 0
 :OK_IFP_10
 if
-    04EE: animation "SMOKING" loaded
+    04EE: animation "PAULNMAC" loaded
 jf @LD_IFP_11
 0002: jump @OK_IFP_11
 :LD_IFP_11
-04ED: load_animation "SMOKING"
+04ED: load_animation "PAULNMAC"
 0006: 30@ = 0
 :OK_IFP_11
 if
-    04EE: animation "parkour" loaded
+    04EE: animation "PLAYIDLES" loaded
 jf @LD_IFP_12
 0002: jump @OK_IFP_12
 :LD_IFP_12
-04ED: load_animation "parkour"
+04ED: load_animation "PLAYIDLES"
 0006: 30@ = 0
 :OK_IFP_12
 if
-    04EE: animation "parkour_3" loaded
+    04EE: animation "RAPPING" loaded
 jf @LD_IFP_13
 0002: jump @OK_IFP_13
 :LD_IFP_13
-04ED: load_animation "parkour_3"
+04ED: load_animation "RAPPING"
 0006: 30@ = 0
 :OK_IFP_13
+if
+    04EE: animation "SEX" loaded
+jf @LD_IFP_14
+0002: jump @OK_IFP_14
+:LD_IFP_14
+04ED: load_animation "SEX"
+0006: 30@ = 0
+:OK_IFP_14
+if
+    04EE: animation "SMOKING" loaded
+jf @LD_IFP_15
+0002: jump @OK_IFP_15
+:LD_IFP_15
+04ED: load_animation "SMOKING"
+0006: 30@ = 0
+:OK_IFP_15
+if
+    04EE: animation "SPRAYCAN" loaded
+jf @LD_IFP_16
+0002: jump @OK_IFP_16
+:LD_IFP_16
+04ED: load_animation "SPRAYCAN"
+0006: 30@ = 0
+:OK_IFP_16
+if
+    04EE: animation "SUNBATHE" loaded
+jf @LD_IFP_17
+0002: jump @OK_IFP_17
+:LD_IFP_17
+04ED: load_animation "SUNBATHE"
+0006: 30@ = 0
+:OK_IFP_17
+if
+    04EE: animation "WOP" loaded
+jf @LD_IFP_18
+0002: jump @OK_IFP_18
+:LD_IFP_18
+04ED: load_animation "WOP"
+0006: 30@ = 0
+:OK_IFP_18
+if
+    04EE: animation "parkour" loaded
+jf @LD_IFP_19
+0002: jump @OK_IFP_19
+:LD_IFP_19
+04ED: load_animation "parkour"
+0006: 30@ = 0
+:OK_IFP_19
+if
+    04EE: animation "parkour_3" loaded
+jf @LD_IFP_20
+0002: jump @OK_IFP_20
+:LD_IFP_20
+04ED: load_animation "parkour_3"
+0006: 30@ = 0
+:OK_IFP_20
 if
     0039: 30@ == 1
 jf @IFP_RET
@@ -4569,7 +6782,7 @@ if
     0039: 31@ == 1
 jf @VSET_FAIL
 if
-    04EE: animation "DANCING" loaded
+    04EE: animation "GFUNK" loaded
 jf @VSET_FAIL
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "DANCE"
@@ -4585,6 +6798,9 @@ jf @VSET_NEXT_15
 0050: gosub @TAG_CHK_DANCE
 if
     0039: 31@ == 1
+jf @VSET_FAIL
+if
+    04EE: animation "WOP" loaded
 jf @VSET_FAIL
 if
     04EE: animation "DANCING" loaded
@@ -5031,11 +7247,11 @@ jf @EVT_AFTER_HUD
 :RUN_SET_14
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
-0812: AS_actor -1 perform_animation "dnce_M_a" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "dnce_M_b" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "dnce_M_c" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "dnce_M_d" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B1" IFP "GFUNK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B4" IFP "GFUNK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B7" IFP "GFUNK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B10" IFP "GFUNK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "dance_loop" IFP "GFUNK" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
 061B: remove_references_to_AS_pack 9@
@@ -5049,10 +7265,10 @@ jf @EVT_AFTER_HUD
 :RUN_SET_15
 0615: define_AS_pack_begin 9@
 0639: AS_actor -1 rotate_to_actor 0@
-0812: AS_actor -1 perform_animation "DAN_Loop_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "DAN_Left_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "DAN_Right_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
-0812: AS_actor -1 perform_animation "DAN_Up_A" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B2" IFP "WOP" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B5" IFP "WOP" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B8" IFP "WOP" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "Dance_B11" IFP "WOP" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0812: AS_actor -1 perform_animation "bd_clap" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
 0616: define_AS_pack_end 9@
 0618: assign_actor 5@ to_AS_pack 9@
