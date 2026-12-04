@@ -1846,7 +1846,7 @@ if
 jf @GRF_NXT_PED
 
 0665: get_actor 5@ model_to 7@
-0050: gosub @TAG_CHK_GRAFFITI
+0050: gosub @CHK_GRF_PED
 if
     0039: 31@ == 1
 jf @GRF_NXT_PED
@@ -2203,6 +2203,22 @@ jf @GRF_DONE
 0051: return
 :GRF_FAIL
 0006: 31@ = 0
+0051: return
+
+:CHK_GRF_PED
+0050: gosub @TAG_CHK_GANG
+if
+    0039: 31@ == 1
+jf @CGP_1
+0051: return
+:CGP_1
+0050: gosub @TAG_CHK_RAP
+if
+    0039: 31@ == 1
+jf @CGP_2
+0051: return
+:CGP_2
+0050: gosub @TAG_CHK_PARKOUR
 0051: return
 :FIND_NEARBY_TAG
 0006: 31@ = 0
@@ -4293,6 +4309,9 @@ jf @GPK_FAIL
 if
     04EE: animation "parkour" loaded
 jf @GPK_FAIL
+if
+    04EE: animation "parkour_3" loaded
+jf @GPK_FAIL
 00A0: store_actor 0@ position_to 2@ 3@ 4@
 0509: 9@ = distance_between_XY 2@ 3@ and 2495.0 -1670.0
 if
@@ -4912,47 +4931,53 @@ jf @HAS_SOLO_TAG_91
 0051: return
 :HAS_SOLO_TAG_91
 if
-    0039: 7@ == 254
+    0039: 7@ == 251
 jf @HAS_SOLO_TAG_92
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_92
 if
-    0039: 7@ == 280
+    0039: 7@ == 254
 jf @HAS_SOLO_TAG_93
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_93
 if
-    0039: 7@ == 281
+    0039: 7@ == 280
 jf @HAS_SOLO_TAG_94
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_94
 if
-    0039: 7@ == 282
+    0039: 7@ == 281
 jf @HAS_SOLO_TAG_95
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_95
 if
-    0039: 7@ == 283
+    0039: 7@ == 282
 jf @HAS_SOLO_TAG_96
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_96
 if
-    0039: 7@ == 284
+    0039: 7@ == 283
 jf @HAS_SOLO_TAG_97
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_97
 if
-    0039: 7@ == 288
+    0039: 7@ == 284
 jf @HAS_SOLO_TAG_98
 0006: 31@ = 1
 0051: return
 :HAS_SOLO_TAG_98
+if
+    0039: 7@ == 288
+jf @HAS_SOLO_TAG_99
+0006: 31@ = 1
+0051: return
+:HAS_SOLO_TAG_99
 0051: return
 
 :CHK_CPL_M
@@ -6172,6 +6197,88 @@ jf @TAG_CHK_DANCE_14
 :TAG_CHK_DANCE_14
 0051: return
 
+:TAG_CHK_FLASHMOB
+0006: 31@ = 0
+if
+    0039: 7@ == 13
+jf @TAG_CHK_FLASHMOB_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_0
+if
+    0039: 7@ == 18
+jf @TAG_CHK_FLASHMOB_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_1
+if
+    0039: 7@ == 22
+jf @TAG_CHK_FLASHMOB_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_2
+if
+    0039: 7@ == 41
+jf @TAG_CHK_FLASHMOB_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_3
+if
+    0039: 7@ == 45
+jf @TAG_CHK_FLASHMOB_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_4
+if
+    0039: 7@ == 48
+jf @TAG_CHK_FLASHMOB_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_5
+if
+    0039: 7@ == 93
+jf @TAG_CHK_FLASHMOB_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_6
+if
+    0039: 7@ == 101
+jf @TAG_CHK_FLASHMOB_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_7
+if
+    0039: 7@ == 138
+jf @TAG_CHK_FLASHMOB_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_8
+if
+    0039: 7@ == 139
+jf @TAG_CHK_FLASHMOB_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_9
+if
+    0039: 7@ == 140
+jf @TAG_CHK_FLASHMOB_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_10
+if
+    0039: 7@ == 154
+jf @TAG_CHK_FLASHMOB_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_11
+if
+    0039: 7@ == 251
+jf @TAG_CHK_FLASHMOB_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_FLASHMOB_12
+0051: return
+
 :TAG_CHK_GANG
 0006: 31@ = 0
 if
@@ -6306,6 +6413,106 @@ jf @TAG_CHK_GANG_21
 0006: 31@ = 1
 0051: return
 :TAG_CHK_GANG_21
+0051: return
+
+:TAG_CHK_GRAFFITI
+0006: 31@ = 0
+if
+    0039: 7@ == 21
+jf @TAG_CHK_GRAFFITI_0
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_0
+if
+    0039: 7@ == 22
+jf @TAG_CHK_GRAFFITI_1
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_1
+if
+    0039: 7@ == 48
+jf @TAG_CHK_GRAFFITI_2
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_2
+if
+    0039: 7@ == 101
+jf @TAG_CHK_GRAFFITI_3
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_3
+if
+    0039: 7@ == 102
+jf @TAG_CHK_GRAFFITI_4
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_4
+if
+    0039: 7@ == 103
+jf @TAG_CHK_GRAFFITI_5
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_5
+if
+    0039: 7@ == 104
+jf @TAG_CHK_GRAFFITI_6
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_6
+if
+    0039: 7@ == 105
+jf @TAG_CHK_GRAFFITI_7
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_7
+if
+    0039: 7@ == 106
+jf @TAG_CHK_GRAFFITI_8
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_8
+if
+    0039: 7@ == 107
+jf @TAG_CHK_GRAFFITI_9
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_9
+if
+    0039: 7@ == 108
+jf @TAG_CHK_GRAFFITI_10
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_10
+if
+    0039: 7@ == 109
+jf @TAG_CHK_GRAFFITI_11
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_11
+if
+    0039: 7@ == 110
+jf @TAG_CHK_GRAFFITI_12
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_12
+if
+    0039: 7@ == 114
+jf @TAG_CHK_GRAFFITI_13
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_13
+if
+    0039: 7@ == 115
+jf @TAG_CHK_GRAFFITI_14
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_14
+if
+    0039: 7@ == 116
+jf @TAG_CHK_GRAFFITI_15
+0006: 31@ = 1
+0051: return
+:TAG_CHK_GRAFFITI_15
 0051: return
 
 :TAG_CHK_PARKOUR
