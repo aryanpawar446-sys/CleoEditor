@@ -3,31 +3,30 @@
 
 :WAIT_PLAYER
 0001: wait 0
-if
-0256:   player $PLAYER_CHAR defined
-jf @WAIT_PLAYER
+0256: player $PLAYER_CHAR defined
+004D: jump_if_false @WAIT_PLAYER
 
-0001: wait 1000
+0001: wait 1500
 06D5: get_game_timer 0@
-if
-001D:   0@ < 15000
-then
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "HOCKEYTOP" model "SWEAT" body_part 0
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "FLATTOP" model "FLATTOP" body_part 1
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "CUTOFFDENIMS" model "SHORTS" body_part 2
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "SNEAKERPRORED" model "SNEAKER" body_part 3
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "4RIP" model "4RIP" body_part 4
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "5CROSS2" model "5CROSS2" body_part 5
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "6AZTEC" model "6AZTEC" body_part 6
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "7CROSS" model "7CROSS" body_part 7
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "8GUN" model "8GUN" body_part 8
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "9BULLET" model "9BULLT" body_part 9
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "10OG" model "10OG" body_part 10
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "11GODSGIFT" model "11GGIFT" body_part 11
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "BANDANASKULL" model "GIMPHANDS" body_part 14
-    070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "GLASSES03DARK" model "GLASSES03" body_part 15
-    070F: build_player_model $PLAYER_CHAR
-    0710: store_clothes_state
-end
+001D: 0@ < 20000
+004D: jump_if_false @END_SCRIPT
 
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "HOCKEYTOP" model "SWEAT" body_part 0
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "FLATTOP" model "FLATTOP" body_part 1
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "CUTOFFDENIMS" model "SHORTS" body_part 2
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "SNEAKERPRORED" model "SNEAKER" body_part 3
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "4RIP" model "4RIP" body_part 4
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "5CROSS2" model "5CROSS2" body_part 5
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "6AZTEC" model "6AZTEC" body_part 6
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "7CROSS" model "7CROSS" body_part 7
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "8GUN" model "8GUN" body_part 8
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "9BULLET" model "9BULLT" body_part 9
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "10OG" model "10OG" body_part 10
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "11GODSGIFT" model "11GGIFT" body_part 11
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "BANDANASKULL" model "GIMPHANDS" body_part 14
+070E: give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "GLASSES03DARK" model "GLASSES03" body_part 15
+070F: build_player_model $PLAYER_CHAR
+0710: store_clothes_state
+
+:END_SCRIPT
 0A93: end_custom_thread
