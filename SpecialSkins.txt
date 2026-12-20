@@ -39,7 +39,7 @@ end
 090E: set_panel 0@ active_row 1@
 
 0006: 17@ = 0
-0006: 15@ = 350
+0006: 15@ = 12
 0050: gosub @HUD_DELAY
 
 :MAIN_LOOP
@@ -64,7 +64,7 @@ then
     end
     090E: set_panel 0@ active_row 1@
     0006: 17@ = 1
-    0006: 15@ = 280
+    0006: 15@ = 10
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -81,7 +81,7 @@ then
     end
     090E: set_panel 0@ active_row 1@
     0006: 17@ = 3
-    0006: 15@ = 280
+    0006: 15@ = 10
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -98,7 +98,7 @@ then
     end
     0050: gosub @FILL_PAGE
     0006: 17@ = 4
-    0006: 15@ = 400
+    0006: 15@ = 14
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -115,7 +115,7 @@ then
     end
     0050: gosub @FILL_PAGE
     0006: 17@ = 6
-    0006: 15@ = 400
+    0006: 15@ = 14
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -126,7 +126,7 @@ then
     0006: 6@ = 1
     0050: gosub @HANDLE_SELECT
     0006: 17@ = 8
-    0006: 15@ = 1200
+    0006: 15@ = 40
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -137,7 +137,7 @@ then
     0006: 6@ = 2
     0050: gosub @HANDLE_SELECT
     0006: 17@ = 7
-    0006: 15@ = 1200
+    0006: 15@ = 40
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -150,35 +150,30 @@ end
 0002: jump @MAIN_LOOP
 
 :HUD_DELAY
-0006: 32@ = 0
-:HD_WAIT_LOOP
-0001: wait 0
-0050: gosub @DRAW_HUD
-if
-    0039: 17@ == 0
-then
-    if
-        001D: 15@ > 32@
-    then
-        0002: jump @HD_WAIT_LOOP
-    end
-    0051: return
-end
-0050: gosub @CHK_KEY_17
-if
-    0039: 21@ == 1
-then
-    if
-        001D: 15@ > 32@
-    then
-        0002: jump @HD_WAIT_LOOP
-    end
-    0051: return
-end
-0006: 32@ = 0
-while 001B: 80 > 32@
+while 0019: 15@ > 0
     0001: wait 0
     0050: gosub @DRAW_HUD
+    000E: 15@ -= 1
+    if
+        8039: not 17@ == 0
+    then
+        0050: gosub @CHK_KEY_17
+        if
+            0039: 21@ == 0
+        then
+            0006: 15@ = 0
+        end
+    end
+end
+if
+    8039: not 17@ == 0
+then
+    0006: 22@ = 3
+    while 0019: 22@ > 0
+        0001: wait 0
+        0050: gosub @DRAW_HUD
+        000E: 22@ -= 1
+    end
 end
 0051: return
 
