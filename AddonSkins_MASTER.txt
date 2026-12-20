@@ -54,7 +54,8 @@ end
 0050: gosub @FILL_PAGE
 090E: set_panel 0@ active_row 1@
 
-0006: 15@ = 5
+0006: 17@ = 0
+0006: 15@ = 350
 0050: gosub @HUD_DELAY
 
 :MAIN_LOOP
@@ -78,7 +79,8 @@ then
         0006: 1@ = 11
     end
     090E: set_panel 0@ active_row 1@
-    0006: 15@ = 3
+    0006: 17@ = 1
+    0006: 15@ = 280
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -94,7 +96,8 @@ then
         0006: 1@ = 0
     end
     090E: set_panel 0@ active_row 1@
-    0006: 15@ = 3
+    0006: 17@ = 3
+    0006: 15@ = 280
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -110,7 +113,8 @@ then
         0085: 2@ = 8@
     end
     0050: gosub @FILL_PAGE
-    0006: 15@ = 4
+    0006: 17@ = 4
+    0006: 15@ = 400
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -126,7 +130,8 @@ then
         0006: 2@ = 0
     end
     0050: gosub @FILL_PAGE
-    0006: 15@ = 4
+    0006: 17@ = 6
+    0006: 15@ = 400
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -136,7 +141,8 @@ if
 then
     0006: 6@ = 1
     0050: gosub @HANDLE_SELECT
-    0006: 15@ = 6
+    0006: 17@ = 8
+    0006: 15@ = 1200
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -146,7 +152,8 @@ if
 then
     0006: 6@ = 2
     0050: gosub @HANDLE_SELECT
-    0006: 15@ = 6
+    0006: 17@ = 7
+    0006: 15@ = 1200
     0050: gosub @HUD_DELAY
     0002: jump @MAIN_LOOP
 end
@@ -159,10 +166,81 @@ end
 0002: jump @MAIN_LOOP
 
 :HUD_DELAY
-while 0019: 15@ > 0
+0006: 32@ = 0
+:HD_WAIT_LOOP
+0001: wait 0
+0050: gosub @DRAW_HUD
+if
+    0039: 17@ == 0
+then
+    if
+        001D: 15@ > 32@
+    then
+        0002: jump @HD_WAIT_LOOP
+    end
+    0051: return
+end
+0050: gosub @CHK_KEY_17
+if
+    0039: 21@ == 1
+then
+    if
+        001D: 15@ > 32@
+    then
+        0002: jump @HD_WAIT_LOOP
+    end
+    0051: return
+end
+0006: 32@ = 0
+while 001B: 80 > 32@
     0001: wait 0
     0050: gosub @DRAW_HUD
-    000E: 15@ -= 1
+end
+0051: return
+
+:CHK_KEY_17
+0006: 21@ = 0
+if and
+    0039: 17@ == 1
+    00E1: player 3 pressed_key 1
+then
+    0006: 21@ = 1
+    0051: return
+end
+if and
+    0039: 17@ == 3
+    00E1: player 3 pressed_key 3
+then
+    0006: 21@ = 1
+    0051: return
+end
+if and
+    0039: 17@ == 4
+    00E1: player 3 pressed_key 4
+then
+    0006: 21@ = 1
+    0051: return
+end
+if and
+    0039: 17@ == 6
+    00E1: player 3 pressed_key 6
+then
+    0006: 21@ = 1
+    0051: return
+end
+if and
+    0039: 17@ == 7
+    00E1: player 3 pressed_key 7
+then
+    0006: 21@ = 1
+    0051: return
+end
+if and
+    0039: 17@ == 8
+    00E1: player 3 pressed_key 8
+then
+    0006: 21@ = 1
+    0051: return
 end
 0051: return
 
