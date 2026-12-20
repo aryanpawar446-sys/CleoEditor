@@ -22,7 +22,7 @@ if and
 0050: gosub @VISEKSPAWN_1124
 090E: set_panel 0@ active_row 1@
 0006: 17@ = 0
-0006: 15@ = 350
+0006: 15@ = 12
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -73,7 +73,7 @@ if
 
 :VISEKSPAWN_889
 0006: 17@ = 4
-0006: 15@ = 400
+0006: 15@ = 14
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_1106
 
@@ -92,7 +92,7 @@ if
 
 :VISEKSPAWN_974
 0006: 17@ = 6
-0006: 15@ = 400
+0006: 15@ = 14
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_1106
 
@@ -120,7 +120,7 @@ if
 
 :VISEKSPAWN_1083
 090E: set_panel 0@ active_row 1@
-0006: 15@ = 280
+0006: 15@ = 10
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -129,34 +129,35 @@ if
 0002: jump @VISEKSPAWN_653
 
 :VIS_HUD_DELAY
-0006: 32@ = 0
 :VHD_LOOP
+if
+  0019:   15@ > 0
+004D: jump_if_false @VHD_AFTER
 0001: wait 0
 0050: gosub @DRAW_VIS_HUD
+000E: 15@ -= 1
 if
-  0039:   17@ == 0
-004D: jump_if_false @VHD_KEY
-if
-  001D:   15@ > 32@
-004D: jump_if_false @VHD_RET
-0002: jump @VHD_LOOP
-
-:VHD_KEY
+  8039:   not 17@ == 0
+004D: jump_if_false @VHD_LOOP
 0050: gosub @VIS_CHK_KEY_17
 if
-  0039:   21@ == 1
-004D: jump_if_false @VHD_REL
-if
-  001D:   15@ > 32@
-004D: jump_if_false @VHD_RET
-0002: jump @VHD_LOOP
+  0039:   21@ == 0
+004D: jump_if_false @VHD_LOOP
+0006: 15@ = 0
 
-:VHD_REL
-0006: 32@ = 0
-while 001B:   80 > 32@
-  0001: wait 0
-  0050: gosub @DRAW_VIS_HUD
-end
+:VHD_AFTER
+if
+  8039:   not 17@ == 0
+004D: jump_if_false @VHD_RET
+0006: 22@ = 3
+:VHD_POST
+if
+  0019:   22@ > 0
+004D: jump_if_false @VHD_RET
+0001: wait 0
+0050: gosub @DRAW_VIS_HUD
+000E: 22@ -= 1
+0002: jump @VHD_POST
 :VHD_RET
 0051: return
 
@@ -527,7 +528,7 @@ if
 0039:   6@ == 1
 004D: jump_if_false @VISEKSPAWN_12146
 09C7: change_player $PLAYER_CHAR model_to 4@
-0006: 15@ = 1200
+0006: 15@ = 40
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -541,7 +542,7 @@ if
 009A: 16@ = create_actor_pedtype 5@ model 4@ at 18@ 19@ 20@
 01C2: remove_references_to_actor 16@
 0249: release_model 4@
-0006: 15@ = 1200
+0006: 15@ = 40
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -560,7 +561,7 @@ if
 0039:   6@ == 1
 004D: jump_if_false @VISEKSPAWN_12319
 09C7: change_player $PLAYER_CHAR model_to 290
-0006: 15@ = 1200
+0006: 15@ = 40
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -574,7 +575,7 @@ if
 009A: 16@ = create_actor_pedtype 5@ model 290 at 18@ 19@ 20@
 01C2: remove_references_to_actor 16@
 0296: unload_special_actor 1
-0006: 15@ = 1200
+0006: 15@ = 40
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
@@ -1194,7 +1195,7 @@ if and
 004D: jump_if_false @VISEKSPAWN_15542
 4@ = 74
 5@ = 0
-0006: 15@ = 300
+0006: 15@ = 10
 0050: gosub @VIS_HUD_DELAY
 0002: jump @VISEKSPAWN_653
 
