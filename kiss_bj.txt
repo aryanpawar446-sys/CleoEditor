@@ -156,6 +156,9 @@ goto @BJ_LOOP_WAIT
 :BJ_END_PHASE
 task_play_anim $PLAYER_ACTOR anim "BJ_STAND_END_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
 task_play_anim 4@ anim "BJ_STAND_END_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+give_player_clothes_outside_shop $PLAYER_CHAR clothes_texture "CUTOFFDENIMS" model "SHORTS" body_part 2
+build_player_model $PLAYER_CHAR
+store_clothes_state
 wait 1400
 
 if
@@ -170,6 +173,7 @@ task_play_anim 4@ anim "GFWAVE2" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 loc
 wait 2500
 
 :CLEANUP
+build_player_model $PLAYER_CHAR
 store_clothes_state
 freeze_char_position $PLAYER_ACTOR locked 0
 set_char_collision $PLAYER_ACTOR collision_detection 1
