@@ -72,7 +72,7 @@ goto_if_false @RELEASE_PED
 
 // Native Kiss button (Widget 10 - Adjustable Controls position)
 if
-    0A51: 10
+    0A51: 25@
 goto_if_false @NEAR_PED_LOOP
 
 // INI defaults + safe read
@@ -86,11 +86,13 @@ goto_if_false @NEAR_PED_LOOP
 22@ = 336
 23@ = 2500
 24@ = 1147
+25@ = 10
 0AF0: 11@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "ChangePants"
 0AF0: 12@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "DurationMs"
 0AF2: 14@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Distance"
 0AF2: 19@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "HeightOffset"
 0AF0: 20@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "CameraLock"
+0AF0: 25@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "WidgetID"
 0AF0: 13@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "EnableSound"
 0AF0: 21@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundType"
 0AF0: 22@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SpeechContextID"
@@ -191,7 +193,7 @@ if
     8118: 4@
 goto_if_false @CLEANUP
 if
-    0A51: 10
+    0A51: 25@
 goto_if_false @BJ_PLAY_SOUND
 goto @BJ_END_PHASE
 
