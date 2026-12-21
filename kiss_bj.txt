@@ -8,21 +8,21 @@ if and
     not is_char_in_any_car $PLAYER_ACTOR
 goto_if_false @MAIN_LOOP
 
-// Nearest ped dhoondho (CLEO 0AB5)
-0AB5: store_actor $PLAYER_ACTOR closest_vehicle_to 10@ closest_ped_to 4@
+get_char_coordinates $PLAYER_ACTOR store_to 1@ 2@ 3@
+if
+    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 2.8 find_next 0 skip_dead 1 store_to 4@
+goto_if_false @MAIN_LOOP
+
 if and
     does_char_exist 4@
     not is_char_dead 4@
     not is_char_in_any_car 4@
+    4@ <> $PLAYER_ACTOR
 goto_if_false @MAIN_LOOP
 
-// Sirf 2.5m ke andar hone par hi Kiss button (Widget 16) show hoga
+// 2.8m ke andar aate hi screen par Action/Yes button apne aap show hoga
 if
-    locate_char_any_means_char_3d $PLAYER_ACTOR 4@ radius 2.5 2.5 2.0 sphere 0
-goto_if_false @MAIN_LOOP
-
-if
-    0A51: is_widget_pressed 16
+    is_button_pressed 0 button 11
 goto_if_false @MAIN_LOOP
 
 // Animations load karo
@@ -90,7 +90,7 @@ if or
     is_char_dead 4@
 goto_if_true @CLEANUP
 if
-    0A51: is_widget_pressed 16
+    is_button_pressed 0 button 11
 goto_if_true @BJ_END_PHASE
 if
     60 > 11@
