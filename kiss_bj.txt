@@ -4,188 +4,181 @@
 :MAIN_LOOP
 wait 0
 if
-    is_player_playing $PLAYER_CHAR
+    0256: $PLAYER_CHAR
 goto_if_false @MAIN_LOOP
 if
-    not is_char_in_any_car $PLAYER_ACTOR
+    80DF: $PLAYER_ACTOR
 goto_if_false @MAIN_LOOP
 if
     03EE: $PLAYER_CHAR
 goto_if_false @MAIN_LOOP
 
 4@ = -1
-get_char_coordinates $PLAYER_ACTOR store_to 1@ 2@ 3@
+00A0: $PLAYER_ACTOR 1@ 2@ 3@
 073F: 1@ 2@ 3@ 2.5 1 1 1 4@
+
 if
-    4@ <> -1
+    8039: 4@ -1
 goto_if_false @MAIN_LOOP
 if
-    does_char_exist 4@
+    056D: 4@
 goto_if_false @MAIN_LOOP
 if
-    4@ <> $PLAYER_ACTOR
-goto_if_false @MAIN_LOOP
+    8118: 4@
+goto_if_false @RELEASE_PED
 if
-    is_char_dead 4@
-goto_if_true @RELEASE_PED
-if
-    is_char_in_any_car 4@
-goto_if_true @RELEASE_PED
+    80DF: 4@
+goto_if_false @RELEASE_PED
 
 :NEAR_PED_LOOP
 wait 0
 if
-    is_player_playing $PLAYER_CHAR
+    0256: $PLAYER_CHAR
 goto_if_false @RELEASE_PED
 if
-    not is_char_in_any_car $PLAYER_ACTOR
+    80DF: $PLAYER_ACTOR
 goto_if_false @RELEASE_PED
 if
     03EE: $PLAYER_CHAR
 goto_if_false @RELEASE_PED
 if
-    does_char_exist 4@
+    056D: 4@
 goto_if_false @MAIN_LOOP
 if
-    is_char_dead 4@
-goto_if_true @RELEASE_PED
+    8118: 4@
+goto_if_false @RELEASE_PED
 if
-    is_char_in_any_car 4@
-goto_if_true @RELEASE_PED
+    80DF: 4@
+goto_if_false @RELEASE_PED
 if
-    locate_char_any_means_char_3d $PLAYER_ACTOR 4@ radius 2.8 2.8 2.0 sphere 0
+    00F2: $PLAYER_ACTOR 4@ 2.8 2.8 0
 goto_if_false @RELEASE_PED
 
-// Native Kiss button (Widget 10) sirf NPC ke 2.8m ke andar show hoga (Adjustable layout follow karega)
+// Native Kiss button (Widget 10) sirf NPC ke paas hone par Adjustable position par show hoga
 if
-    0A51: is_widget_pressed 10
+    0A51: 10
 goto_if_false @NEAR_PED_LOOP
 
-// Animations load karo (3 sec timeout ke saath)
-request_animation "KISSING"
-request_animation "BLOWJOBZ"
+// Animations load karo (3 sec safety timeout)
+04ED: "KISSING"
+04ED: "BLOWJOBZ"
 32@ = 0
 :WAIT_ANIMS
 wait 0
 if
-    32@ > 3000
-goto_if_true @CLEANUP_ONLY
+    8019: 32@ 3000
+goto_if_false @CLEANUP_ONLY
 if and
-    has_animation_loaded "KISSING"
-    has_animation_loaded "BLOWJOBZ"
+    04EE: "KISSING"
+    04EE: "BLOWJOBZ"
 goto_if_false @WAIT_ANIMS
 
 if
-    not does_char_exist 4@
-goto_if_true @CLEANUP_ONLY
+    056D: 4@
+goto_if_false @CLEANUP_ONLY
 if
-    is_char_dead 4@
-goto_if_true @CLEANUP_ONLY
+    8118: 4@
+goto_if_false @CLEANUP_ONLY
 
-// Alignment & 180 deg Facing (Free Camera - no control/widescreen lock)
-clear_char_tasks_immediately $PLAYER_ACTOR
-clear_char_tasks_immediately 4@
-set_char_collision $PLAYER_ACTOR collision_detection 0
-set_char_collision 4@ collision_detection 0
+// Alignment & 180 deg Facing (Free Camera - no player/widescreen lock)
+0792: $PLAYER_ACTOR
+0792: 4@
+0619: $PLAYER_ACTOR 0
+0619: 4@ 0
 
-get_char_heading $PLAYER_ACTOR store_to 5@
-9@ = 5@
+0172: $PLAYER_ACTOR 9@
 9@ += 180.0
-if
-    9@ >= 360.0
-then
-    9@ -= 360.0
-end
 
-get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 0.95 -1.0 store_to 6@ 7@ 8@
-set_char_coordinates 4@ 6@ 7@ 8@
-set_char_heading 4@ 9@
-set_char_heading $PLAYER_ACTOR 5@
-freeze_char_position $PLAYER_ACTOR 1
-freeze_char_position 4@ 1
+04C4: $PLAYER_ACTOR 0.0 1.0 -1.0 6@ 7@ 8@
+00A1: 4@ 6@ 7@ 8@
+0173: 4@ 9@
+04D7: $PLAYER_ACTOR 1
+04D7: 4@ 1
 
 // Phase 1: KISS
-task_play_anim $PLAYER_ACTOR anim "PLAYA_KISS_02" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
-task_play_anim 4@ anim "GRLFRD_KISS_02" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+0605: $PLAYER_ACTOR "PLAYA_KISS_02" "KISSING" 4.0 0 0 0 0 -1
+0605: 4@ "GRLFRD_KISS_02" "KISSING" 4.0 0 0 0 0 -1
 wait 4800
 
 if
-    not does_char_exist 4@
-goto_if_true @CLEANUP
+    056D: 4@
+goto_if_false @CLEANUP
 if
-    is_char_dead 4@
-goto_if_true @CLEANUP
+    8118: 4@
+goto_if_false @CLEANUP
 
-// Phase 2: BJ Alignment (0.75m closer)
-get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 0.75 -1.0 store_to 6@ 7@ 8@
-set_char_coordinates 4@ 6@ 7@ 8@
-set_char_heading 4@ 9@
+// Phase 2: BJ Alignment (0.85m closer)
+04C4: $PLAYER_ACTOR 0.0 0.85 -1.0 6@ 7@ 8@
+00A1: 4@ 6@ 7@ 8@
+0173: 4@ 9@
 
 // BJ Start
-task_play_anim $PLAYER_ACTOR anim "BJ_STAND_START_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
-task_play_anim 4@ anim "BJ_STAND_START_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+0605: $PLAYER_ACTOR "BJ_STAND_START_P" "BLOWJOBZ" 4.0 0 0 0 0 -1
+0605: 4@ "BJ_STAND_START_W" "BLOWJOBZ" 4.0 0 0 0 0 -1
 wait 1400
 
 if
-    not does_char_exist 4@
-goto_if_true @CLEANUP
+    056D: 4@
+goto_if_false @CLEANUP
 if
-    is_char_dead 4@
-goto_if_true @CLEANUP
+    8118: 4@
+goto_if_false @CLEANUP
 
 // BJ Loop (6 sec, ya dubara Kiss icon tap karke early end)
-task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
-task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
+0605: $PLAYER_ACTOR "BJ_STAND_LOOP_P" "BLOWJOBZ" 4.0 1 0 0 0 -1
+0605: 4@ "BJ_STAND_LOOP_W" "BLOWJOBZ" 4.0 1 0 0 0 -1
 wait 500
 32@ = 0
 :BJ_LOOP_WAIT
 wait 0
 if
-    not does_char_exist 4@
-goto_if_true @CLEANUP
+    056D: 4@
+goto_if_false @CLEANUP
 if
-    is_char_dead 4@
-goto_if_true @CLEANUP
+    8118: 4@
+goto_if_false @CLEANUP
 if
-    0A51: is_widget_pressed 10
-goto_if_true @BJ_END_PHASE
+    0A51: 10
+goto_if_false @BJ_CHECK_TIME
+goto @BJ_END_PHASE
+
+:BJ_CHECK_TIME
 if
-    6000 > 32@
-goto_if_true @BJ_LOOP_WAIT
+    8019: 32@ 6000
+goto_if_false @BJ_END_PHASE
+goto @BJ_LOOP_WAIT
 
 :BJ_END_PHASE
-task_play_anim $PLAYER_ACTOR anim "BJ_STAND_END_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
-task_play_anim 4@ anim "BJ_STAND_END_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+0605: $PLAYER_ACTOR "BJ_STAND_END_P" "BLOWJOBZ" 4.0 0 0 0 0 -1
+0605: 4@ "BJ_STAND_END_W" "BLOWJOBZ" 4.0 0 0 0 0 -1
 wait 1400
 
 :CLEANUP
-freeze_char_position $PLAYER_ACTOR 0
-set_char_collision $PLAYER_ACTOR collision_detection 1
-clear_char_tasks $PLAYER_ACTOR
+04D7: $PLAYER_ACTOR 0
+0619: $PLAYER_ACTOR 1
+0687: $PLAYER_ACTOR
 if
-    does_char_exist 4@
-then
-    freeze_char_position 4@ 0
-    set_char_collision 4@ collision_detection 1
-    clear_char_tasks 4@
-    01C2: 4@
-end
+    056D: 4@
+goto_if_false @CLEANUP_ONLY
+04D7: 4@ 0
+0619: 4@ 1
+0687: 4@
 
 :CLEANUP_ONLY
 if
-    does_char_exist 4@
-then
-    01C2: 4@
-end
-remove_animation "KISSING"
-remove_animation "BLOWJOBZ"
+    056D: 4@
+goto_if_false @CLEANUP_ANIMS
+01C2: 4@
+
+:CLEANUP_ANIMS
+04EF: "KISSING"
+04EF: "BLOWJOBZ"
 wait 1000
 goto @MAIN_LOOP
 
 :RELEASE_PED
 if
-    does_char_exist 4@
-then
-    01C2: 4@
-end
+    056D: 4@
+goto_if_false @MAIN_LOOP
+01C2: 4@
 goto @MAIN_LOOP
