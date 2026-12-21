@@ -80,22 +80,22 @@ if
     8118: 4@
 goto_if_false @CLEANUP_ONLY
 
-// Alignment & 180 deg Facing (Free Camera - no control/widescreen lock)
+// Alignment & 180 deg Facing (Free Camera - exact sa_mobile syntax)
 clear_char_tasks_immediately $PLAYER_ACTOR
 clear_char_tasks_immediately 4@
 set_char_collision $PLAYER_ACTOR collision_detection 0
 set_char_collision 4@ collision_detection 0
 
-get_char_heading $PLAYER_ACTOR store_to 5@
-9@ = 5@
+get_char_heading 5@ = actor $PLAYER_ACTOR
+get_char_heading 9@ = actor $PLAYER_ACTOR
 9@ += 180.0
 
-get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 1.0 -1.0 store_to 6@ 7@ 8@
-set_char_coordinates 4@ 6@ 7@ 8@
-set_char_heading 4@ 9@
-set_char_heading $PLAYER_ACTOR 5@
-freeze_char_position $PLAYER_ACTOR 1
-freeze_char_position 4@ 1
+get_offset_from_char_in_world_coords 6@ 7@ 8@ from_actor $PLAYER_ACTOR with_offset 0.0 1.0 -1.0
+set_char_coordinates 4@ at 6@ 7@ 8@
+set_char_heading 4@ Z_angle_to 9@
+set_char_heading $PLAYER_ACTOR Z_angle_to 5@
+freeze_char_position $PLAYER_ACTOR locked 1
+freeze_char_position 4@ locked 1
 
 // Phase 1: KISS
 task_play_anim $PLAYER_ACTOR anim "PLAYA_KISS_02" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
@@ -110,9 +110,9 @@ if
 goto_if_false @CLEANUP
 
 // Phase 2: BJ Alignment (0.85m closer)
-get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 0.85 -1.0 store_to 6@ 7@ 8@
-set_char_coordinates 4@ 6@ 7@ 8@
-set_char_heading 4@ 9@
+get_offset_from_char_in_world_coords 6@ 7@ 8@ from_actor $PLAYER_ACTOR with_offset 0.0 0.85 -1.0
+set_char_coordinates 4@ at 6@ 7@ 8@
+set_char_heading 4@ Z_angle_to 9@
 
 // BJ Start
 task_play_anim $PLAYER_ACTOR anim "BJ_STAND_START_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
@@ -156,13 +156,13 @@ task_play_anim 4@ anim "BJ_STAND_END_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 loc
 wait 1400
 
 :CLEANUP
-freeze_char_position $PLAYER_ACTOR 0
+freeze_char_position $PLAYER_ACTOR locked 0
 set_char_collision $PLAYER_ACTOR collision_detection 1
 clear_char_tasks $PLAYER_ACTOR
 if
     056D: 4@
 goto_if_false @CLEANUP_ONLY
-freeze_char_position 4@ 0
+freeze_char_position 4@ locked 0
 set_char_collision 4@ collision_detection 1
 clear_char_tasks 4@
 
