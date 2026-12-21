@@ -70,10 +70,9 @@ if
     00F2: $PLAYER_ACTOR 4@ 2.8 2.8 0
 goto_if_false @RELEASE_PED
 
-// Mobile Kiss widget check (0A51: 10 in [sa_mobile] / fallback 00E1 in [sa])
-if or
+// Native Kiss button (Widget 10 - Adjustable Controls position)
+if
     0A51: 10
-    00E1: 0 11
 goto_if_false @NEAR_PED_LOOP
 
 // INI defaults + safe read
@@ -177,9 +176,8 @@ goto_if_false @CLEANUP
 if
     8118: 4@
 goto_if_false @CLEANUP
-if or
+if
     0A51: 10
-    00E1: 0 11
 goto_if_false @BJ_PLAY_SOUND
 goto @BJ_END_PHASE
 
