@@ -26,10 +26,10 @@
 0247: load_model 1809
 0247: load_model 365
 0247: load_model 1485
-0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "Boot"
-0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
-0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
-0AF1: write_int 23 to_ini_file "alive\alive_status.ini" section "STATUS" key "TotalSets"
+0AF1: write_int 1 to_ini_file "alive\alive_events.ini" section "STATUS" key "Boot"
+0AF1: write_int 0 to_ini_file "alive\alive_events.ini" section "STATUS" key "IfpOK"
+0AF1: write_int 0 to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
+0AF1: write_int 23 to_ini_file "alive\alive_events.ini" section "STATUS" key "TotalSets"
 0050: gosub @LOAD_CONFIG
 0085: 21@ = 17@
 
@@ -283,10 +283,10 @@ jf @EVT_LOG
 0050: gosub @DO_SPECTATORS
 
 :EVT_LOG
-0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
-0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
-0AF1: write_int 19@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastSet"
-0AF1: write_int 8@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastReactors"
+0AF1: write_int 27@ to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
+0AF1: write_int 7@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastTriggerModel"
+0AF1: write_int 19@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastSet"
+0AF1: write_int 8@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastReactors"
 0002: jump @MAIN_LOOP
 
 // ==========================================================
@@ -467,7 +467,7 @@ jf @PICK_STORY
 :PICK_STORY
 0006: 24@ = -1
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_status.ini" section "STATUS" key "LastCpl"
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "STATUS" key "LastCpl"
 jf @PS_ROLL
 0085: 24@ = 31@
 :PS_ROLL
@@ -564,7 +564,7 @@ jf @CPL_ABORT
 04D7: lock_actor 5@ in_current_position 1
 04D7: lock_actor 6@ in_current_position 1
 0050: gosub @LOCK_PAIR_FACE
-0AF1: write_int 8@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastCpl"
+0AF1: write_int 8@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastCpl"
 0050: gosub @DO_BRIDGE_IDLE
 if
     0039: 31@ == 1
@@ -1272,8 +1272,8 @@ jf @CPL_DONE
 0085: 11@ = 5@
 000A: 27@ += 1
 0006: 21@ = 0
-0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
-0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
+0AF1: write_int 27@ to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
+0AF1: write_int 7@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastTriggerModel"
 0006: 31@ = 1
 0051: return
 :CPL_FAIL
@@ -2270,8 +2270,8 @@ jf @GRF_DONE
 0085: 11@ = 5@
 000A: 27@ += 1
 0006: 21@ = 0
-0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
-0AF1: write_int 7@ to_ini_file "alive\alive_status.ini" section "STATUS" key "LastTriggerModel"
+0AF1: write_int 27@ to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
+0AF1: write_int 7@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastTriggerModel"
 0006: 31@ = 1
 0051: return
 :GRF_FAIL
@@ -4040,12 +4040,12 @@ jf @DZ_FAIL
 // Alternate turn so Beach Romance / Couple Stories ALWAYS get equal turns!
 :DZ_CHK_ALT
 if
-    0AF0: 31@ = get_int_from_ini_file "alive\alive_status.ini" section "STATUS" key "SkipDZ"
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "STATUS" key "SkipDZ"
 jf @DZ_ROLL
 if
     0039: 31@ == 1
 jf @DZ_ROLL
-0AF1: write_int 0 to_ini_file "alive\alive_status.ini" section "STATUS" key "SkipDZ"
+0AF1: write_int 0 to_ini_file "alive\alive_events.ini" section "STATUS" key "SkipDZ"
 0002: jump @DZ_FAIL
 :DZ_ROLL
 0209: 31@ = random_int_in_ranges 0 2
@@ -4454,10 +4454,10 @@ if
 jf @DZ_CL_P
 0108: destroy_object 6@
 :DZ_CL_P
-0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "SkipDZ"
+0AF1: write_int 1 to_ini_file "alive\alive_events.ini" section "STATUS" key "SkipDZ"
 000A: 27@ += 1
 0006: 21@ = 0
-0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "Triggers"
+0AF1: write_int 27@ to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
 0006: 31@ = 1
 0051: return
 :DZ_FAIL
@@ -4466,14 +4466,32 @@ jf @DZ_CL_P
 
 :TRY_GROVE_PK
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @GPK_FAIL
+if
+    0039: 31@ == 1
+jf @GPK_FAIL
+if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "GROVE_PARKOUR"
 jf @GPK_FAIL
 if
     0039: 31@ == 1
 jf @GPK_FAIL
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
     04EE: animation "parkour" loaded
 jf @GPK_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
 if
     04EE: animation "parkour_3" loaded
 jf @GPK_FAIL
@@ -7403,6 +7421,18 @@ jf @LD_IFP_19
 0006: 30@ = 0
 :OK_IFP_19
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @OK_IFP_21
+if
+    0039: 31@ == 1
+jf @OK_IFP_21
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
     04EE: animation "parkour" loaded
 jf @LD_IFP_20
 0002: jump @OK_IFP_20
@@ -7410,6 +7440,12 @@ jf @LD_IFP_20
 04ED: load_animation "parkour"
 0006: 30@ = 0
 :OK_IFP_20
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
 if
     04EE: animation "parkour_3" loaded
 jf @LD_IFP_21
@@ -7421,7 +7457,7 @@ jf @LD_IFP_21
 if
     0039: 30@ == 1
 jf @IFP_RET
-0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IfpOK"
+0AF1: write_int 1 to_ini_file "alive\alive_events.ini" section "STATUS" key "IfpOK"
 :IFP_RET
 0051: return
 
@@ -7436,6 +7472,12 @@ if
 jf @VSET_FAIL
 if
     0039: 6@ == 1
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
     04EE: animation "parkour" loaded
@@ -7459,6 +7501,12 @@ if
     0039: 6@ == 1
 jf @VSET_FAIL
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
     04EE: animation "parkour" loaded
 jf @VSET_FAIL
 if
@@ -7478,6 +7526,12 @@ if
 jf @VSET_FAIL
 if
     0039: 6@ == 1
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
     04EE: animation "parkour_3" loaded
@@ -7501,6 +7555,12 @@ if
     0039: 6@ == 1
 jf @VSET_FAIL
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
     04EE: animation "parkour" loaded
 jf @VSET_FAIL
 if
@@ -7520,6 +7580,12 @@ if
 jf @VSET_FAIL
 if
     0039: 6@ == 1
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
     04EE: animation "parkour" loaded
@@ -7543,6 +7609,12 @@ if
     0039: 6@ == 1
 jf @VSET_FAIL
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
+jf @VSET_FAIL
+if
     04EE: animation "parkour" loaded
 jf @VSET_FAIL
 if
@@ -7562,6 +7634,12 @@ if
 jf @VSET_FAIL
 if
     0039: 6@ == 1
+jf @VSET_FAIL
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
+jf @VSET_FAIL
+if
+    0039: 31@ == 1
 jf @VSET_FAIL
 if
     04EE: animation "parkour" loaded
@@ -8317,7 +8395,7 @@ if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Enabled"
 jf @CFG_FAIL
 0085: 10@ = 31@
-0AF1: write_int 1 to_ini_file "alive\alive_status.ini" section "STATUS" key "IniOK"
+0AF1: write_int 1 to_ini_file "alive\alive_events.ini" section "STATUS" key "IniOK"
 if
     0AF2: 15@ = get_float_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Radius"
 jf @CFG_CH
