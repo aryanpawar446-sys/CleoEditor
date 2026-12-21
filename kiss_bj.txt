@@ -1,0 +1,118 @@
+{$CLEO .csa}
+0000: NOP
+
+:MAIN_LOOP
+wait 0
+if and
+    is_player_playing $PLAYER_CHAR
+    not is_char_in_any_car $PLAYER_ACTOR
+goto_if_false @MAIN_LOOP
+
+// Nearest ped dhoondho (CLEO 0AB5)
+0AB5: store_actor $PLAYER_ACTOR closest_vehicle_to 10@ closest_ped_to 4@
+if and
+    does_char_exist 4@
+    not is_char_dead 4@
+    not is_char_in_any_car 4@
+goto_if_false @MAIN_LOOP
+
+// Sirf 2.5m ke andar hone par hi Kiss button (Widget 16) show hoga
+if
+    locate_char_any_means_char_3d $PLAYER_ACTOR 4@ radius 2.5 2.5 2.0 sphere 0
+goto_if_false @MAIN_LOOP
+
+if
+    0A51: is_widget_pressed 16
+goto_if_false @MAIN_LOOP
+
+// Animations load karo
+request_animation "KISSING"
+request_animation "BLOWJOBZ"
+:WAIT_ANIMS
+wait 0
+if and
+    has_animation_loaded "KISSING"
+    has_animation_loaded "BLOWJOBZ"
+goto_if_false @WAIT_ANIMS
+
+if or
+    not does_char_exist 4@
+    is_char_dead 4@
+goto_if_true @CLEANUP_ONLY
+
+// Alignment & Facing (180 deg opposite, Kiss distance 0.95m)
+clear_char_tasks_immediately $PLAYER_ACTOR
+clear_char_tasks_immediately 4@
+get_char_heading $PLAYER_ACTOR store_to 5@
+9@ = 5@
+9@ += 180.0
+if
+    9@ >= 360.0
+then
+    9@ -= 360.0
+end
+
+get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 0.95 -1.0 store_to 6@ 7@ 8@
+set_char_coordinates 4@ 6@ 7@ 8@
+set_char_heading 4@ 9@
+freeze_char_position $PLAYER_ACTOR 1
+freeze_char_position 4@ 1
+
+// Phase 1: KISS
+task_play_anim $PLAYER_ACTOR anim "PLAYA_KISS_02" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+task_play_anim 4@ anim "GRLFRD_KISS_02" ifp "KISSING" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+wait 3200
+
+if or
+    not does_char_exist 4@
+    is_char_dead 4@
+goto_if_true @CLEANUP
+
+// Phase 2: BJ Alignment (0.75m closer)
+get_offset_from_char_in_world_coords $PLAYER_ACTOR offset 0.0 0.75 -1.0 store_to 6@ 7@ 8@
+set_char_coordinates 4@ 6@ 7@ 8@
+set_char_heading 4@ 9@
+
+// BJ Start
+task_play_anim $PLAYER_ACTOR anim "BJ_STAND_START_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+task_play_anim 4@ anim "BJ_STAND_START_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+wait 1400
+
+// BJ Loop (6 sec, ya dubara button tap karke cancel)
+task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
+task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
+11@ = 0
+:BJ_LOOP_WAIT
+wait 100
+11@ += 1
+if or
+    not does_char_exist 4@
+    is_char_dead 4@
+goto_if_true @CLEANUP
+if
+    0A51: is_widget_pressed 16
+goto_if_true @BJ_END_PHASE
+if
+    60 > 11@
+goto_if_true @BJ_LOOP_WAIT
+
+:BJ_END_PHASE
+task_play_anim $PLAYER_ACTOR anim "BJ_STAND_END_P" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+task_play_anim 4@ anim "BJ_STAND_END_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
+wait 1400
+
+:CLEANUP
+freeze_char_position $PLAYER_ACTOR 0
+clear_char_tasks $PLAYER_ACTOR
+if
+    does_char_exist 4@
+then
+    freeze_char_position 4@ 0
+    clear_char_tasks 4@
+end
+
+:CLEANUP_ONLY
+remove_animation "KISSING"
+remove_animation "BLOWJOBZ"
+wait 1000
+goto @MAIN_LOOP
