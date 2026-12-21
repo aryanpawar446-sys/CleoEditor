@@ -10,9 +10,10 @@ goto_if_false @MAIN_LOOP
 
 get_char_coordinates $PLAYER_ACTOR store_to 1@ 2@ 3@
 if
-    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 3.0 find_next 0 skip_dead 1 store_to 4@
+    0AE1: 4@ = random_actor_near_point 1@ 2@ 3@ in_radius 3.0 find_next 0 pass_deads 1
 goto_if_false @MAIN_LOOP
 
+12@ = 0
 :CHECK_PED
 if and
     does_char_exist 4@
@@ -21,18 +22,21 @@ if and
     4@ <> $PLAYER_ACTOR
 goto_if_true @PED_FOUND
 
+12@ += 1
 if
-    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 3.0 find_next 1 skip_dead 1 store_to 4@
+    16 > 12@
+goto_if_false @MAIN_LOOP
+if
+    0AE1: 4@ = random_actor_near_point 1@ 2@ 3@ in_radius 3.0 find_next 1 pass_deads 1
 goto_if_true @CHECK_PED
 goto @MAIN_LOOP
 
 :PED_FOUND
-// Widget 10 = WIDGET_KISSING (sirf 3.0m ke andar NPC hone par screen par show hoga)
+// Widget 10 = WIDGET_KISSING (Adjustable / Edit Controls wali jagah par show hoga)
 if
     0A51: is_widget_pressed 10
 goto_if_false @MAIN_LOOP
 
-// Animations load karo
 request_animation "KISSING"
 request_animation "BLOWJOBZ"
 :WAIT_ANIMS
@@ -85,13 +89,12 @@ task_play_anim $PLAYER_ACTOR anim "BJ_STAND_START_P" ifp "BLOWJOBZ" framedelta 4
 task_play_anim 4@ anim "BJ_STAND_START_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
 wait 1400
 
-// BJ Loop (6 sec, ya dubara Kiss icon tap karke cancel)
+// BJ Loop (6 sec, ya Kiss icon tap karke early end)
 task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
-11@ = 0
+32@ = 0
 :BJ_LOOP_WAIT
-wait 100
-11@ += 1
+wait 0
 if or
     not does_char_exist 4@
     is_char_dead 4@
@@ -100,7 +103,7 @@ if
     0A51: is_widget_pressed 10
 goto_if_true @BJ_END_PHASE
 if
-    60 > 11@
+    6000 > 32@
 goto_if_true @BJ_LOOP_WAIT
 
 :BJ_END_PHASE
