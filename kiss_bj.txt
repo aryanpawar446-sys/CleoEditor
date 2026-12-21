@@ -4,7 +4,7 @@
 :MAIN_LOOP
 wait 0
 10@ = 1
-0AF0: 10@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "Enable"
+0AF0: 10@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Enabled"
 if
     10@ == 0
 goto_if_false @CHECK_PLAYING
@@ -41,7 +41,7 @@ goto_if_false @RELEASE_PED
 :NEAR_PED_LOOP
 wait 0
 10@ = 1
-0AF0: 10@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "Enable"
+0AF0: 10@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Enabled"
 if
     10@ == 0
 goto_if_false @NEAR_CHECKS
@@ -76,12 +76,26 @@ if
 goto_if_false @NEAR_PED_LOOP
 
 // INI defaults + safe read
-11@ = 1
-12@ = 6000
+11@ = 0
+12@ = 15000
 13@ = 1
-0AF0: 11@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "ChangePants"
-0AF0: 12@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "BjDurationMs"
-0AF0: 13@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "EnableSound"
+14@ = 1.0
+19@ = 0.0
+20@ = 1
+21@ = 1
+22@ = 336
+23@ = 2500
+24@ = 1147
+0AF0: 11@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "ChangePants"
+0AF0: 12@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "DurationMs"
+0AF2: 14@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Distance"
+0AF2: 19@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "HeightOffset"
+0AF0: 20@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "CameraLock"
+0AF0: 13@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "EnableSound"
+0AF0: 21@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundType"
+0AF0: 22@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SpeechContextID"
+0AF0: 23@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "LoopDelayMs"
+0AF0: 24@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundID"
 if
     12@ < 1000
 then
@@ -119,7 +133,7 @@ get_char_heading 5@ = actor $PLAYER_ACTOR
 get_char_heading 9@ = actor $PLAYER_ACTOR
 9@ += 180.0
 
-get_offset_from_char_in_world_coords 6@ 7@ 8@ from_actor $PLAYER_ACTOR with_offset 0.0 1.0 -1.0
+get_offset_from_char_in_world_coords 6@ 7@ 8@ from_actor $PLAYER_ACTOR with_offset 0.0 14@ 19@
 set_char_coordinates 4@ at 6@ 7@ 8@
 set_char_heading 4@ Z_angle_to 9@
 set_char_heading $PLAYER_ACTOR Z_angle_to 5@
@@ -189,8 +203,13 @@ then
         15@ == 0
     then
         00A0: 4@ 16@ 17@ 18@
-        018C: 16@ 17@ 18@ sound 1147
-        15@ = 1200
+        018C: 16@ 17@ 18@ sound 24@
+        if
+            21@ == 1
+        then
+            09F7: set_char_say_context 4@ context 22@
+        end
+        15@ = 23@
     else
         15@ -= 16
         if
