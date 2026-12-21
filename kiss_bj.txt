@@ -10,7 +10,7 @@ goto_if_false @MAIN_LOOP
 
 get_char_coordinates $PLAYER_ACTOR store_to 1@ 2@ 3@
 if
-    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 2.8 find_next 0 skip_dead 1 store_to 4@
+    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 3.0 find_next 0 skip_dead 1 store_to 4@
 goto_if_false @MAIN_LOOP
 
 :CHECK_PED
@@ -22,14 +22,14 @@ if and
 goto_if_true @PED_FOUND
 
 if
-    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 2.8 find_next 1 skip_dead 1 store_to 4@
+    get_random_char_in_sphere_no_save_recursive 1@ 2@ 3@ radius 3.0 find_next 1 skip_dead 1 store_to 4@
 goto_if_true @CHECK_PED
 goto @MAIN_LOOP
 
 :PED_FOUND
-// Real NPC 2.8m ke andar hai -> YES (Thumbs Up) button apne aap show hoga
+// Widget 10 = WIDGET_KISSING (sirf 3.0m ke andar NPC hone par screen par show hoga)
 if
-    is_button_pressed 0 button 11
+    0A51: is_widget_pressed 10
 goto_if_false @MAIN_LOOP
 
 // Animations load karo
@@ -85,7 +85,7 @@ task_play_anim $PLAYER_ACTOR anim "BJ_STAND_START_P" ifp "BLOWJOBZ" framedelta 4
 task_play_anim 4@ anim "BJ_STAND_START_W" ifp "BLOWJOBZ" framedelta 4.0 loop 0 lockx 0 locky 0 lockf 0 time -1
 wait 1400
 
-// BJ Loop (6 sec, ya dubara button tap karke cancel)
+// BJ Loop (6 sec, ya dubara Kiss icon tap karke cancel)
 task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 11@ = 0
@@ -97,7 +97,7 @@ if or
     is_char_dead 4@
 goto_if_true @CLEANUP
 if
-    is_button_pressed 0 button 11
+    0A51: is_widget_pressed 10
 goto_if_true @BJ_END_PHASE
 if
     60 > 11@
