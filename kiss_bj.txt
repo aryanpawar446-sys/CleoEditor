@@ -3,7 +3,8 @@
 
 :MAIN_LOOP
 wait 0
-0AF0: 10@ = get_int_from_ini_file "kiss_bj.ini" section "Settings" key "Enable"
+10@ = 1
+0AF0: 10@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "Enable"
 if
     10@ == 0
 goto_if_false @CHECK_PLAYING
@@ -39,7 +40,8 @@ goto_if_false @RELEASE_PED
 
 :NEAR_PED_LOOP
 wait 0
-0AF0: 10@ = get_int_from_ini_file "kiss_bj.ini" section "Settings" key "Enable"
+10@ = 1
+0AF0: 10@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "Enable"
 if
     10@ == 0
 goto_if_false @NEAR_CHECKS
@@ -73,10 +75,13 @@ if
     0A51: 10
 goto_if_false @NEAR_PED_LOOP
 
-// INI values read karo
-0AF0: 11@ = get_int_from_ini_file "kiss_bj.ini" section "Settings" key "ChangePants"
-0AF0: 12@ = get_int_from_ini_file "kiss_bj.ini" section "Settings" key "BjDurationMs"
-0AF0: 13@ = get_int_from_ini_file "kiss_bj.ini" section "Settings" key "EnableSound"
+// INI defaults + safe read
+11@ = 1
+12@ = 6000
+13@ = 1
+0AF0: 11@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "ChangePants"
+0AF0: 12@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "BjDurationMs"
+0AF0: 13@ = get_int_from_ini_file "CLEO\kiss_bj.ini" section "Settings" key "EnableSound"
 if
     12@ < 1000
 then
@@ -184,7 +189,7 @@ then
         15@ == 0
     then
         00A0: 4@ 16@ 17@ 18@
-        018C: 16@ 17@ 18@ 1147
+        018C: 16@ 17@ 18@ sound 1147
         15@ = 1200
     else
         15@ -= 16
