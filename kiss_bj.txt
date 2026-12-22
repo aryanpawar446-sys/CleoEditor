@@ -54,47 +54,39 @@ if
     00F2: $PLAYER_ACTOR 4@ 2.8 2.8 0
 goto_if_false @RELEASE_PED
 
-// Native Kiss button (Widget 10 - compiled in sa_mobile mode)
+// Native Kiss button (Widget 10 - sa_mobile)
 if
     0A51: 10
 goto_if_false @NEAR_PED_LOOP
 
-// INI Defaults
+// Defaults
 10@ = 1
 11@ = 0
 12@ = 15000
 13@ = 1
-14@ = 1.0
+14@ = 0.99
 19@ = -1.0
-20@ = 0.85
+20@ = 0.96
 21@ = 1
-22@ = 336
-23@ = 2500
-24@ = 1147
+22@ = 285
+23@ = 1800
+24@ = 0
+25@ = 116
+27@ = 0
 
-// Raw 0AF0/0AF2 bytecode (bypasses sa_mobile INI strip)
+// Raw 0AF0/0AF2 bytecode (stays in sa_mobile mode, 12 INI ops)
 hex
-    // 0AF0: 10@ = [MAIN] Enabled
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 07 45 6E 61 62 6C 65 64 03 0A 00
-    // 0AF0: 11@ = [MAIN] ChangePants
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0B 43 68 61 6E 67 65 50 61 6E 74 73 03 0B 00
-    // 0AF0: 12@ = [MAIN] DurationMs
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0A 44 75 72 61 74 69 6F 6E 4D 73 03 0C 00
-    // 0AF2: 14@ = [MAIN] KissDistance
     F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0C 4B 69 73 73 44 69 73 74 61 6E 63 65 03 0E 00
-    // 0AF2: 20@ = [MAIN] BjDistance
     F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0A 42 6A 44 69 73 74 61 6E 63 65 03 14 00
-    // 0AF2: 19@ = [MAIN] HeightOffset
     F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0C 48 65 69 67 68 74 4F 66 66 73 65 74 03 13 00
-    // 0AF0: 13@ = [SOUND] EnableSound
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0B 45 6E 61 62 6C 65 53 6F 75 6E 64 03 0D 00
-    // 0AF0: 21@ = [SOUND] SoundType
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 09 53 6F 75 6E 64 54 79 70 65 03 15 00
-    // 0AF0: 22@ = [SOUND] SpeechContextID
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0F 53 70 65 65 63 68 43 6F 6E 74 65 78 74 49 44 03 16 00
-    // 0AF0: 23@ = [SOUND] LoopDelayMs
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0E 50 6C 61 79 65 72 53 70 65 65 63 68 49 44 03 19 00
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0B 4C 6F 6F 70 44 65 6C 61 79 4D 73 03 17 00
-    // 0AF0: 24@ = [SOUND] SoundID
     F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 07 53 6F 75 6E 64 49 44 03 18 00
 end
 
@@ -111,7 +103,6 @@ then
 end
 
 // Animations load (3 sec timeout)
-27@ = 0
 request_animation "KISSING"
 request_animation "BLOWJOBZ"
 32@ = 0
@@ -184,7 +175,9 @@ if
     8118: 4@
 goto_if_false @CLEANUP
 
-// BJ Loop + Sound
+// BJ Loop + Sound (GF_SEX pattern: enable_char_speech + 1 1 1 flags)
+enable_char_speech 4@
+enable_char_speech $PLAYER_ACTOR
 task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 wait 500
@@ -264,14 +257,29 @@ goto_if_false @BJ_CHECK_TIME
 00A0: 4@ 16@ 17@ 18@
 if
     24@ > 0
-goto_if_false @BJ_DO_VOICE
+goto_if_false @BJ_DO_PED_VOICE
 report_mission_audio_event_at_position 16@ 17@ 18@ event 24@
 
-:BJ_DO_VOICE
+:BJ_DO_PED_VOICE
 if
     21@ == 1
 goto_if_false @BJ_RESET_TIMER
-set_char_say_context_important 4@ soundslot 22@ unknown_flags 1 0 0 as 26@
+if
+    22@ > 0
+goto_if_false @BJ_DO_PLAYER_VOICE
+if
+    not is_char_talking 4@
+goto_if_false @BJ_DO_PLAYER_VOICE
+set_char_say_context_important 4@ soundslot 22@ unknown_flags 1 1 1 as 26@
+
+:BJ_DO_PLAYER_VOICE
+if
+    25@ > 0
+goto_if_false @BJ_RESET_TIMER
+if
+    not is_char_talking $PLAYER_ACTOR
+goto_if_false @BJ_RESET_TIMER
+set_char_say_context_important $PLAYER_ACTOR soundslot 25@ unknown_flags 1 1 1 as 26@
 
 :BJ_RESET_TIMER
 get_game_timer 28@
