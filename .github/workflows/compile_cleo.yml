@@ -35,6 +35,29 @@ jobs:
           }
           $sbExe = (Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1).FullName
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
+          $sbDir = Split-Path -Parent $sbExe
+
+          # Inject 0AF0-0AF5 INI opcodes into sa_mobile (SASCM.INI + JSON)
+          $saIni = Join-Path $sbDir "data\sa\SASCM.INI"
+          $mobIni = Join-Path $sbDir "data\sa_mobile\SASCM.INI"
+          if ((Test-Path $saIni) -and (Test-Path $mobIni)) {
+            $mobTxt = Get-Content -LiteralPath $mobIni -Raw
+            $iniLines = Get-Content -LiteralPath $saIni | Where-Object { $_ -match '^0AF[0-5]=' }
+            $toAdd = $iniLines | Where-Object { $code = $_.Substring(0,5); $mobTxt -notmatch "(?m)^$code" }
+            if ($toAdd) { Add-Content -LiteralPath $mobIni -Value "`r`n$($toAdd -join "`r`n")" }
+          }
+          $saJson = Join-Path $sbDir "data\sa\sa.json"
+          $mobJson = Join-Path $sbDir "data\sa_mobile\sa_mobile.json"
+          if ((Test-Path $saJson) -and (Test-Path $mobJson)) {
+            $saData = Get-Content -LiteralPath $saJson -Raw | ConvertFrom-Json
+            $mobData = Get-Content -LiteralPath $mobJson -Raw | ConvertFrom-Json
+            $saIniExt = $saData.extensions | Where-Object { $_.name -eq "IniFiles" } | Select-Object -First 1
+            if ($saIniExt -and -not ($mobData.extensions | Where-Object { $_.name -eq "IniFiles" })) {
+              $mobData.extensions += $saIniExt
+              $mobData | ConvertTo-Json -Depth 20 -Compress | Set-Content -LiteralPath $mobJson -Encoding UTF8
+            }
+          }
+
           Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
       - name: Compile .txt to .csa / .csi
@@ -62,9 +85,9 @@ jobs:
             $rawText = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue
             $ext = if ($rawText -match '\{\$CLEO\s+\.csa\}') { ".csa" } else { ".csi" }
 
-            # INI opcodes (0AF0-0AF5) wali script ke liye 'sa' mode pehle, warna 'sa_mobile'
             $usesIni = ($rawText -match '(?i)\b0AF[0-5]:' -or $rawText -match '(?i)//\s*MODE:\s*sa\b') -and ($rawText -notmatch '(?i)\b0DE[0-9A-F]:')
-            $modes = if ($usesIni) { @("sa", "sa_mobile") } else { @("sa_mobile", "sa") }
+            $usesMobileWidget = $rawText -match '(?i)\b0A5[0-9A-F]:'
+            $modes = if ($usesIni -and -not $usesMobileWidget) { @("sa", "sa_mobile") } else { @("sa_mobile", "sa") }
 
             $safeIn = Join-Path $workDir "in_$idx.txt"
             $safeOut = Join-Path $workDir "in_$idx$ext"
@@ -131,4 +154,3 @@ jobs:
         with:
           name: compiled-csi
           path: out_csi/*
-          
