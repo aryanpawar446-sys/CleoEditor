@@ -1,15 +1,6 @@
 {$CLEO .csa}
 0000: NOP
 
-wait 500
-10@ = 1
-0AF0: 10@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Enabled"
-if
-    10@ == 0
-then
-    0A93: end_custom_thread
-end
-
 :MAIN_LOOP
 wait 0
 if
@@ -68,7 +59,19 @@ if
     0A51: 10
 goto_if_false @NEAR_PED_LOOP
 
-// Read INI on trigger
+// Safe INI read (AliveEvents.txt pattern)
+10@ = 1
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Enabled"
+then
+    10@ = 31@
+end
+if
+    10@ == 0
+goto_if_false @READ_INI_REST
+goto @NEAR_PED_LOOP
+
+:READ_INI_REST
 11@ = 0
 12@ = 15000
 13@ = 1
@@ -79,16 +82,57 @@ goto_if_false @NEAR_PED_LOOP
 22@ = 336
 23@ = 2500
 24@ = 1147
-0AF0: 11@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "ChangePants"
-0AF0: 12@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "DurationMs"
-0AF2: 14@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "KissDistance"
-0AF2: 20@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "BjDistance"
-0AF2: 19@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "HeightOffset"
-0AF0: 13@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "EnableSound"
-0AF0: 21@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundType"
-0AF0: 22@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SpeechContextID"
-0AF0: 23@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "LoopDelayMs"
-0AF0: 24@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundID"
+
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "ChangePants"
+then
+    11@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "DurationMs"
+then
+    12@ = 31@
+end
+if
+    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "KissDistance"
+then
+    14@ = 31@
+end
+if
+    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "BjDistance"
+then
+    20@ = 31@
+end
+if
+    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "HeightOffset"
+then
+    19@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "EnableSound"
+then
+    13@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundType"
+then
+    21@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SpeechContextID"
+then
+    22@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "LoopDelayMs"
+then
+    23@ = 31@
+end
+if
+    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundID"
+then
+    24@ = 31@
+end
 if
     12@ < 1000
 then
