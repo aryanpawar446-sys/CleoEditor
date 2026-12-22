@@ -188,7 +188,7 @@ task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.
 task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 wait 500
 32@ = 0
-15@ = 0
+33@ = 99999
 :BJ_LOOP_WAIT
 wait 0
 if
@@ -207,26 +207,22 @@ if
     13@ == 1
 then
     if
-        15@ == 0
+        33@ >= 23@
     then
         00A0: 4@ 16@ 17@ 18@
-        018C: 16@ 17@ 18@ sound 24@
+        if
+            24@ > 0
+        then
+            report_mission_audio_event_at_position 16@ 17@ 18@ event 24@
+        end
         if
             21@ == 1
         then
-            09F7: set_char_say_context 4@ context 22@
+            set_char_say_context_important 4@ soundslot 22@ unknown_flags 1 0 0 as 26@
         end
-        15@ = 23@
-    else
-        15@ -= 16
-        if
-            15@ < 0
-        then
-            15@ = 0
-        end
+        33@ = 0
     end
 end
-
 :BJ_CHECK_TIME
 if
     8019: 32@ 12@
