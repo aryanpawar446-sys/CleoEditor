@@ -188,66 +188,134 @@ task_play_anim $PLAYER_ACTOR anim "BJ_STAND_LOOP_P" ifp "BLOWJOBZ" framedelta 4.
 task_play_anim 4@ anim "BJ_STAND_LOOP_W" ifp "BLOWJOBZ" framedelta 4.0 loop 1 lockx 0 locky 0 lockf 0 time -1
 wait 500
 32@ = 0
-33@ = 99999
 27@ = 0
 26@ = -99
+30@ = 0
+get_game_timer 28@
+sub_int_lvar_from_int_lvar 28@ -= 23@
 hex
-    // write HIT, E, ST, SC, LD, SID, T to [DEBUG]
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 04 45 58 49 54
     F1 0A 03 1B 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 48 49 54
-    F1 0A 03 0D 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 01 45
-    F1 0A 03 15 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 02 53 54
-    F1 0A 03 16 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 02 53 43
-    F1 0A 03 17 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 02 4C 44
-    F1 0A 03 18 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 49 44
-    F1 0A 03 21 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 01 54
+    F1 0A 03 1A 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 52 45 54
 end
+
 :BJ_LOOP_WAIT
 wait 0
 if
+    27@ == 0
+goto_if_false @BJ_GATES
+30@ = 1
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+end
+
+:BJ_GATES
+if
     056D: 4@
-goto_if_false @CLEANUP
+goto_if_false @BJ_EXIT_1
 if
     8118: 4@
-goto_if_false @CLEANUP
+goto_if_false @BJ_EXIT_2
 if
     0A51: 10
 goto_if_false @BJ_PLAY_SOUND
+goto @BJ_EXIT_3
+
+:BJ_EXIT_1
+30@ = 1
+goto @BJ_WRITE_EXIT
+:BJ_EXIT_2
+30@ = 2
+goto @BJ_WRITE_EXIT
+:BJ_EXIT_3
+30@ = 3
+:BJ_WRITE_EXIT
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 04 45 58 49 54
+end
+if
+    30@ == 3
+goto_if_false @CLEANUP
 goto @BJ_END_PHASE
 
 :BJ_PLAY_SOUND
 if
-    13@ == 1
-then
-    if
-        33@ >= 23@
-    then
-        27@ += 1
-        00A0: 4@ 16@ 17@ 18@
-        if
-            24@ > 0
-        then
-            report_mission_audio_event_at_position 16@ 17@ 18@ event 24@
-        end
-        if
-            21@ == 1
-        then
-            set_char_say_context_important 4@ soundslot 22@ unknown_flags 1 0 0 as 26@
-        end
-        if
-            27@ == 1
-        then
-            hex
-                // write HIT and RET on first trigger
-                F1 0A 03 1B 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 48 49 54
-                F1 0A 03 1A 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 52 45 54
-            end
-        end
-        33@ = 0
-    end
+    27@ == 0
+goto_if_false @BJ_CHECK_ENABLE
+30@ = 2
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
 end
+
+:BJ_CHECK_ENABLE
+if
+    13@ == 1
+goto_if_false @BJ_CHECK_TIME
+get_game_timer 29@
+sub_int_lvar_from_int_lvar 29@ -= 28@
+sub_int_lvar_from_int_lvar 29@ -= 23@
+if
+    27@ == 0
+goto_if_false @BJ_DT_CHECK
+30@ = 3
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+    F1 0A 03 1D 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 02 44 54
+end
+
+:BJ_DT_CHECK
+if
+    29@ >= 0
+goto_if_false @BJ_CHECK_TIME
+27@ += 1
+if
+    27@ == 1
+goto_if_false @BJ_DO_SFX
+30@ = 4
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+    F1 0A 03 1B 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 48 49 54
+end
+
+:BJ_DO_SFX
+00A0: 4@ 16@ 17@ 18@
+if
+    24@ > 0
+goto_if_false @BJ_AFTER_SFX
+report_mission_audio_event_at_position 16@ 17@ 18@ event 24@
+
+:BJ_AFTER_SFX
+if
+    27@ == 1
+goto_if_false @BJ_DO_VOICE
+30@ = 5
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+end
+
+:BJ_DO_VOICE
+if
+    21@ == 1
+goto_if_false @BJ_AFTER_VOICE
+set_char_say_context_important 4@ soundslot 22@ unknown_flags 1 0 0 as 26@
+
+:BJ_AFTER_VOICE
+if
+    27@ == 1
+goto_if_false @BJ_RESET_TIMER
+30@ = 6
+hex
+    F1 0A 03 1E 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 53 54 47
+    F1 0A 03 1A 00 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 44 45 42 55 47 0E 03 52 45 54
+end
+
+:BJ_RESET_TIMER
+get_game_timer 28@
+
 :BJ_CHECK_TIME
 if
-    8019: 32@ 12@
+    801D: 32@ 12@
 goto_if_false @BJ_END_PHASE
 goto @BJ_LOOP_WAIT
 
