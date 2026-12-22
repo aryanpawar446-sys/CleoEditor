@@ -37,7 +37,7 @@ jobs:
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
           $sbDir = Split-Path -Parent $sbExe
 
-          # Inject 0AF0-0AF5 INI opcodes into sa_mobile (SASCM.INI + JSON)
+          # Dynamic inject 0AF0-0AF5 into sa_mobile (SASCM.INI + sa_mobile.json)
           $saIni = Join-Path $sbDir "data\sa\SASCM.INI"
           $mobIni = Join-Path $sbDir "data\sa_mobile\SASCM.INI"
           if ((Test-Path $saIni) -and (Test-Path $mobIni)) {
@@ -51,10 +51,19 @@ jobs:
           if ((Test-Path $saJson) -and (Test-Path $mobJson)) {
             $saData = Get-Content -LiteralPath $saJson -Raw | ConvertFrom-Json
             $mobData = Get-Content -LiteralPath $mobJson -Raw | ConvertFrom-Json
-            $saIniExt = $saData.extensions | Where-Object { $_.name -eq "IniFiles" } | Select-Object -First 1
-            if ($saIniExt -and -not ($mobData.extensions | Where-Object { $_.name -eq "IniFiles" })) {
-              $mobData.extensions += $saIniExt
-              $mobData | ConvertTo-Json -Depth 20 -Compress | Set-Content -LiteralPath $mobJson -Encoding UTF8
+            $iniCmds = @()
+            foreach ($e in $saData.extensions) {
+              $found = $e.commands | Where-Object { $_.id -match '^0AF[0-5]$' }
+              if ($found) { $iniCmds += $found }
+            }
+            if ($iniCmds.Count -gt 0) {
+              $existingIds = @()
+              foreach ($e in $mobData.extensions) { $existingIds += ($e.commands | ForEach-Object { $_.id }) }
+              $newCmds = $iniCmds | Where-Object { $existingIds -notcontains $_.id }
+              if ($newCmds.Count -gt 0) {
+                $mobData.extensions[0].commands += $newCmds
+                $mobData | ConvertTo-Json -Depth 20 -Compress | Set-Content -LiteralPath $mobJson -Encoding UTF8
+              }
             }
           }
 
@@ -135,7 +144,8 @@ jobs:
                 }
                 $destName = "$($f.BaseName)$ext"
                 Copy-Item -LiteralPath $safeOut -Destination (Join-Path $outDir $destName) -Force
-                [void]$report.Add("SUCCESS [$mode] [SIZE=$($bytes.Length)] [INI_OPS=$iniOps]: $($f.Name) -> $destName")
+                $note = if ($lastErr) { " [FALLBACK_FROM: $lastErr]" } else { "" }
+                [void]$report.Add("SUCCESS [$mode] [SIZE=$($bytes.Length)] [INI_OPS=$iniOps]: $($f.Name) -> $destName$note")
                 $done = $true
                 break
               }
