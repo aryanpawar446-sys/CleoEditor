@@ -54,24 +54,13 @@ if
     00F2: $PLAYER_ACTOR 4@ 2.8 2.8 0
 goto_if_false @RELEASE_PED
 
-// Native Kiss button (Widget 10)
+// Native Kiss button (Widget 10 - compiled in sa_mobile mode)
 if
     0A51: 10
 goto_if_false @NEAR_PED_LOOP
 
-// Safe INI read (AliveEvents.txt pattern)
+// INI Defaults
 10@ = 1
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "Enabled"
-then
-    10@ = 31@
-end
-if
-    10@ == 0
-goto_if_false @READ_INI_REST
-goto @NEAR_PED_LOOP
-
-:READ_INI_REST
 11@ = 0
 12@ = 15000
 13@ = 1
@@ -83,56 +72,38 @@ goto @NEAR_PED_LOOP
 23@ = 2500
 24@ = 1147
 
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "ChangePants"
-then
-    11@ = 31@
+// Raw 0AF0/0AF2 bytecode (bypasses sa_mobile INI strip)
+hex
+    // 0AF0: 10@ = [MAIN] Enabled
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 07 45 6E 61 62 6C 65 64 03 0A 00
+    // 0AF0: 11@ = [MAIN] ChangePants
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0B 43 68 61 6E 67 65 50 61 6E 74 73 03 0B 00
+    // 0AF0: 12@ = [MAIN] DurationMs
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0A 44 75 72 61 74 69 6F 6E 4D 73 03 0C 00
+    // 0AF2: 14@ = [MAIN] KissDistance
+    F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0C 4B 69 73 73 44 69 73 74 61 6E 63 65 03 0E 00
+    // 0AF2: 20@ = [MAIN] BjDistance
+    F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0A 42 6A 44 69 73 74 61 6E 63 65 03 14 00
+    // 0AF2: 19@ = [MAIN] HeightOffset
+    F2 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 04 4D 41 49 4E 0E 0C 48 65 69 67 68 74 4F 66 66 73 65 74 03 13 00
+    // 0AF0: 13@ = [SOUND] EnableSound
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0B 45 6E 61 62 6C 65 53 6F 75 6E 64 03 0D 00
+    // 0AF0: 21@ = [SOUND] SoundType
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 09 53 6F 75 6E 64 54 79 70 65 03 15 00
+    // 0AF0: 22@ = [SOUND] SpeechContextID
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0F 53 70 65 65 63 68 43 6F 6E 74 65 78 74 49 44 03 16 00
+    // 0AF0: 23@ = [SOUND] LoopDelayMs
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 0B 4C 6F 6F 70 44 65 6C 61 79 4D 73 03 17 00
+    // 0AF0: 24@ = [SOUND] SoundID
+    F0 0A 0E 13 6B 69 73 73 5F 62 6A 5C 6B 69 73 73 5F 62 6A 2E 69 6E 69 0E 05 53 4F 55 4E 44 0E 07 53 6F 75 6E 64 49 44 03 18 00
 end
+
 if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "DurationMs"
-then
-    12@ = 31@
-end
-if
-    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "KissDistance"
-then
-    14@ = 31@
-end
-if
-    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "BjDistance"
-then
-    20@ = 31@
-end
-if
-    0AF2: 31@ = get_float_from_ini_file "kiss_bj\kiss_bj.ini" section "MAIN" key "HeightOffset"
-then
-    19@ = 31@
-end
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "EnableSound"
-then
-    13@ = 31@
-end
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundType"
-then
-    21@ = 31@
-end
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SpeechContextID"
-then
-    22@ = 31@
-end
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "LoopDelayMs"
-then
-    23@ = 31@
-end
-if
-    0AF0: 31@ = get_int_from_ini_file "kiss_bj\kiss_bj.ini" section "SOUND" key "SoundID"
-then
-    24@ = 31@
-end
+    10@ == 0
+goto_if_false @CHECK_DUR
+goto @NEAR_PED_LOOP
+
+:CHECK_DUR
 if
     12@ < 1000
 then
