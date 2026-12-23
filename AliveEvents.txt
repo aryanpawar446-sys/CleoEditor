@@ -63,6 +63,16 @@ jf @DEC_1
 
 :CHK_RUN
 if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "DisableOnMission"
+jf @CHK_RUN_OM_OK
+if
+    0039: 31@ == 1
+jf @CHK_RUN_OM_OK
+if
+    0038: $408 == 0
+jf @MAIN_LOOP
+:CHK_RUN_OM_OK
+if
     0039: 10@ == 1
 jf @MAIN_LOOP
 if
@@ -4485,19 +4495,19 @@ if
 jf @GPK_FAIL
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
-jf @VSET_FAIL
+jf @GPK_FAIL
 if
     0039: 31@ == 1
-jf @VSET_FAIL
+jf @GPK_FAIL
 if
     04EE: animation "parkour" loaded
 jf @GPK_FAIL
 if
     0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "UseCustomParkourIFP"
-jf @VSET_FAIL
+jf @GPK_FAIL
 if
     0039: 31@ == 1
-jf @VSET_FAIL
+jf @GPK_FAIL
 if
     04EE: animation "parkour_3" loaded
 jf @GPK_FAIL
@@ -5170,7 +5180,11 @@ jf @HAS_SOLO_TAG_99
 0051: return
 
 :CHK_CPL_M
-0006: 31@ = 0
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @CHK_CPL_M_SKP
 if
     0039: 7@ == 7
 jf @CHK_CPL_M_0
@@ -5244,57 +5258,56 @@ jf @CHK_CPL_M_11
 0051: return
 :CHK_CPL_M_11
 if
-    0039: 7@ == 99
+    0039: 7@ == 101
 jf @CHK_CPL_M_12
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_12
 if
-    0039: 7@ == 101
+    0039: 7@ == 102
 jf @CHK_CPL_M_13
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_13
 if
-    0039: 7@ == 102
+    0039: 7@ == 105
 jf @CHK_CPL_M_14
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_14
 if
-    0039: 7@ == 105
+    0039: 7@ == 106
 jf @CHK_CPL_M_15
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_15
 if
-    0039: 7@ == 106
+    0039: 7@ == 108
 jf @CHK_CPL_M_16
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_16
 if
-    0039: 7@ == 108
+    0039: 7@ == 147
 jf @CHK_CPL_M_17
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_17
 if
-    0039: 7@ == 147
+    0039: 7@ == 154
 jf @CHK_CPL_M_18
 0006: 31@ = 1
 0051: return
 :CHK_CPL_M_18
-if
-    0039: 7@ == 154
-jf @CHK_CPL_M_19
-0006: 31@ = 1
-0051: return
-:CHK_CPL_M_19
-0051: return
-
-:CHK_CPL_F
+:CHK_CPL_M_SKP
 0006: 31@ = 0
+0051: return
+:CHK_CPL_F
+0085: 28@ = 8@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @CHK_CPL_F_SKP
 if
     0039: 8@ == 12
 jf @CHK_CPL_F_0
@@ -5350,75 +5363,74 @@ jf @CHK_CPL_F_8
 0051: return
 :CHK_CPL_F_8
 if
-    0039: 8@ == 92
+    0039: 8@ == 93
 jf @CHK_CPL_F_9
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_9
 if
-    0039: 8@ == 93
+    0039: 8@ == 138
 jf @CHK_CPL_F_10
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_10
 if
-    0039: 8@ == 138
+    0039: 8@ == 139
 jf @CHK_CPL_F_11
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_11
 if
-    0039: 8@ == 139
+    0039: 8@ == 140
 jf @CHK_CPL_F_12
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_12
 if
-    0039: 8@ == 140
+    0039: 8@ == 141
 jf @CHK_CPL_F_13
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_13
 if
-    0039: 8@ == 141
+    0039: 8@ == 148
 jf @CHK_CPL_F_14
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_14
 if
-    0039: 8@ == 148
+    0039: 8@ == 150
 jf @CHK_CPL_F_15
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_15
 if
-    0039: 8@ == 150
+    0039: 8@ == 233
 jf @CHK_CPL_F_16
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_16
 if
-    0039: 8@ == 233
+    0039: 8@ == 244
 jf @CHK_CPL_F_17
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_17
 if
-    0039: 8@ == 244
+    0039: 8@ == 251
 jf @CHK_CPL_F_18
 0006: 31@ = 1
 0051: return
 :CHK_CPL_F_18
-if
-    0039: 8@ == 251
-jf @CHK_CPL_F_19
-0006: 31@ = 1
-0051: return
-:CHK_CPL_F_19
-0051: return
-
-:CHK_BM
+:CHK_CPL_F_SKP
 0006: 31@ = 0
+0051: return
+:CHK_BM
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @CHK_BM_SKP
 if
     0039: 7@ == 18
 jf @CHK_BM_0
@@ -5443,10 +5455,15 @@ jf @CHK_BM_3
 0006: 31@ = 1
 0051: return
 :CHK_BM_3
-0051: return
-
-:CHK_BF
+:CHK_BM_SKP
 0006: 31@ = 0
+0051: return
+:CHK_BF
+0085: 28@ = 8@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @CHK_BF_SKP
 if
     0039: 8@ == 92
 jf @CHK_BF_0
@@ -5477,8 +5494,9 @@ jf @CHK_BF_4
 0006: 31@ = 1
 0051: return
 :CHK_BF_4
+:CHK_BF_SKP
+0006: 31@ = 0
 0051: return
-
 :CHK_BEACH_BOTH
 0050: gosub @CHK_BM
 if
@@ -6105,7 +6123,11 @@ jf @PGF_18_4
 0051: return
 
 :TAG_CHK_CHILL
-0006: 31@ = 0
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_CHILL_SKP
 if
     0039: 7@ == 7
 jf @TAG_CHK_CHILL_0
@@ -6250,10 +6272,15 @@ jf @TAG_CHK_CHILL_23
 0006: 31@ = 1
 0051: return
 :TAG_CHK_CHILL_23
-0051: return
-
-:TAG_CHK_COP
+:TAG_CHK_CHILL_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_COP
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_COP_SKP
 if
     0039: 7@ == 280
 jf @TAG_CHK_COP_0
@@ -6290,10 +6317,15 @@ jf @TAG_CHK_COP_5
 0006: 31@ = 1
 0051: return
 :TAG_CHK_COP_5
-0051: return
-
-:TAG_CHK_DANCE
+:TAG_CHK_COP_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_DANCE
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_DANCE_SKP
 if
     0039: 7@ == 12
 jf @TAG_CHK_DANCE_0
@@ -6384,10 +6416,15 @@ jf @TAG_CHK_DANCE_14
 0006: 31@ = 1
 0051: return
 :TAG_CHK_DANCE_14
-0051: return
-
-:TAG_CHK_FLASHMOB
+:TAG_CHK_DANCE_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_FLASHMOB
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_FLASHMOB_SKP
 if
     0039: 7@ == 13
 jf @TAG_CHK_FLASHMOB_0
@@ -6466,10 +6503,15 @@ jf @TAG_CHK_FLASHMOB_12
 0006: 31@ = 1
 0051: return
 :TAG_CHK_FLASHMOB_12
-0051: return
-
-:TAG_CHK_GANG
+:TAG_CHK_FLASHMOB_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_GANG
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_GANG_SKP
 if
     0039: 7@ == 28
 jf @TAG_CHK_GANG_0
@@ -6602,10 +6644,15 @@ jf @TAG_CHK_GANG_21
 0006: 31@ = 1
 0051: return
 :TAG_CHK_GANG_21
-0051: return
-
-:TAG_CHK_GRAFFITI
+:TAG_CHK_GANG_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_GRAFFITI
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_GRAFFITI_SKP
 if
     0039: 7@ == 21
 jf @TAG_CHK_GRAFFITI_0
@@ -6702,10 +6749,15 @@ jf @TAG_CHK_GRAFFITI_15
 0006: 31@ = 1
 0051: return
 :TAG_CHK_GRAFFITI_15
-0051: return
-
-:TAG_CHK_PARKOUR
+:TAG_CHK_GRAFFITI_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_PARKOUR
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_PARKOUR_SKP
 if
     0039: 7@ == 13
 jf @TAG_CHK_PARKOUR_0
@@ -6820,10 +6872,15 @@ jf @TAG_CHK_PARKOUR_18
 0006: 31@ = 1
 0051: return
 :TAG_CHK_PARKOUR_18
-0051: return
-
-:TAG_CHK_PHONE
+:TAG_CHK_PARKOUR_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_PHONE
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_PHONE_SKP
 if
     0039: 7@ == 12
 jf @TAG_CHK_PHONE_0
@@ -6944,10 +7001,15 @@ jf @TAG_CHK_PHONE_19
 0006: 31@ = 1
 0051: return
 :TAG_CHK_PHONE_19
-0051: return
-
-:TAG_CHK_RAP
+:TAG_CHK_PHONE_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_RAP
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_RAP_SKP
 if
     0039: 7@ == 19
 jf @TAG_CHK_RAP_0
@@ -7044,10 +7106,15 @@ jf @TAG_CHK_RAP_15
 0006: 31@ = 1
 0051: return
 :TAG_CHK_RAP_15
-0051: return
-
-:TAG_CHK_SMOKE
+:TAG_CHK_RAP_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_SMOKE
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_SMOKE_SKP
 if
     0039: 7@ == 15
 jf @TAG_CHK_SMOKE_0
@@ -7198,10 +7265,15 @@ jf @TAG_CHK_SMOKE_24
 0006: 31@ = 1
 0051: return
 :TAG_CHK_SMOKE_24
-0051: return
-
-:TAG_CHK_TAICHI
+:TAG_CHK_SMOKE_SKP
 0006: 31@ = 0
+0051: return
+:TAG_CHK_TAICHI
+0085: 28@ = 7@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @TAG_CHK_TAICHI_SKP
 if
     0039: 7@ == 49
 jf @TAG_CHK_TAICHI_0
@@ -7262,8 +7334,9 @@ jf @TAG_CHK_TAICHI_9
 0006: 31@ = 1
 0051: return
 :TAG_CHK_TAICHI_9
+:TAG_CHK_TAICHI_SKP
+0006: 31@ = 0
 0051: return
-
 :ENSURE_IFPS
 0006: 30@ = 1
 if
@@ -8589,6 +8662,24 @@ if
 jf @WTR_NEXT_PED
 
 // Probe 4 directions (S, W, E, N) for open ocean seabed (ground_z < -1.0)
+// WTR_TAG_GUARD
+0665: get_actor 5@ model_to 28@
+0050: gosub @CHK_SKIP_STORY
+if
+    0039: 31@ == 0
+jf @WTR_NEXT_PED
+if
+    0039: 7@ == 1
+jf @WTR_TAG_SW
+0050: gosub @CHK_SURF_PED
+0002: jump @WTR_TAG_RES
+:WTR_TAG_SW
+0050: gosub @CHK_SWIM_PED
+:WTR_TAG_RES
+if
+    0039: 31@ == 1
+jf @WTR_NEXT_PED
+// WTR_TAG_GUARD_END
 00A0: store_actor 5@ position_to 1@ 2@ 3@
 if
     0023: 6.5 > 3@
@@ -8671,6 +8762,11 @@ jf @WTR_RUN_START
 if
     0256: player 0 defined
 jf @WTR_CLEAN
+// WTR_OM_START
+if
+    0038: $408 == 0
+jf @WTR_CLEAN
+// WTR_OM_END
 if
     056D: actor 5@ defined
 jf @WTR_CLEAN
@@ -8715,7 +8811,7 @@ if
 jf @WTR_SW_Z
 0087: 9@ = 19@
 :WTR_SW_Z
-0007: 24@ = -0.10
+0007: 24@ = -1.05
 if
     0AF2: 19@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SwimZ"
 jf @WTR_SW_GO
@@ -8732,6 +8828,11 @@ jf @WTR_SW_GO
 if
     0256: player 0 defined
 jf @WTR_CLEAN
+// WTR_OM_START
+if
+    0038: $408 == 0
+jf @WTR_CLEAN
+// WTR_OM_END
 if
     056D: actor 5@ defined
 jf @WTR_CLEAN
@@ -8784,7 +8885,13 @@ jf @WTR_SW_PUT
 0173: set_actor 5@ Z_angle_to 4@
 04C4: store_coords_to 1@ 2@ 20@ from_actor 5@ with_offset 0.0 9@ 0.0
 :WTR_SW_PUT
-09BC: 5@ 1@ 2@ 3@
+if
+    056D: actor 5@ defined
+jf @WTR_CLEAN
+if
+    8118: not actor 5@ dead
+jf @WTR_CLEAN
+00A1: put_actor 5@ at 1@ 2@ 3@
 if
     0019: 32@ > 16000
 jf @WTR_SW_LOOP
@@ -8846,6 +8953,11 @@ jf @WTR_SF_GO
 if
     0256: player 0 defined
 jf @WTR_CLEAN
+// WTR_OM_START
+if
+    0038: $408 == 0
+jf @WTR_CLEAN
+// WTR_OM_END
 if
     056D: actor 5@ defined
 jf @WTR_CLEAN
@@ -8976,7 +9088,7 @@ jf @WTR_SF_SETROT
 0453: 6@ 19@ 20@ 24@
 
 // Ped height on board (lower while paddling, standing while riding)
-0007: 24@ = 0.95
+0007: 24@ = 0.02
 if
     0AF2: 19@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfPedZ"
 jf @WTR_SF_PZ
@@ -8985,10 +9097,16 @@ jf @WTR_SF_PZ
 if
     0039: 8@ == 0
 jf @WTR_SF_PSET
-0007: 24@ = 0.28
+0007: 24@ = -0.72
 :WTR_SF_PSET
 005B: 3@ += 24@
-09BC: 5@ 1@ 2@ 3@
+if
+    056D: actor 5@ defined
+jf @WTR_CLEAN
+if
+    8118: not actor 5@ dead
+jf @WTR_CLEAN
+00A1: put_actor 5@ at 1@ 2@ 3@
 
 if
     0019: 32@ > 15000
@@ -9016,3 +9134,151 @@ jf @WTR_DONE_OK
 :WTR_FAIL
 0006: 31@ = 0
 0051: return
+
+// === AUTO_WATER_TAGS_START ===
+:CHK_SWIM_PED
+if
+    0039: 28@ == 18
+jf @CHK_SWIM_PED_0
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_0
+if
+    0039: 28@ == 45
+jf @CHK_SWIM_PED_1
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_1
+if
+    0039: 28@ == 92
+jf @CHK_SWIM_PED_2
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_2
+if
+    0039: 28@ == 99
+jf @CHK_SWIM_PED_3
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_3
+if
+    0039: 28@ == 138
+jf @CHK_SWIM_PED_4
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_4
+if
+    0039: 28@ == 139
+jf @CHK_SWIM_PED_5
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_5
+if
+    0039: 28@ == 140
+jf @CHK_SWIM_PED_6
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_6
+if
+    0039: 28@ == 154
+jf @CHK_SWIM_PED_7
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_7
+if
+    0039: 28@ == 251
+jf @CHK_SWIM_PED_8
+0006: 31@ = 1
+0051: return
+:CHK_SWIM_PED_8
+0006: 31@ = 0
+0051: return
+:CHK_SURF_PED
+if
+    0039: 28@ == 18
+jf @CHK_SURF_PED_0
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_0
+if
+    0039: 28@ == 45
+jf @CHK_SURF_PED_1
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_1
+if
+    0039: 28@ == 92
+jf @CHK_SURF_PED_2
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_2
+if
+    0039: 28@ == 99
+jf @CHK_SURF_PED_3
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_3
+if
+    0039: 28@ == 138
+jf @CHK_SURF_PED_4
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_4
+if
+    0039: 28@ == 139
+jf @CHK_SURF_PED_5
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_5
+if
+    0039: 28@ == 140
+jf @CHK_SURF_PED_6
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_6
+if
+    0039: 28@ == 154
+jf @CHK_SURF_PED_7
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_7
+if
+    0039: 28@ == 251
+jf @CHK_SURF_PED_8
+0006: 31@ = 1
+0051: return
+:CHK_SURF_PED_8
+0006: 31@ = 0
+0051: return
+:CHK_SKIP_STORY
+0006: 31@ = 0
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "SkipStoryChars"
+jf @SKP_NO
+if
+    0039: 31@ == 1
+jf @SKP_NO
+if
+    0039: 28@ == 0
+jf @SKP_R1
+0006: 31@ = 1
+0051: return
+:SKP_R1
+if and
+    0029: 28@ >= 265
+    001B: 274 > 28@
+jf @SKP_R2
+0006: 31@ = 1
+0051: return
+:SKP_R2
+if and
+    0029: 28@ >= 290
+    001B: 312 > 28@
+jf @SKP_LST
+0006: 31@ = 1
+0051: return
+:SKP_LST
+:SKP_NO
+0006: 31@ = 0
+0051: return
+// === AUTO_WATER_TAGS_END ===
