@@ -1,0 +1,1302 @@
+{$CLEO .csa}
+{$USE CLEO}
+0000: NOP
+03A4: script_name 'ALVCPL'
+0006: 10@ = 1
+0007: 15@ = 22.0
+0006: 16@ = 65
+0006: 17@ = 12000
+0006: 18@ = 45000
+0006: 29@ = 1
+0006: 11@ = -1
+0006: 12@ = -1
+0006: 21@ = 12000
+0006: 23@ = 0
+0006: 27@ = 0
+0001: wait 3500
+:MAIN_LOOP
+0001: wait 600
+000A: 21@ += 600
+000A: 23@ += 600
+if
+    002D: 23@ >= 18@
+jf @CHK_RUN
+0006: 23@ = 0
+0006: 11@ = -1
+0006: 12@ = -1
+:CHK_RUN
+if
+    0256: player 0 defined
+jf @MAIN_LOOP
+if
+    810F: not player 0 wanted_level > 0
+jf @MAIN_LOOP
+01F5: 0@ = get_player_actor 0
+09E8: 1@ = actor 0@ interior
+if
+    0039: 1@ == 0
+jf @MAIN_LOOP
+if
+    04EE: animation "KISSING" loaded
+jf @LD_IFPS
+if
+    04EE: animation "SEX" loaded
+jf @LD_IFPS
+if
+    04EE: animation "ON_LOOKERS" loaded
+jf @LD_IFPS
+if
+    04EE: animation "DANCING" loaded
+jf @LD_IFPS
+if
+    0AF0: 10@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "Enabled"
+jf @MAIN_LOOP
+if
+    0039: 10@ == 1
+jf @MAIN_LOOP
+0006: 20@ = 0
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "PROPOSE"
+jf @CHK_BE
+if
+    0039: 31@ == 1
+jf @CHK_BE
+0006: 20@ = 1
+:CHK_BE
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
+jf @CHK_ANY
+if
+    0039: 31@ == 1
+jf @CHK_ANY
+0006: 20@ = 1
+:CHK_ANY
+if
+    0019: 20@ > 0
+jf @MAIN_LOOP
+if
+    002D: 21@ >= 17@
+jf @MAIN_LOOP
+0209: 19@ = random_int_in_ranges 0 100
+if
+    001D: 16@ > 19@
+jf @MAIN_LOOP
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+0006: 25@ = 0
+0006: 5@ = -1
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 0 pass_deads 1
+jf @MAIN_LOOP
+0002: jump @CHK_M
+:NXT_M
+000A: 25@ += 1
+if
+    002B: 15 >= 25@
+jf @MAIN_LOOP
+00A0: store_actor 0@ position_to 2@ 3@ 4@
+0006: 5@ = -1
+if
+    0AE1: 5@ = random_actor_near_point 2@ 3@ 4@ in_radius 15@ find_next 1 pass_deads 1
+jf @MAIN_LOOP
+:CHK_M
+if
+    056D: actor 5@ defined
+jf @NXT_M
+if
+    803B: not 5@ == 0@
+jf @NXT_M
+if
+    803B: not 5@ == 11@
+jf @NXT_M
+if
+    8118: not actor 5@ dead
+jf @NXT_M
+if
+    80DF: not actor 5@ driving
+jf @NXT_M
+if
+    84AD: not actor 5@ in_water
+jf @NXT_M
+if
+    02CB: actor 5@ bounding_sphere_visible
+jf @NXT_M
+0470: 31@ = actor 5@ current_weapon
+if
+    0039: 31@ == 0
+jf @NXT_M
+0226: 31@ = actor 5@ health
+if
+    0029: 31@ >= 95
+jf @NXT_M
+0665: get_actor 5@ model_to 7@
+0050: gosub @CHK_CPL_M
+if
+    0039: 31@ == 1
+jf @NXT_M
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 26@ = 0
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.0 find_next 0 pass_deads 1
+jf @NXT_M
+0002: jump @CHK_F
+:NXT_F
+000A: 26@ += 1
+if
+    002B: 12 >= 26@
+jf @NXT_M
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 6@ = -1
+if
+    0AE1: 6@ = random_actor_near_point 2@ 3@ 4@ in_radius 9.0 find_next 1 pass_deads 1
+jf @NXT_M
+:CHK_F
+if
+    056D: actor 6@ defined
+jf @NXT_F
+if
+    803B: not 6@ == 0@
+jf @NXT_F
+if
+    803B: not 6@ == 5@
+jf @NXT_F
+if
+    803B: not 6@ == 12@
+jf @NXT_F
+if
+    8118: not actor 6@ dead
+jf @NXT_F
+if
+    80DF: not actor 6@ driving
+jf @NXT_F
+if
+    84AD: not actor 6@ in_water
+jf @NXT_F
+0470: 31@ = actor 6@ current_weapon
+if
+    0039: 31@ == 0
+jf @NXT_F
+0226: 31@ = actor 6@ health
+if
+    0029: 31@ >= 95
+jf @NXT_F
+0665: get_actor 6@ model_to 8@
+0050: gosub @CHK_CPL_F
+if
+    0039: 31@ == 1
+jf @NXT_F
+0050: gosub @CHK_PEDGRP_MATCH
+if
+    0039: 31@ == 1
+jf @NXT_F
+0006: 20@ = 1
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "ENABLE" key "BEACH_ROMANCE"
+jf @RUN_PROP
+if
+    0039: 31@ == 1
+jf @RUN_PROP
+0050: gosub @CHK_BEACH_BOTH
+if
+    0039: 31@ == 1
+jf @RUN_PROP
+0006: 20@ = 2
+:RUN_PROP
+0247: load_model 325
+038B: load_requested_models
+if
+    056D: actor 5@ defined
+jf @MAIN_LOOP
+if
+    056D: actor 6@ defined
+jf @MAIN_LOOP
+if
+    0248: model 325 available
+jf @NO_FLW
+01B2: give_actor 5@ weapon 14 ammo 1
+01B9: set_actor 5@ armed_weapon_to 14
+:NO_FLW
+0687: clear_actor 5@ task
+0687: clear_actor 6@ task
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 1.0 0.0
+0615: define_AS_pack_begin 9@
+05D3: AS_actor -1 goto_point 2@ 3@ 4@ mode 4 time 2500
+0639: AS_actor -1 rotate_to_actor 6@
+0812: AS_actor -1 perform_animation "gift_give" IFP "KISSING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 5@
+0812: AS_actor -1 perform_animation "gift_get" IFP "KISSING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "bd_clap1" IFP "DANCING" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+00BC: show_text_highpriority GXT 'ALVPR' time 2200 flag 1
+0001: wait 4200
+if
+    056D: actor 5@ defined
+jf @CPL_DONE
+if
+    8118: not actor 5@ dead
+jf @CPL_DONE
+01B9: set_actor 5@ armed_weapon_to 0
+0249: release_model 325
+if
+    0039: 20@ == 2
+jf @CPL_DONE
+if
+    810F: not player 0 wanted_level > 0
+jf @CPL_DONE
+if
+    056D: actor 6@ defined
+jf @CPL_DONE
+if
+    8118: not actor 6@ dead
+jf @CPL_DONE
+04C4: store_coords_to 2@ 3@ 4@ from_actor 6@ with_offset 0.0 0.95 0.0
+00A1: put_actor 5@ at 2@ 3@ 4@
+0172: 26@ = actor 6@ Z_angle
+000B: 26@ += 180.0
+if
+    0021: 26@ >= 360.0
+jf @A_OK
+000F: 26@ -= 360.0
+:A_OK
+0173: set_actor 5@ Z_angle_to 26@
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "SEX_1_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 3500
+0812: AS_actor -1 perform_animation "SEX_1to2_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_2_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_2to3_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_3_P" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_1_Cum_P" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 5@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+0615: define_AS_pack_begin 9@
+0812: AS_actor -1 perform_animation "SEX_1_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 3500
+0812: AS_actor -1 perform_animation "SEX_1to2_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_2_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_2to3_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0812: AS_actor -1 perform_animation "SEX_3_W" IFP "SEX" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 1 time 4000
+0812: AS_actor -1 perform_animation "SEX_1_Cum_W" IFP "SEX" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 1 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 6@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+00BC: show_text_highpriority GXT 'ALVBH' time 2500 flag 1
+0050: gosub @DO_CROWD
+:CPL_DONE
+0085: 11@ = 5@
+0085: 12@ = 6@
+0006: 21@ = 0
+000A: 27@ += 1
+0AF1: write_int 27@ to_ini_file "alive\alive_status.ini" section "STATUS" key "CoupleTriggers"
+0002: jump @MAIN_LOOP
+:LD_IFPS
+04ED: load_animation "KISSING"
+04ED: load_animation "SEX"
+04ED: load_animation "ON_LOOKERS"
+04ED: load_animation "DANCING"
+0001: wait 250
+0002: jump @MAIN_LOOP
+:DO_CROWD
+00A0: store_actor 5@ position_to 2@ 3@ 4@
+0006: 25@ = 0
+0006: 28@ = 0
+0006: 24@ = -1
+if
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 0 pass_deads 1
+jf @CW_RET
+0002: jump @CW_CHK
+:CW_NXT
+000A: 25@ += 1
+if
+    002B: 12 >= 25@
+jf @CW_RET
+if
+    001D: 4 > 28@
+jf @CW_RET
+0006: 24@ = -1
+if
+    0AE1: 24@ = random_actor_near_point 2@ 3@ 4@ in_radius 12.0 find_next 1 pass_deads 1
+jf @CW_RET
+:CW_CHK
+if
+    056D: actor 24@ defined
+jf @CW_NXT
+if
+    803B: not 24@ == 0@
+jf @CW_NXT
+if
+    803B: not 24@ == 5@
+jf @CW_NXT
+if
+    803B: not 24@ == 6@
+jf @CW_NXT
+if
+    8118: not actor 24@ dead
+jf @CW_NXT
+if
+    80DF: not actor 24@ driving
+jf @CW_NXT
+0470: 31@ = actor 24@ current_weapon
+if
+    0039: 31@ == 0
+jf @CW_NXT
+0665: get_actor 24@ model_to 31@
+if
+    0029: 31@ >= 7
+jf @CW_NXT
+if
+    002B: 264 >= 31@
+jf @CW_NXT
+0687: clear_actor 24@ task
+0615: define_AS_pack_begin 9@
+0639: AS_actor -1 rotate_to_actor 5@
+0812: AS_actor -1 perform_animation "point_in" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0812: AS_actor -1 perform_animation "point_loop" IFP "ON_LOOKERS" framedelta 4.0 loopA 1 lockX 0 lockY 0 lockF 0 time 8500
+0812: AS_actor -1 perform_animation "point_out" IFP "ON_LOOKERS" framedelta 4.0 loopA 0 lockX 0 lockY 0 lockF 0 time -1
+0616: define_AS_pack_end 9@
+0618: assign_actor 24@ to_AS_pack 9@
+061B: remove_references_to_AS_pack 9@
+000A: 28@ += 1
+0002: jump @CW_NXT
+:CW_RET
+0051: return
+
+:CHK_CPL_M
+0006: 31@ = 0
+if
+    0039: 7@ == 7
+jf @CHK_CPL_M_0
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_0
+if
+    0039: 7@ == 17
+jf @CHK_CPL_M_1
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_1
+if
+    0039: 7@ == 18
+jf @CHK_CPL_M_2
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_2
+if
+    0039: 7@ == 20
+jf @CHK_CPL_M_3
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_3
+if
+    0039: 7@ == 22
+jf @CHK_CPL_M_4
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_4
+if
+    0039: 7@ == 45
+jf @CHK_CPL_M_5
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_5
+if
+    0039: 7@ == 46
+jf @CHK_CPL_M_6
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_6
+if
+    0039: 7@ == 48
+jf @CHK_CPL_M_7
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_7
+if
+    0039: 7@ == 59
+jf @CHK_CPL_M_8
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_8
+if
+    0039: 7@ == 60
+jf @CHK_CPL_M_9
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_9
+if
+    0039: 7@ == 72
+jf @CHK_CPL_M_10
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_10
+if
+    0039: 7@ == 98
+jf @CHK_CPL_M_11
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_11
+if
+    0039: 7@ == 99
+jf @CHK_CPL_M_12
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_12
+if
+    0039: 7@ == 101
+jf @CHK_CPL_M_13
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_13
+if
+    0039: 7@ == 102
+jf @CHK_CPL_M_14
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_14
+if
+    0039: 7@ == 105
+jf @CHK_CPL_M_15
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_15
+if
+    0039: 7@ == 106
+jf @CHK_CPL_M_16
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_16
+if
+    0039: 7@ == 108
+jf @CHK_CPL_M_17
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_17
+if
+    0039: 7@ == 147
+jf @CHK_CPL_M_18
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_18
+if
+    0039: 7@ == 154
+jf @CHK_CPL_M_19
+0006: 31@ = 1
+0051: return
+:CHK_CPL_M_19
+0051: return
+
+:CHK_CPL_F
+0006: 31@ = 0
+if
+    0039: 8@ == 12
+jf @CHK_CPL_F_0
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_0
+if
+    0039: 8@ == 13
+jf @CHK_CPL_F_1
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_1
+if
+    0039: 8@ == 40
+jf @CHK_CPL_F_2
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_2
+if
+    0039: 8@ == 41
+jf @CHK_CPL_F_3
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_3
+if
+    0039: 8@ == 55
+jf @CHK_CPL_F_4
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_4
+if
+    0039: 8@ == 56
+jf @CHK_CPL_F_5
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_5
+if
+    0039: 8@ == 69
+jf @CHK_CPL_F_6
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_6
+if
+    0039: 8@ == 87
+jf @CHK_CPL_F_7
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_7
+if
+    0039: 8@ == 91
+jf @CHK_CPL_F_8
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_8
+if
+    0039: 8@ == 92
+jf @CHK_CPL_F_9
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_9
+if
+    0039: 8@ == 93
+jf @CHK_CPL_F_10
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_10
+if
+    0039: 8@ == 138
+jf @CHK_CPL_F_11
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_11
+if
+    0039: 8@ == 139
+jf @CHK_CPL_F_12
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_12
+if
+    0039: 8@ == 140
+jf @CHK_CPL_F_13
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_13
+if
+    0039: 8@ == 141
+jf @CHK_CPL_F_14
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_14
+if
+    0039: 8@ == 148
+jf @CHK_CPL_F_15
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_15
+if
+    0039: 8@ == 150
+jf @CHK_CPL_F_16
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_16
+if
+    0039: 8@ == 233
+jf @CHK_CPL_F_17
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_17
+if
+    0039: 8@ == 244
+jf @CHK_CPL_F_18
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_18
+if
+    0039: 8@ == 251
+jf @CHK_CPL_F_19
+0006: 31@ = 1
+0051: return
+:CHK_CPL_F_19
+0051: return
+
+:CHK_BM
+0006: 31@ = 0
+if
+    0039: 7@ == 18
+jf @CHK_BM_0
+0006: 31@ = 1
+0051: return
+:CHK_BM_0
+if
+    0039: 7@ == 45
+jf @CHK_BM_1
+0006: 31@ = 1
+0051: return
+:CHK_BM_1
+if
+    0039: 7@ == 99
+jf @CHK_BM_2
+0006: 31@ = 1
+0051: return
+:CHK_BM_2
+if
+    0039: 7@ == 154
+jf @CHK_BM_3
+0006: 31@ = 1
+0051: return
+:CHK_BM_3
+0051: return
+
+:CHK_BF
+0006: 31@ = 0
+if
+    0039: 8@ == 92
+jf @CHK_BF_0
+0006: 31@ = 1
+0051: return
+:CHK_BF_0
+if
+    0039: 8@ == 138
+jf @CHK_BF_1
+0006: 31@ = 1
+0051: return
+:CHK_BF_1
+if
+    0039: 8@ == 139
+jf @CHK_BF_2
+0006: 31@ = 1
+0051: return
+:CHK_BF_2
+if
+    0039: 8@ == 140
+jf @CHK_BF_3
+0006: 31@ = 1
+0051: return
+:CHK_BF_3
+if
+    0039: 8@ == 251
+jf @CHK_BF_4
+0006: 31@ = 1
+0051: return
+:CHK_BF_4
+0051: return
+
+:CHK_BEACH_BOTH
+0050: gosub @CHK_BM
+if
+    0039: 31@ == 1
+jf @CBB_N
+0050: gosub @CHK_BF
+0051: return
+:CBB_N
+0006: 31@ = 0
+0051: return
+
+:CHK_PEDGRP_MATCH
+if
+    0AF0: 31@ = get_int_from_ini_file "alive\alive_events.ini" section "GENERAL" key "SamePedGrpOnly"
+jf @PG_Y
+if
+    0039: 31@ == 1
+jf @PG_Y
+if
+    0039: 7@ == 17
+jf @PGM_0
+if
+    0039: 8@ == 12
+jf @PGF_0_0
+0002: jump @PG_Y
+:PGF_0_0
+if
+    0039: 8@ == 40
+jf @PGF_0_1
+0002: jump @PG_Y
+:PGF_0_1
+if
+    0039: 8@ == 91
+jf @PGF_0_2
+0002: jump @PG_Y
+:PGF_0_2
+if
+    0039: 8@ == 141
+jf @PGF_0_3
+0002: jump @PG_Y
+:PGF_0_3
+if
+    0039: 8@ == 148
+jf @PGF_0_4
+0002: jump @PG_Y
+:PGF_0_4
+if
+    0039: 8@ == 150
+jf @PGF_0_5
+0002: jump @PG_Y
+:PGF_0_5
+0002: jump @PG_N
+:PGM_0
+if
+    0039: 7@ == 18
+jf @PGM_1
+if
+    0039: 8@ == 92
+jf @PGF_1_0
+0002: jump @PG_Y
+:PGF_1_0
+if
+    0039: 8@ == 138
+jf @PGF_1_1
+0002: jump @PG_Y
+:PGF_1_1
+if
+    0039: 8@ == 139
+jf @PGF_1_2
+0002: jump @PG_Y
+:PGF_1_2
+if
+    0039: 8@ == 140
+jf @PGF_1_3
+0002: jump @PG_Y
+:PGF_1_3
+if
+    0039: 8@ == 251
+jf @PGF_1_4
+0002: jump @PG_Y
+:PGF_1_4
+0002: jump @PG_N
+:PGM_1
+if
+    0039: 7@ == 20
+jf @PGM_2
+if
+    0039: 8@ == 12
+jf @PGF_2_0
+0002: jump @PG_Y
+:PGF_2_0
+if
+    0039: 8@ == 40
+jf @PGF_2_1
+0002: jump @PG_Y
+:PGF_2_1
+if
+    0039: 8@ == 55
+jf @PGF_2_2
+0002: jump @PG_Y
+:PGF_2_2
+if
+    0039: 8@ == 56
+jf @PGF_2_3
+0002: jump @PG_Y
+:PGF_2_3
+if
+    0039: 8@ == 91
+jf @PGF_2_4
+0002: jump @PG_Y
+:PGF_2_4
+if
+    0039: 8@ == 93
+jf @PGF_2_5
+0002: jump @PG_Y
+:PGF_2_5
+if
+    0039: 8@ == 141
+jf @PGF_2_6
+0002: jump @PG_Y
+:PGF_2_6
+if
+    0039: 8@ == 148
+jf @PGF_2_7
+0002: jump @PG_Y
+:PGF_2_7
+if
+    0039: 8@ == 150
+jf @PGF_2_8
+0002: jump @PG_Y
+:PGF_2_8
+0002: jump @PG_N
+:PGM_2
+if
+    0039: 7@ == 22
+jf @PGM_3
+if
+    0039: 8@ == 12
+jf @PGF_3_0
+0002: jump @PG_Y
+:PGF_3_0
+if
+    0039: 8@ == 13
+jf @PGF_3_1
+0002: jump @PG_Y
+:PGF_3_1
+if
+    0039: 8@ == 40
+jf @PGF_3_2
+0002: jump @PG_Y
+:PGF_3_2
+if
+    0039: 8@ == 41
+jf @PGF_3_3
+0002: jump @PG_Y
+:PGF_3_3
+if
+    0039: 8@ == 56
+jf @PGF_3_4
+0002: jump @PG_Y
+:PGF_3_4
+if
+    0039: 8@ == 91
+jf @PGF_3_5
+0002: jump @PG_Y
+:PGF_3_5
+if
+    0039: 8@ == 93
+jf @PGF_3_6
+0002: jump @PG_Y
+:PGF_3_6
+0002: jump @PG_N
+:PGM_3
+if
+    0039: 7@ == 45
+jf @PGM_4
+if
+    0039: 8@ == 92
+jf @PGF_4_0
+0002: jump @PG_Y
+:PGF_4_0
+if
+    0039: 8@ == 138
+jf @PGF_4_1
+0002: jump @PG_Y
+:PGF_4_1
+if
+    0039: 8@ == 139
+jf @PGF_4_2
+0002: jump @PG_Y
+:PGF_4_2
+if
+    0039: 8@ == 140
+jf @PGF_4_3
+0002: jump @PG_Y
+:PGF_4_3
+if
+    0039: 8@ == 251
+jf @PGF_4_4
+0002: jump @PG_Y
+:PGF_4_4
+0002: jump @PG_N
+:PGM_4
+if
+    0039: 7@ == 46
+jf @PGM_5
+if
+    0039: 8@ == 12
+jf @PGF_5_0
+0002: jump @PG_Y
+:PGF_5_0
+if
+    0039: 8@ == 40
+jf @PGF_5_1
+0002: jump @PG_Y
+:PGF_5_1
+if
+    0039: 8@ == 55
+jf @PGF_5_2
+0002: jump @PG_Y
+:PGF_5_2
+if
+    0039: 8@ == 56
+jf @PGF_5_3
+0002: jump @PG_Y
+:PGF_5_3
+if
+    0039: 8@ == 91
+jf @PGF_5_4
+0002: jump @PG_Y
+:PGF_5_4
+if
+    0039: 8@ == 93
+jf @PGF_5_5
+0002: jump @PG_Y
+:PGF_5_5
+if
+    0039: 8@ == 141
+jf @PGF_5_6
+0002: jump @PG_Y
+:PGF_5_6
+if
+    0039: 8@ == 148
+jf @PGF_5_7
+0002: jump @PG_Y
+:PGF_5_7
+if
+    0039: 8@ == 150
+jf @PGF_5_8
+0002: jump @PG_Y
+:PGF_5_8
+if
+    0039: 8@ == 233
+jf @PGF_5_9
+0002: jump @PG_Y
+:PGF_5_9
+0002: jump @PG_N
+:PGM_5
+if
+    0039: 7@ == 48
+jf @PGM_6
+if
+    0039: 8@ == 13
+jf @PGF_6_0
+0002: jump @PG_Y
+:PGF_6_0
+if
+    0039: 8@ == 41
+jf @PGF_6_1
+0002: jump @PG_Y
+:PGF_6_1
+if
+    0039: 8@ == 56
+jf @PGF_6_2
+0002: jump @PG_Y
+:PGF_6_2
+if
+    0039: 8@ == 69
+jf @PGF_6_3
+0002: jump @PG_Y
+:PGF_6_3
+if
+    0039: 8@ == 93
+jf @PGF_6_4
+0002: jump @PG_Y
+:PGF_6_4
+if
+    0039: 8@ == 233
+jf @PGF_6_5
+0002: jump @PG_Y
+:PGF_6_5
+0002: jump @PG_N
+:PGM_6
+if
+    0039: 7@ == 59
+jf @PGM_7
+if
+    0039: 8@ == 12
+jf @PGF_7_0
+0002: jump @PG_Y
+:PGF_7_0
+if
+    0039: 8@ == 40
+jf @PGF_7_1
+0002: jump @PG_Y
+:PGF_7_1
+if
+    0039: 8@ == 55
+jf @PGF_7_2
+0002: jump @PG_Y
+:PGF_7_2
+if
+    0039: 8@ == 56
+jf @PGF_7_3
+0002: jump @PG_Y
+:PGF_7_3
+if
+    0039: 8@ == 91
+jf @PGF_7_4
+0002: jump @PG_Y
+:PGF_7_4
+if
+    0039: 8@ == 93
+jf @PGF_7_5
+0002: jump @PG_Y
+:PGF_7_5
+if
+    0039: 8@ == 141
+jf @PGF_7_6
+0002: jump @PG_Y
+:PGF_7_6
+if
+    0039: 8@ == 148
+jf @PGF_7_7
+0002: jump @PG_Y
+:PGF_7_7
+if
+    0039: 8@ == 150
+jf @PGF_7_8
+0002: jump @PG_Y
+:PGF_7_8
+0002: jump @PG_N
+:PGM_7
+if
+    0039: 7@ == 60
+jf @PGM_8
+if
+    0039: 8@ == 12
+jf @PGF_8_0
+0002: jump @PG_Y
+:PGF_8_0
+if
+    0039: 8@ == 13
+jf @PGF_8_1
+0002: jump @PG_Y
+:PGF_8_1
+if
+    0039: 8@ == 40
+jf @PGF_8_2
+0002: jump @PG_Y
+:PGF_8_2
+if
+    0039: 8@ == 41
+jf @PGF_8_3
+0002: jump @PG_Y
+:PGF_8_3
+if
+    0039: 8@ == 56
+jf @PGF_8_4
+0002: jump @PG_Y
+:PGF_8_4
+if
+    0039: 8@ == 91
+jf @PGF_8_5
+0002: jump @PG_Y
+:PGF_8_5
+if
+    0039: 8@ == 93
+jf @PGF_8_6
+0002: jump @PG_Y
+:PGF_8_6
+if
+    0039: 8@ == 233
+jf @PGF_8_7
+0002: jump @PG_Y
+:PGF_8_7
+0002: jump @PG_N
+:PGM_8
+if
+    0039: 7@ == 72
+jf @PGM_9
+if
+    0039: 8@ == 40
+jf @PGF_9_0
+0002: jump @PG_Y
+:PGF_9_0
+if
+    0039: 8@ == 69
+jf @PGF_9_1
+0002: jump @PG_Y
+:PGF_9_1
+if
+    0039: 8@ == 233
+jf @PGF_9_2
+0002: jump @PG_Y
+:PGF_9_2
+0002: jump @PG_N
+:PGM_9
+if
+    0039: 7@ == 98
+jf @PGM_10
+if
+    0039: 8@ == 12
+jf @PGF_10_0
+0002: jump @PG_Y
+:PGF_10_0
+if
+    0039: 8@ == 40
+jf @PGF_10_1
+0002: jump @PG_Y
+:PGF_10_1
+if
+    0039: 8@ == 55
+jf @PGF_10_2
+0002: jump @PG_Y
+:PGF_10_2
+if
+    0039: 8@ == 56
+jf @PGF_10_3
+0002: jump @PG_Y
+:PGF_10_3
+if
+    0039: 8@ == 91
+jf @PGF_10_4
+0002: jump @PG_Y
+:PGF_10_4
+if
+    0039: 8@ == 93
+jf @PGF_10_5
+0002: jump @PG_Y
+:PGF_10_5
+if
+    0039: 8@ == 141
+jf @PGF_10_6
+0002: jump @PG_Y
+:PGF_10_6
+if
+    0039: 8@ == 148
+jf @PGF_10_7
+0002: jump @PG_Y
+:PGF_10_7
+if
+    0039: 8@ == 150
+jf @PGF_10_8
+0002: jump @PG_Y
+:PGF_10_8
+0002: jump @PG_N
+:PGM_10
+if
+    0039: 7@ == 99
+jf @PGM_11
+if
+    0039: 8@ == 92
+jf @PGF_11_0
+0002: jump @PG_Y
+:PGF_11_0
+if
+    0039: 8@ == 138
+jf @PGF_11_1
+0002: jump @PG_Y
+:PGF_11_1
+if
+    0039: 8@ == 139
+jf @PGF_11_2
+0002: jump @PG_Y
+:PGF_11_2
+if
+    0039: 8@ == 140
+jf @PGF_11_3
+0002: jump @PG_Y
+:PGF_11_3
+if
+    0039: 8@ == 251
+jf @PGF_11_4
+0002: jump @PG_Y
+:PGF_11_4
+0002: jump @PG_N
+:PGM_11
+if
+    0039: 7@ == 101
+jf @PGM_12
+if
+    0039: 8@ == 12
+jf @PGF_12_0
+0002: jump @PG_Y
+:PGF_12_0
+if
+    0039: 8@ == 13
+jf @PGF_12_1
+0002: jump @PG_Y
+:PGF_12_1
+if
+    0039: 8@ == 40
+jf @PGF_12_2
+0002: jump @PG_Y
+:PGF_12_2
+if
+    0039: 8@ == 41
+jf @PGF_12_3
+0002: jump @PG_Y
+:PGF_12_3
+if
+    0039: 8@ == 56
+jf @PGF_12_4
+0002: jump @PG_Y
+:PGF_12_4
+if
+    0039: 8@ == 91
+jf @PGF_12_5
+0002: jump @PG_Y
+:PGF_12_5
+if
+    0039: 8@ == 93
+jf @PGF_12_6
+0002: jump @PG_Y
+:PGF_12_6
+0002: jump @PG_N
+:PGM_12
+if
+    0039: 7@ == 102
+jf @PGM_13
+0002: jump @PG_N
+:PGM_13
+if
+    0039: 7@ == 105
+jf @PGM_14
+0002: jump @PG_N
+:PGM_14
+if
+    0039: 7@ == 106
+jf @PGM_15
+0002: jump @PG_N
+:PGM_15
+if
+    0039: 7@ == 108
+jf @PGM_16
+0002: jump @PG_N
+:PGM_16
+if
+    0039: 7@ == 147
+jf @PGM_17
+if
+    0039: 8@ == 12
+jf @PGF_17_0
+0002: jump @PG_Y
+:PGF_17_0
+if
+    0039: 8@ == 40
+jf @PGF_17_1
+0002: jump @PG_Y
+:PGF_17_1
+if
+    0039: 8@ == 55
+jf @PGF_17_2
+0002: jump @PG_Y
+:PGF_17_2
+if
+    0039: 8@ == 91
+jf @PGF_17_3
+0002: jump @PG_Y
+:PGF_17_3
+if
+    0039: 8@ == 141
+jf @PGF_17_4
+0002: jump @PG_Y
+:PGF_17_4
+if
+    0039: 8@ == 148
+jf @PGF_17_5
+0002: jump @PG_Y
+:PGF_17_5
+if
+    0039: 8@ == 150
+jf @PGF_17_6
+0002: jump @PG_Y
+:PGF_17_6
+0002: jump @PG_N
+:PGM_17
+if
+    0039: 7@ == 154
+jf @PGM_18
+if
+    0039: 8@ == 92
+jf @PGF_18_0
+0002: jump @PG_Y
+:PGF_18_0
+if
+    0039: 8@ == 138
+jf @PGF_18_1
+0002: jump @PG_Y
+:PGF_18_1
+if
+    0039: 8@ == 139
+jf @PGF_18_2
+0002: jump @PG_Y
+:PGF_18_2
+if
+    0039: 8@ == 140
+jf @PGF_18_3
+0002: jump @PG_Y
+:PGF_18_3
+if
+    0039: 8@ == 251
+jf @PGF_18_4
+0002: jump @PG_Y
+:PGF_18_4
+0002: jump @PG_N
+:PGM_18
+:PG_Y
+0006: 31@ = 1
+0051: return
+:PG_N
+0006: 31@ = 0
+0051: return
