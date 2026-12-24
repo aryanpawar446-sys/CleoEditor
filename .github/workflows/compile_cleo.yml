@@ -3,6 +3,7 @@ name: CLEO TXT Compiler
 on:
   push:
     paths:
+      - 'scripts/**/*.txt'
       - '*.txt'
       - '.github/workflows/compile_cleo.yml'
   workflow_dispatch:
@@ -29,15 +30,12 @@ jobs:
           } elseif ($exeUrl) {
             Invoke-WebRequest -Uri $exeUrl -OutFile "C:\sb_setup.exe"
             $p = Start-Process -FilePath "C:\sb_setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/SP-","/DIR=C:\SB" -PassThru
-            if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Installer hang ho gaya." }
-          } else {
-            throw "Sanny Builder release nahi mila."
-          }
+            if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Installer hang." }
+          } else { throw "Sanny Builder release nahi mila." }
           $sbExe = (Get-ChildItem -Path "C:\SB" -Filter "sanny.exe" -Recurse | Select-Object -First 1).FullName
           if (-not $sbExe) { throw "sanny.exe nahi mila!" }
           $sbDir = Split-Path -Parent $sbExe
 
-          # Dynamic inject 0AF0-0AF5 into sa_mobile (SASCM.INI + sa_mobile.json)
           $saIni = Join-Path $sbDir "data\sa\SASCM.INI"
           $mobIni = Join-Path $sbDir "data\sa_mobile\SASCM.INI"
           if ((Test-Path $saIni) -and (Test-Path $mobIni)) {
@@ -66,7 +64,6 @@ jobs:
               }
             }
           }
-
           Add-Content -Path $env:GITHUB_ENV -Value "SB_EXE=$sbExe"
 
       - name: Compile .txt to .csa / .csi
@@ -79,10 +76,14 @@ jobs:
           [void](New-Item -ItemType Directory -Force -Path $workDir)
           [void](New-Item -ItemType Directory -Force -Path $outDir)
 
-          $files = Get-ChildItem -Path "." -Filter "*.txt" -File -ErrorAction SilentlyContinue
-          $report = New-Object System.Collections.ArrayList
+          $files = New-Object System.Collections.ArrayList
+          if (Test-Path "scripts") {
+            foreach ($f in (Get-ChildItem -Path "scripts" -Filter "*.txt" -File -Recurse -ErrorAction SilentlyContinue)) { [void]$files.Add($f) }
+          }
+          foreach ($f in (Get-ChildItem -Path "." -Filter "*.txt" -File -ErrorAction SilentlyContinue)) { [void]$files.Add($f) }
 
-          if (-not $files) {
+          $report = New-Object System.Collections.ArrayList
+          if ($files.Count -eq 0) {
             [void]$report.Add("Koi .txt file nahi mili.")
             [System.IO.File]::WriteAllLines((Join-Path $outDir "compile_report.txt"), $report.ToArray())
             exit 0
@@ -93,7 +94,6 @@ jobs:
             $idx++
             $rawText = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue
             $ext = if ($rawText -match '\{\$CLEO\s+\.csa\}') { ".csa" } else { ".csi" }
-
             $usesIni = ($rawText -match '(?i)\b0AF[0-5]:' -or $rawText -match '(?i)//\s*MODE:\s*sa\b') -and ($rawText -notmatch '(?i)\b0DE[0-9A-F]:')
             $usesMobileWidget = $rawText -match '(?i)\b0A5[0-9A-F]:'
             $modes = if ($usesIni -and -not $usesMobileWidget) { @("sa", "sa_mobile") } else { @("sa_mobile", "sa") }
@@ -102,24 +102,15 @@ jobs:
             $safeOut = Join-Path $workDir "in_$idx$ext"
             Copy-Item -LiteralPath $f.FullName -Destination $safeIn -Force
 
-            $done = $false
-            $lastErr = ""
-
+            $done = $false; $lastErr = ""
             foreach ($mode in $modes) {
               if (Test-Path $safeOut) { Remove-Item -LiteralPath $safeOut -Force }
-
               $psi = New-Object System.Diagnostics.ProcessStartInfo
               $psi.FileName = $env:SB_EXE
               $psi.Arguments = "--no-splash --mode $mode --compile `"$safeIn`" `"$safeOut`""
               $psi.WorkingDirectory = $sbDir
-              $psi.UseShellExecute = $false
-              $psi.RedirectStandardOutput = $true
-              $psi.RedirectStandardError = $true
-              $psi.CreateNoWindow = $true
-
-              $p = New-Object System.Diagnostics.Process
-              $p.StartInfo = $psi
-              [void]$p.Start()
+              $psi.UseShellExecute = $false; $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.CreateNoWindow = $true
+              $p = New-Object System.Diagnostics.Process; $p.StartInfo = $psi; [void]$p.Start()
               for ($i = 0; $i -lt 25; $i++) {
                 Start-Sleep -Seconds 1
                 if ($p.HasExited) { break }
@@ -127,34 +118,24 @@ jobs:
               }
               if (-not $p.HasExited) { $p.Kill() }
               else {
-                $so = $p.StandardOutput.ReadToEnd().Trim()
-                $se = $p.StandardError.ReadToEnd().Trim()
+                $so = $p.StandardOutput.ReadToEnd().Trim(); $se = $p.StandardError.ReadToEnd().Trim()
                 if ($se -or $so) { $lastErr = "[$mode] $so $se".Trim() }
               }
-
               if ((Test-Path $safeOut) -and ((Get-Item $safeOut).Length -gt 0)) {
                 $bytes = [System.IO.File]::ReadAllBytes($safeOut)
                 $iniOps = 0
                 for ($b = 0; $b -lt ($bytes.Length - 1); $b++) {
                   if ($bytes[$b + 1] -eq 0x0A -and ($bytes[$b] -ge 0xF0 -and $bytes[$b] -le 0xF5)) { $iniOps++ }
                 }
-                if ($usesIni -and $iniOps -eq 0) {
-                  $lastErr = "[$mode] WARNING: 0AF0-0AF5 stripped (INI_OPS=0)"
-                  continue
-                }
+                if ($usesIni -and $iniOps -eq 0) { $lastErr = "[$mode] WARNING: 0AF0-0AF5 stripped"; continue }
                 $destName = "$($f.BaseName)$ext"
                 Copy-Item -LiteralPath $safeOut -Destination (Join-Path $outDir $destName) -Force
-                $note = if ($lastErr) { " [FALLBACK_FROM: $lastErr]" } else { "" }
-                [void]$report.Add("SUCCESS [$mode] [SIZE=$($bytes.Length)] [INI_OPS=$iniOps]: $($f.Name) -> $destName$note")
-                $done = $true
-                break
+                [void]$report.Add("SUCCESS [$mode] [SIZE=$($bytes.Length)] [INI_OPS=$iniOps]: $($f.Name) -> $destName")
+                $done = $true; break
               }
             }
-            if (-not $done) {
-              [void]$report.Add("FAILED: $($f.Name) | $lastErr")
-            }
+            if (-not $done) { [void]$report.Add("FAILED: $($f.Name) | $lastErr") }
           }
-
           [System.IO.File]::WriteAllLines((Join-Path $outDir "compile_report.txt"), $report.ToArray())
           $report | ForEach-Object { Write-Host $_ }
 
