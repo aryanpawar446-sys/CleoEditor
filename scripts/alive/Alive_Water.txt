@@ -394,10 +394,497 @@ jf @WTR_SM_W
 if
     056D: actor 5@ defined
 jf @WTR_FAIL
+:WTR_FOUND
+0006: 21@ = 0
+000A: 27@ += 1
+0085: 14@ = 13@
+0085: 13@ = 12@
+0085: 12@ = 11@
+0085: 11@ = 5@
+0665: get_actor 5@ model_to 19@
+0AF1: write_int 27@ to_ini_file "alive\alive_events.ini" section "STATUS" key "Triggers"
+0AF1: write_int 19@ to_ini_file "alive\alive_events.ini" section "STATUS" key "LastTriggerModel"
+if
+    0039: 7@ == 1
+jf @WTR_LOG_CHK2
+0AF1: write_int 25 to_ini_file "alive\alive_events.ini" section "STATUS" key "LastSet"
+if
+    0039: 29@ == 1
+jf @WTR_START_ACT
+00BC: show_text_highpriority GXT 'ALVSF' time 2400 flag 1
+0002: jump @WTR_START_ACT
+:WTR_LOG_CHK2
+if
+    0039: 7@ == 2
+jf @WTR_LOG_SW
+0AF1: write_int 26 to_ini_file "alive\alive_events.ini" section "STATUS" key "LastSet"
+if
+    0039: 29@ == 1
+jf @WTR_START_ACT
+00BC: show_text_highpriority GXT 'ALVSS' time 2400 flag 1
+0002: jump @WTR_START_ACT
+:WTR_LOG_SW
+0AF1: write_int 24 to_ini_file "alive\alive_events.ini" section "STATUS" key "LastSet"
+if
+    0039: 29@ == 1
+jf @WTR_START_ACT
+00BC: show_text_highpriority GXT 'ALVSW' time 2400 flag 1
+
+:WTR_START_ACT
+04D8: 5@ 0
+0687: clear_actor 5@ task
+if
+    0039: 7@ == 0
+jf @WTR_OFFSHORE_GO
+
+// Mode 0: Run smoothly into water (no hard teleport)
+if
+    04AD: actor 5@ in_water
+jf @WTR_RUN_START
+0002: jump @WTR_DO_SWIM
+:WTR_RUN_START
+05D3: AS_actor 5@ goto_point 20@ 24@ 0.0 mode 6 time 6000
+0006: 25@ = 0
+:WTR_RUN_LOOP
+0001: wait 100
+000A: 25@ += 100
+if
+    0256: player 0 defined
+jf @WTR_CLEAN
+if
+    056D: actor 5@ defined
+jf @WTR_CLEAN
+if
+    8118: not actor 5@ dead
+jf @WTR_CLEAN
+if
+    04AD: actor 5@ in_water
+jf @WTR_RUN_T
+0002: jump @WTR_DO_SWIM
+:WTR_RUN_T
+if
+    0019: 25@ > 5800
+jf @WTR_RUN_LOOP
+0002: jump @WTR_CLEAN
+
+:WTR_OFFSHORE_GO
+if
+    0039: 7@ == 1
+jf @WTR_DO_STATIC_SWIM
+0002: jump @WTR_DO_SURF
+
+// -------- STATIC / RETURNING OCEAN SWIMMER (Mode 2) --------
+:WTR_DO_STATIC_SWIM
+000B: 4@ += 180.0
+0173: set_actor 5@ Z_angle_to 4@
+0209: 19@ = random_int_in_ranges 0 2
+if
+    0039: 19@ == 0
+jf @WTR_ST_RET
+0006: 8@ = 2
+0605: actor 5@ perform_animation "Swim_Tread" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @WTR_SW_PREP
+:WTR_ST_RET
+0006: 8@ = 3
+0605: actor 5@ perform_animation "SWIM_crawl" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+0002: jump @WTR_SW_PREP
+
+// -------- CONTINUOUS SMOOTH SWIMMING (25@/26@ Timers + 083C) --------
+:WTR_DO_SWIM
+0687: clear_actor 5@ task
+0173: set_actor 5@ Z_angle_to 4@
+0006: 8@ = 0
+0605: actor 5@ perform_animation "SWIM_crawl" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+
+:WTR_SW_PREP
+0007: 9@ = 0.85
+if
+    0AF2: 19@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SwimSpeed"
+jf @WTR_SW_INIT
+0087: 9@ = 19@
+:WTR_SW_INIT
+0006: 25@ = 0
+0006: 26@ = 0
+
+:WTR_SW_LOOP
+0001: wait 20
+000A: 25@ += 20
+000A: 26@ += 20
+if
+    0256: player 0 defined
+jf @WTR_CLEAN
+if
+    056D: actor 5@ defined
+jf @WTR_CLEAN
+if
+    8118: not actor 5@ dead
+jf @WTR_CLEAN
+
+if and
+    0039: 8@ == 0
+    0019: 25@ > 4200
+jf @WTR_SW_P1
+0006: 8@ = 1
+0006: 25@ = 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "Swim_Breast" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+:WTR_SW_P1
+if and
+    0039: 8@ == 1
+    0019: 25@ > 3400
+jf @WTR_SW_P2
+0006: 8@ = 2
+0006: 25@ = 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "Swim_Tread" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+:WTR_SW_P2
+if and
+    0039: 8@ == 2
+    0019: 25@ > 4200
+jf @WTR_SW_P3
+0006: 8@ = 3
+0006: 25@ = 0
+if
+    0039: 7@ == 0
+jf @WTR_SW_P2B
+000B: 4@ += 180.0
+:WTR_SW_P2B
+0173: set_actor 5@ Z_angle_to 4@
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "SWIM_crawl" IFP "SWIM" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+:WTR_SW_P3
+00A0: store_actor 5@ position_to 1@ 2@ 3@
+if and
+    0039: 8@ == 3
+    0019: 25@ > 1000
+jf @WTR_SW_VEL
+02CE: 19@ = ground_z_at 1@ 2@ 5.0
+if
+    0021: 19@ > 0.10
+jf @WTR_SW_VEL
+0687: clear_actor 5@ task
+04C4: store_coords_to 19@ 20@ 24@ from_actor 5@ with_offset 0.0 5.0 0.0
+05D3: AS_actor 5@ goto_point 19@ 20@ 24@ mode 4 time 3000
+0002: jump @WTR_CLEAN
+
+:WTR_SW_VEL
+0093: 24@ = integer 26@ to_float
+0013: 24@ *= 0.22
+02F6: 24@ = sine 24@
+0013: 24@ *= 0.03
+0007: 31@ = -0.35
+if
+    0AF2: 19@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SwimZ"
+jf @WTR_SW_ZOK
+0087: 31@ = 19@
+:WTR_SW_ZOK
+005B: 24@ += 31@
+0063: 24@ -= 3@
+0013: 24@ *= 1.4
+if
+    0039: 8@ == 2
+jf @WTR_SW_FWD
+0007: 19@ = 0.0
+0007: 20@ = 0.0
+0002: jump @WTR_SW_APPLY
+:WTR_SW_FWD
+0173: set_actor 5@ Z_angle_to 4@
+04C4: store_coords_to 19@ 20@ 31@ from_actor 5@ with_offset 0.0 9@ 0.0
+0063: 19@ -= 1@
+0063: 20@ -= 2@
+:WTR_SW_APPLY
+083C: set_actor 5@ velocity_in_direction_XYZ 19@ 20@ 24@
+if
+    0019: 26@ > 18000
+jf @WTR_SW_LOOP
+0002: jump @WTR_CLEAN
+
+// -------- SURFING WITH ALL 6 ANIMS + ATTACHED BOARD (+0.2 UP) --------
+:WTR_DO_SURF
+0209: 19@ = random_int_in_ranges 0 4
+0006: 8@ = 2404
+if
+    0039: 19@ == 1
+jf @WTR_BM1
+0006: 8@ = 2405
+:WTR_BM1
+if
+    0039: 19@ == 2
+jf @WTR_BM2
+0006: 8@ = 2406
+:WTR_BM2
+if
+    0039: 19@ == 3
+jf @WTR_BM_LD
+0006: 8@ = 2410
+:WTR_BM_LD
+0247: load_model 8@
+0006: 25@ = 0
+:WTR_BM_W
+0001: wait 20
+000A: 25@ += 20
+if
+    0248: model 8@ available
+jf @WTR_BM_TO
+0002: jump @WTR_BM_OK
+:WTR_BM_TO
+if
+    0019: 25@ > 2500
+jf @WTR_BM_W
+0249: release_model 8@
+0AF1: write_int 0 to_ini_file "alive\alive_events.ini" section "STATUS" key "LastBoardOK"
+0002: jump @WTR_DO_STATIC_SWIM
+
+:WTR_BM_OK
+00A0: store_actor 5@ position_to 1@ 2@ 3@
+0107: 6@ = create_object 8@ at 1@ 2@ 0.25
+0249: release_model 8@
+0382: 6@ 0
+0AF1: write_int 1 to_ini_file "alive\alive_events.ini" section "STATUS" key "LastBoardOK"
+
+0173: set_actor 5@ Z_angle_to 4@
+0007: 19@ = 90.0
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfRotX"
+jf @WTR_SF_RX0
+0087: 19@ = 24@
+:WTR_SF_RX0
+0007: 20@ = 0.0
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfRotY"
+jf @WTR_SF_RY0
+0087: 20@ = 24@
+:WTR_SF_RY0
+0007: 31@ = 0.0
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfRotZ"
+jf @WTR_SF_RZ0
+0087: 31@ = 24@
+:WTR_SF_RZ0
+0007: 24@ = 0.0
+if
+    0AF2: 26@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfPaddleOffZ"
+jf @WTR_SF_ATT0
+0087: 24@ = 26@
+:WTR_SF_ATT0
+069B: attach_object 6@ to_actor 5@ with_offset 0.0 0.0 24@ rotation 19@ 20@ 31@
+
+0007: 9@ = 1.65
+if
+    0AF2: 19@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfSpeed"
+jf @WTR_SF_GO
+0087: 9@ = 19@
+:WTR_SF_GO
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_paddle" IFP "SURFING" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+0006: 8@ = 0
+0006: 25@ = 0
+0006: 26@ = 0
+
+:WTR_SF_LOOP
+0001: wait 20
+000A: 25@ += 20
+000A: 26@ += 20
+if
+    0256: player 0 defined
+jf @WTR_CLEAN
+if
+    056D: actor 5@ defined
+jf @WTR_CLEAN
+if
+    8118: not actor 5@ dead
+jf @WTR_CLEAN
+if
+    03CA: 6@
+jf @WTR_CLEAN
+
+// 0:paddle(2.6s) -> 1:popup(1.0s) -> 2:ride(2.6s) -> 3:carve_l(2.2s) -> 4:carve_r(2.2s) -> 5:wipeout(1.3s)
+if and
+    0039: 8@ == 0
+    0019: 25@ > 3500
+jf @WTR_SF_P1
+0006: 8@ = 1
+0006: 25@ = 0
+000B: 4@ += 180.0
+0173: set_actor 5@ Z_angle_to 4@
+0682: detach_object 6@ 0.0 0.0 0.0 collision_detection 0
+0007: 19@ = 90.0
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfRotX"
+jf @WTR_SF_RX1
+0087: 19@ = 24@
+:WTR_SF_RX1
+0007: 20@ = 0.0
+0007: 31@ = 0.0
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfRotZ"
+jf @WTR_SF_RZ1
+0087: 31@ = 24@
+:WTR_SF_RZ1
+0007: 24@ = -0.72
+if
+    0AF2: 20@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfBoardOffZ"
+jf @WTR_SF_ATT1
+0087: 24@ = 20@
+:WTR_SF_ATT1
+0007: 20@ = 0.0
+069B: attach_object 6@ to_actor 5@ with_offset 0.0 0.0 24@ rotation 19@ 20@ 31@
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_popup" IFP "SURFING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 1 time -1
+
+:WTR_SF_P1
+if and
+    0039: 8@ == 1
+    0019: 25@ > 1000
+jf @WTR_SF_P2
+0006: 8@ = 2
+0006: 25@ = 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_ride" IFP "SURFING" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+
+:WTR_SF_P2
+if and
+    0039: 8@ == 2
+    0019: 25@ > 3500
+jf @WTR_SF_P3
+0006: 8@ = 3
+0006: 25@ = 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_carve_l" IFP "SURFING" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+
+:WTR_SF_P3
+if and
+    0039: 8@ == 3
+    0019: 25@ > 2200
+jf @WTR_SF_P4
+0006: 8@ = 4
+0006: 25@ = 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_carve_r" IFP "SURFING" framedelta 4.0 loop 1 lockX 0 lockY 0 lockF 0 time -1
+
+:WTR_SF_P4
+if and
+    0039: 8@ == 4
+    0019: 25@ > 2200
+jf @WTR_SF_P5
+0006: 8@ = 5
+0006: 25@ = 0
+0682: detach_object 6@ 0.0 0.0 0.0 collision_detection 0
+0687: clear_actor 5@ task
+0605: actor 5@ perform_animation "surf_wipeout" IFP "SURFING" framedelta 4.0 loop 0 lockX 0 lockY 0 lockF 0 time -1
+
+:WTR_SF_P5
+if and
+    0039: 8@ == 5
+    0019: 25@ > 1300
+jf @WTR_SF_MOVE
+0002: jump @WTR_CLEAN
+
+:WTR_SF_MOVE
+00A0: store_actor 5@ position_to 1@ 2@ 3@
+if and
+    0019: 8@ > 0
+    0019: 26@ > 4500
+jf @WTR_SF_VEL
+02CE: 19@ = ground_z_at 1@ 2@ 5.0
+if
+    0021: 19@ > 0.15
+jf @WTR_SF_VEL
+0002: jump @WTR_CLEAN
+
+:WTR_SF_VEL
+0087: 24@ = 9@
+if
+    0039: 8@ == 0
+jf @WTR_SF_M1
+0013: 24@ *= 0.45
+:WTR_SF_M1
+if
+    0039: 8@ == 3
+jf @WTR_SF_M2
+000B: 4@ += 0.55
+:WTR_SF_M2
+if
+    0039: 8@ == 4
+jf @WTR_SF_M3
+000F: 4@ -= 0.55
+:WTR_SF_M3
+if
+    0039: 8@ == 5
+jf @WTR_SF_M4
+0013: 24@ *= 0.25
+:WTR_SF_M4
+0173: set_actor 5@ Z_angle_to 4@
+04C4: store_coords_to 19@ 20@ 31@ from_actor 5@ with_offset 0.0 24@ 0.0
+0063: 19@ -= 1@
+0063: 20@ -= 2@
+
+0007: 31@ = 0.85
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfZ"
+jf @WTR_SF_Z0
+0087: 31@ = 24@
+:WTR_SF_Z0
+if
+    0039: 8@ == 0
+jf @WTR_SF_Z1
+0007: 31@ = 0.15
+if
+    0AF2: 24@ = get_float_from_ini_file "alive\alive_events.ini" section "WATER" key "SurfPaddleZ"
+jf @WTR_SF_Z1
+0087: 31@ = 24@
+:WTR_SF_Z1
+if and
+    0039: 8@ == 4
+    001B: 600 > 25@
+jf @WTR_SF_NOJMP
+000B: 31@ += 1.25
+:WTR_SF_NOJMP
+if
+    0039: 8@ == 5
+jf @WTR_SF_Z2
+0007: 31@ = -0.35
+:WTR_SF_Z2
+0093: 24@ = integer 26@ to_float
+0013: 24@ *= 0.30
+02F6: 24@ = sine 24@
+0013: 24@ *= 0.14
+005B: 24@ += 31@
+0063: 24@ -= 3@
+0013: 24@ *= 1.8
+083C: set_actor 5@ velocity_in_direction_XYZ 19@ 20@ 24@
+if
+    0019: 26@ > 15000
+jf @WTR_SF_LOOP
+
+:WTR_CLEAN
+if
+    8039: not 6@ == -1
+jf @WTR_CL_PED
+if
+    03CA: 6@
+jf @WTR_CL_PED
+0682: detach_object 6@ 0.0 0.0 0.0 collision_detection 0
+0108: destroy_object 6@
+:WTR_CL_PED
+if
+    056D: actor 5@ defined
+jf @WTR_DONE_OK
+04D7: lock_actor 5@ in_current_position 0
+0619: 5@ 1
+if
+    0019: 7@ > 0
+jf @WTR_DONE_OK
+01C2: remove_references_to_actor 5@
+:WTR_DONE_OK
+0006: 31@ = 1
+0051: return
+
 :WTR_FAIL
 0006: 31@ = 0
 0051: return
 
+// === AUTO_WATER_TAGS_START ===
 :CHK_SWIM_PED
 if
     0039: 31@ == 18
@@ -479,3 +966,4 @@ jf @SKP_NO
 :SKP_NO
 0006: 31@ = 0
 0051: return
+// === AUTO_WATER_TAGS_END ===
