@@ -389,7 +389,16 @@ jf @WTR_SM_W
 0249: release_model 8@
 0002: jump @WTR_FAIL
 :WTR_SM_OK
+if
+    0039: 7@ == 1
+jf @WTR_SM_OCN
+0087: 19@ = 1@
+000B: 19@ += 3.5
+009A: 5@ = create_actor_pedtype 4 model 8@ at 19@ 2@ 3@
+0002: jump @WTR_SM_REL
+:WTR_SM_OCN
 009A: 5@ = create_actor_pedtype 4 model 8@ at 20@ 24@ 0.15
+:WTR_SM_REL
 0249: release_model 8@
 if
     056D: actor 5@ defined
@@ -441,6 +450,11 @@ jf @WTR_OFFSHORE_GO
 if
     04AD: actor 5@ in_water
 jf @WTR_RUN_START
+if
+    0039: 7@ == 1
+jf @WTR_GO_SW
+0002: jump @WTR_DO_SURF
+:WTR_GO_SW
 0002: jump @WTR_DO_SWIM
 :WTR_RUN_START
 05D3: AS_actor 5@ goto_point 20@ 24@ 0.0 mode 6 time 6000
@@ -460,6 +474,11 @@ jf @WTR_CLEAN
 if
     04AD: actor 5@ in_water
 jf @WTR_RUN_T
+if
+    0039: 7@ == 1
+jf @WTR_GO_SW
+0002: jump @WTR_DO_SURF
+:WTR_GO_SW
 0002: jump @WTR_DO_SWIM
 :WTR_RUN_T
 if
@@ -701,7 +720,7 @@ jf @WTR_CLEAN
 // 0:paddle(2.6s) -> 1:popup(1.0s) -> 2:ride(2.6s) -> 3:carve_l(2.2s) -> 4:carve_r(2.2s) -> 5:wipeout(1.3s)
 if and
     0039: 8@ == 0
-    0019: 25@ > 3500
+    0019: 25@ > 4500
 jf @WTR_SF_P1
 0006: 8@ = 1
 0006: 25@ = 0
@@ -745,7 +764,7 @@ jf @WTR_SF_P2
 :WTR_SF_P2
 if and
     0039: 8@ == 2
-    0019: 25@ > 3500
+    0019: 25@ > 4500
 jf @WTR_SF_P3
 0006: 8@ = 3
 0006: 25@ = 0
