@@ -476,9 +476,9 @@ if
 jf @WTR_RUN_T
 if
     0039: 7@ == 1
-jf @WTR_GO_SW
+jf @WTR_GO_SW2
 0002: jump @WTR_DO_SURF
-:WTR_GO_SW
+:WTR_GO_SW2
 0002: jump @WTR_DO_SWIM
 :WTR_RUN_T
 if
